@@ -808,7 +808,10 @@
     if (a + b <= 10) NUM_BANK[3].push([a, b, "plus"]);
     if (a > b && a <= 10) NUM_BANK[3].push([a, b, "minus"]);
   }
-  // 3) Princess sentences
+  // 3) Princess sentences. Sentences in the same group could all fit one situation, so they are never wrong options for each other.
+  const SENT1_GROUPS = [["Hello!", "Good morning!", "Good afternoon!", "How are you?"], ["Goodbye!", "Good night!"],
+    ["Happy birthday!", "Happy New Year!", "Merry Christmas!"], ["I'm sorry.", "Are you OK?", "Excuse me."], ["Let's play!", "Let's eat!"]];
+  const sent1Clash = (a, b) => SENT1_GROUPS.some((g) => g.includes(a) && g.includes(b));
   const SENT1 = [
     ["🌅", "早上起床，看到媽媽", "Good morning!"], ["🌙", "晚上要睡覺了", "Good night!"], ["🎁", "朋友送你一個禮物", "Thank you!"],
     ["😣", "不小心撞到朋友", "I'm sorry."], ["👋", "遇到新朋友，打招呼", "Hello!"], ["🏫", "放學了，跟老師說再見", "Goodbye!"],
@@ -819,7 +822,7 @@
     ["🍚", "大家一起開動吃飯", "Let's eat!"], ["🖍️", "想跟朋友借蠟筆，有禮貌地說", "Can I have a crayon, please?"], ["🎄", "聖誕節到了", "Merry Christmas!"],
   ];
   const SENT2 = [
-    ["🏊", "I can swim.", "我會游泳。"], ["🏃", "I can run.", "我會跑步。"], ["🦘", "I can jump.", "我會跳。"], ["💃", "I can dance.", "我會跳舞。"],
+    ["🏊", "I can swim.", "我會游泳。"], ["🏃", "I can run.", "我會跑步。"], ["👏", "I can clap.", "我會拍手。"], ["💃", "I can dance.", "我會跳舞。"],
     ["🎤", "I can sing.", "我會唱歌。"], ["🎨", "I can draw.", "我會畫畫。"], ["📖", "I can read.", "我會讀書。"], ["🚲", "I can ride a bike.", "我會騎腳踏車。"],
     ["🪁", "I can fly a kite.", "我會放風箏。"], ["😊", "I am happy.", "我很開心。"], ["😢", "I am sad.", "我很難過。"], ["😋", "I am hungry.", "我肚子餓了。"],
     ["😴", "I am sleepy.", "我想睡覺。"], ["🥵", "I am hot.", "我好熱。"], ["🥶", "I am cold.", "我好冷。"], ["😠", "I am angry.", "我生氣了。"],
@@ -910,7 +913,7 @@
         const [e, zh, en] = deal("sent1", SENT1);
         return {
           prompt: `<div class="q-text">這時候英文要說什麼？</div><div class="scene-emoji" aria-hidden="true">${e}</div><div class="situ">${esc(zh)}</div>`,
-          options: wordOpts(en, SENT1.map((x) => x[2]), 2, "sent"), answer: en, answerText: en, speak: en, cols: 1,
+          options: wordOpts(en, SENT1.map((x) => x[2]).filter((x) => !sent1Clash(x, en)), 2, "sent"), answer: en, answerText: en, speak: en, cols: 1,
         };
       }
       if (lv === 2) {
@@ -1171,7 +1174,7 @@
     const btns = [1, 2, 3].map((n) => {
       const open = lvOpen(id, n), best = lvBest(id, n);
       return `<button class="btn level-btn lv${n}" ${open ? `data-go="lv:${id}:${n}"` : "disabled"} data-level="${n}">
-        <span class="lv-tag">${LV_TAG[n]}</span>
+        ${u.battle ? monImg(n, "lv-mon") : ""}<span class="lv-tag">${LV_TAG[n]}</span>
         <span class="lv-desc">${u.lv[n - 1]}</span>
         <span class="lv-stars">${open ? (best ? "⭐".repeat(best) + "☆".repeat(3 - best) : "☆☆☆") : "🔒 上一關拿到 2 顆星就打開"}</span>
       </button>`;
@@ -1251,7 +1254,7 @@
   };
   const gameTop = (g, count) => `<div class="topbar">
       <button class="btn" data-go="${g.back}" aria-label="離開">⬅️</button>
-      <div class="title">${g.u.icon} ${g.u.name.replace(/^.*・/, "")}<small class="lv-chip lv${g.lv}">第 ${g.lv} 關</small></div>
+      <div class="title"><span class="tname"><span class="ticon">${g.u.icon} </span>${g.u.name.replace(/^.*・/, "")}</span><small class="lv-chip lv${g.lv}">第 ${g.lv} 關</small></div>
       ${g.streak >= 2 ? `<div class="streak" aria-label="連對">🔥 ${g.streak}</div>` : ""}
       ${data.timer && !g.mem ? `<div class="timer" id="timer">⏱️ 0:00</div>` : ""}
       <div class="qcount">${count}</div>

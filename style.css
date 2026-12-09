@@ -620,3 +620,13 @@ body.has-bg::before { background: #bfe6ff var(--bg) center / cover no-repeat; }
   .game-btn .gstars { font-size: 14px; }
   .game-btn.is-new::after { top: 4px; right: 4px; font-size: 11px; padding: 1px 6px; }
 }
+.level-btn .lv-mon, .level-btn .emoji-pic.lv-mon { width: 84px; height: 84px; object-fit: contain; font-size: 56px; }
+.level-btn:disabled .lv-mon { filter: grayscale(.6); }
+/* game title stays on one line on narrow phones */
+.topbar .tname { white-space: nowrap; display: block; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 400px) { .topbar .title { font-size: clamp(18px, 5.2vw, 22px); } .topbar { gap: 6px; } }
+@media (max-width: 400px) {
+  .topbar .ticon { display: none; }
+  .week { flex-wrap: nowrap; gap: 3px; }
+  .week span { min-width: 0; flex: 1; padding-left: 0; padding-right: 0; }
+}
