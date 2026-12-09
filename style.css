@@ -595,3 +595,28 @@ body.has-bg::before { background: #bfe6ff var(--bg) center / cover no-repeat; }
 .b-mon.dodge .mon-img, .b-mon.dodge .emoji-pic { animation: dodge .6s ease; }
 @keyframes dodge { 40% { transform: translateY(-22px) scale(1.05); } }
 .arrive .friend { animation: bob 2s ease-in-out infinite; }
+
+/* ---------- new modules: English numbers, colours & shapes, sentences ---------- */
+.options.one { grid-template-columns: 1fr; }
+.opt.sent { font-size: clamp(19px, 5vw, 28px); font-weight: 800; min-height: 64px; padding: 10px 14px; line-height: 1.25; }
+.bignum { font-size: clamp(56px, 16vw, 96px); font-weight: 900; line-height: 1; color: #e8590c; }
+.tenrows { display: flex; flex-direction: column; gap: 6px; align-items: center; margin-top: 8px; }
+.tenrows div { display: flex; gap: 4px; }
+.tenrows i { width: clamp(16px, 4.6vw, 26px); height: clamp(16px, 4.6vw, 26px); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd8a8, #fd7e14); display: block; }
+.tenrows div:nth-child(2) i { background: radial-gradient(circle at 35% 30%, #d0bfff, #845ef7); }
+.tenrows div i:nth-child(5) { margin-right: 6px; }
+.scene-emoji { font-size: clamp(64px, 18vw, 110px); line-height: 1.1; }
+.situ { font-size: clamp(20px, 5.2vw, 28px); font-weight: 800; color: var(--ink, #2b3a55); margin-top: 6px; }
+.big-emoji { font-size: clamp(48px, 13vw, 80px); line-height: 1; }
+.shape-scene { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 420px; margin: 8px auto 0; }
+.shape-scene svg { width: 100%; height: auto; aspect-ratio: 1; }
+
+/* ---------- phones: two game cards per row so the lists are shorter ---------- */
+@media (max-width: 520px) {
+  .games { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .game-btn { min-height: 112px; padding: 12px 6px; gap: 4px; }
+  .game-btn .gicon { font-size: 40px; }
+  .game-btn .gname { font-size: clamp(18px, 5.2vw, 24px); line-height: 1.2; word-break: keep-all; }
+  .game-btn .gstars { font-size: 14px; }
+  .game-btn.is-new::after { top: 4px; right: 4px; font-size: 11px; padding: 1px 6px; }
+}

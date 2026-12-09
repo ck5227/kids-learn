@@ -784,6 +784,157 @@
     },
   });
 
+  // ---------- three new modules with fixed question banks (20+ per level, no repeats until the bank is used up) ----------
+  const decks = {};
+  function deal(key, bank) {
+    if (!decks[key] || !decks[key].length) decks[key] = shuffle(bank.map((_, i) => i));
+    return bank[decks[key].pop()];
+  }
+  const sayBtn = (t) => `<button class="btn speak-btn" data-say="${esc(t)}" aria-label="聽發音">🔊</button>`;
+  const enText = (t, cls = "spell") => `<div class="${cls}" style="${fontKid}">${esc(t)}</div>`;
+  const revealZh = (t) => `<div class="zh" data-reveal="${esc(t)}"></div>`;
+  const wordOpts = (ans, pool, n = 3, cls = "word") =>
+    shuffle([ans, ...others([...new Set(pool)], ans, n)]).map((w) => ({ label: esc(w), value: w, speak: w, cls: w.length >= 9 ? `${cls} long` : cls }));
+
+  // 1) English numbers one–twenty and English sums
+  const NUMW = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+    "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+  const NUMZH = (n) => (n <= 10 ? "零一二三四五六七八九十"[n] : n === 20 ? "二十" : `十${"一二三四五六七八九"[n - 11]}`);
+  const dotsPic = (n) => `<div class="tenrows" aria-hidden="true">${[0, 10].filter((s) => s < n).map((s) =>
+    `<div>${Array.from({ length: Math.min(10, n - s) }, () => `<i></i>`).join("")}</div>`).join("")}</div>`;
+  const numBank = (lo, hi) => { const b = []; for (let n = lo; n <= hi; n++) b.push([n, "read"], [n, "pic"]); return b; };
+  const NUM_BANK = { 1: numBank(1, 10), 2: numBank(11, 20), 3: [] };
+  for (let a = 1; a <= 9; a++) for (let b = 1; b <= 9; b++) {
+    if (a + b <= 10) NUM_BANK[3].push([a, b, "plus"]);
+    if (a > b && a <= 10) NUM_BANK[3].push([a, b, "minus"]);
+  }
+  // 3) Princess sentences
+  const SENT1 = [
+    ["🌅", "早上起床，看到媽媽", "Good morning!"], ["🌙", "晚上要睡覺了", "Good night!"], ["🎁", "朋友送你一個禮物", "Thank you!"],
+    ["😣", "不小心撞到朋友", "I'm sorry."], ["👋", "遇到新朋友，打招呼", "Hello!"], ["🏫", "放學了，跟老師說再見", "Goodbye!"],
+    ["🎂", "今天是朋友的生日", "Happy birthday!"], ["🙂", "朋友跟你說謝謝，你回答", "You're welcome."], ["☀️", "下午看到老師", "Good afternoon!"],
+    ["🤔", "想問朋友：你好嗎？", "How are you?"], ["😊", "朋友問你好嗎，你回答：我很好", "I'm fine, thank you."], ["📛", "想知道朋友叫什麼名字", "What's your name?"],
+    ["🎈", "想知道朋友幾歲", "How old are you?"], ["🚶", "要從別人旁邊走過去，請他讓一讓", "Excuse me."], ["🧧", "過新年了", "Happy New Year!"],
+    ["😢", "朋友跌倒了，關心他", "Are you OK?"], ["👏", "朋友畫得好棒，稱讚他", "Good job!"], ["⚽", "邀請朋友一起玩", "Let's play!"],
+    ["🍚", "大家一起開動吃飯", "Let's eat!"], ["🖍️", "想跟朋友借蠟筆，有禮貌地說", "Can I have a crayon, please?"], ["🎄", "聖誕節到了", "Merry Christmas!"],
+  ];
+  const SENT2 = [
+    ["🏊", "I can swim.", "我會游泳。"], ["🏃", "I can run.", "我會跑步。"], ["🦘", "I can jump.", "我會跳。"], ["💃", "I can dance.", "我會跳舞。"],
+    ["🎤", "I can sing.", "我會唱歌。"], ["🎨", "I can draw.", "我會畫畫。"], ["📖", "I can read.", "我會讀書。"], ["🚲", "I can ride a bike.", "我會騎腳踏車。"],
+    ["🪁", "I can fly a kite.", "我會放風箏。"], ["😊", "I am happy.", "我很開心。"], ["😢", "I am sad.", "我很難過。"], ["😋", "I am hungry.", "我肚子餓了。"],
+    ["😴", "I am sleepy.", "我想睡覺。"], ["🥵", "I am hot.", "我好熱。"], ["🥶", "I am cold.", "我好冷。"], ["😠", "I am angry.", "我生氣了。"],
+    ["🤒", "I am sick.", "我生病了。"], ["🍎", "I like apples.", "我喜歡蘋果。"], ["🍦", "I like ice cream.", "我喜歡冰淇淋。"], ["🐱", "I like cats.", "我喜歡貓。"],
+    ["🌸", "I like flowers.", "我喜歡花。"], ["🎵", "I like music.", "我喜歡音樂。"], ["🐶", "I have a dog.", "我有一隻狗。"], ["🎒", "I have a bag.", "我有一個書包。"],
+  ];
+  const BE = ["am", "is", "are"], ART = ["a", "an", "are"], HAVE = ["have", "has", "am"], PRON = ["He", "She", "It"];
+  const SENT3 = [
+    ["I ___ happy.", "am", BE, "我很開心。"], ["She ___ my sister.", "is", BE, "她是我的姊妹。"], ["They ___ my friends.", "are", BE, "他們是我的朋友。"],
+    ["We ___ in the park.", "are", BE, "我們在公園裡。"], ["He ___ a doctor.", "is", BE, "他是醫生。"], ["It ___ a dog.", "is", BE, "牠是一隻狗。"],
+    ["You ___ my best friend.", "are", BE, "你是我最好的朋友。"], ["I ___ six years old.", "am", BE, "我六歲。"],
+    ["This is ___ apple.", "an", ART, "這是一顆蘋果。"], ["This is ___ cat.", "a", ART, "這是一隻貓。"], ["I have ___ egg.", "an", ART, "我有一顆蛋。"],
+    ["She has ___ ball.", "a", ART, "她有一顆球。"], ["It is ___ orange.", "an", ART, "這是一顆柳橙。"], ["I see ___ bird.", "a", ART, "我看到一隻鳥。"],
+    ["I ___ a red bag.", "have", HAVE, "我有一個紅色的包包。"], ["She ___ a pink dress.", "has", HAVE, "她有一件粉紅色洋裝。"], ["He ___ two dogs.", "has", HAVE, "他有兩隻狗。"],
+    ["We ___ a big house.", "have", HAVE, "我們有一間大房子。"], ["👩 ___ is my mom.", "She", PRON, "她是我的媽媽。"], ["👨 ___ is my dad.", "He", PRON, "他是我的爸爸。"],
+    ["🐱 Look at the cat. ___ is cute.", "It", PRON, "看那隻貓，牠好可愛。"], ["Are you happy? Yes, I ___.", "am", BE, "你開心嗎？是的，我很開心。"],
+    ["Is it a cat? Yes, it ___.", "is", BE, "牠是貓嗎？是的，牠是。"], ["👧 ___ is my friend Mia.", "She", PRON, "她是我的朋友 Mia。"],
+  ];
+  // 2) Colours and shapes in English
+  const EN_SHAPES = BASIC_SHAPES; // circle, square, triangle, rectangle, star, heart, diamond, oval
+  const EN_COLORS = WORDS.colors.list.filter((c) => c[0] !== "white");
+  const SHAPE_BANK = { 1: EN_SHAPES.flatMap((s) => [[s, "pic"], [s, "listen"], [s, "read"]]), 2: [], 3: [] };
+  EN_COLORS.forEach((c, ci) => EN_SHAPES.forEach((s, si) => { if ((ci + si) % 3 === 0) SHAPE_BANK[2].push([c, s]); if ((ci * 2 + si) % 3 === 1) SHAPE_BANK[3].push([c, s]); }));
+  const cShape = (s, c) => shapeSvg(s, c[2]).replace(`aria-label="${SHAPES[s].zh}"`, `aria-label="${c[1]}${SHAPES[s].zh}"`);
+
+  Object.assign(GEN, {
+    numwords(lv) {
+      const it = deal(`numwords${lv}`, NUM_BANK[lv]);
+      if (lv === 3) {
+        const [a, b, op] = it, ans = op === "plus" ? a + b : a - b, en = `${NUMW[a]} ${op} ${NUMW[b]} is ___`;
+        return {
+          prompt: `<div class="q-text">讀一讀英文算式，答案是多少？</div><div class="sentence" style="${fontKid}">${en.replace("___", BLANK)}</div>${sayBtn(en.replace(" ___", ""))}${revealZh(`${a} ${op === "plus" ? "+" : "−"} ${b} = ${ans}`)}`,
+          options: numOpts(ans, 0, 10), answer: ans, answerText: `${en.replace("___", NUMW[ans])}.（${a} ${op === "plus" ? "+" : "−"} ${b} = ${ans}）`,
+          speak: `${NUMW[a]} ${op} ${NUMW[b]} is ${NUMW[ans]}`, autoSpeak: true,
+        };
+      }
+      const [n, mode] = it, w = NUMW[n], pool = lv === 1 ? NUMW.slice(1, 11) : NUMW.slice(11, 21);
+      if (mode === "read") {
+        const lo = lv === 1 ? 1 : 11, hi = lv === 1 ? 10 : 20;
+        return {
+          prompt: `<div class="q-text">這個英文是數字幾？</div>${enText(w)}${sayBtn(w)}`,
+          options: numOpts(n, lo, hi), answer: n, answerText: `${w} 是 ${n}（${NUMZH(n)}）`, speak: w, autoSpeak: true,
+        };
+      }
+      return {
+        prompt: `<div class="q-text">數一數，英文怎麼說？</div><div class="bignum">${n}</div>${dotsPic(n)}`,
+        options: wordOpts(w, pool), answer: w, answerText: `${n} 是 ${w}`, speak: w,
+      };
+    },
+    shapeeng(lv) {
+      if (lv === 1) {
+        const [s, mode] = deal("shapeeng1", SHAPE_BANK[1]), c = pick(EN_COLORS);
+        if (mode === "pic") return {
+          prompt: `<div class="q-text">這是什麼形狀？選英文</div><div class="pic">${cShape(s, c)}</div>`,
+          options: wordOpts(s, EN_SHAPES), answer: s, answerText: `${s}（${SHAPES[s].zh}）`, speak: s,
+        };
+        const opts = shuffle([s, ...others(EN_SHAPES, s, 3)]);
+        return {
+          prompt: mode === "listen" ? `<div class="q-text">聽一聽，選出正確的形狀</div>${sayBtn(s)}` : `<div class="q-text">讀一讀，找出這個形狀</div>${enText(s)}${sayBtn(s)}`,
+          options: opts.map((k) => ({ label: cShape(k, pick(EN_COLORS)), value: k, cls: "pic-opt", aria: SHAPES[k].zh })),
+          answer: s, answerText: `${s}（${SHAPES[s].zh}）`, speak: s, autoSpeak: true,
+        };
+      }
+      if (lv === 2) {
+        const [c, s] = deal("shapeeng2", SHAPE_BANK[2]), phrase = `a ${c[0]} ${s}`;
+        const set = new Map([[`${c[0]}-${s}`, [c, s]]]);
+        const cand = shuffle([[pick(EN_COLORS.filter((x) => x !== c)), s], [c, pick(EN_SHAPES.filter((x) => x !== s))], [pick(EN_COLORS), pick(EN_SHAPES)], [pick(EN_COLORS), pick(EN_SHAPES)], [pick(EN_COLORS.filter((x) => x !== c)), s]]);
+        for (const [cc, ss] of cand) if (set.size < 4) set.set(`${cc[0]}-${ss}`, [cc, ss]);
+        while (set.size < 4) { const cc = pick(EN_COLORS), ss = pick(EN_SHAPES); set.set(`${cc[0]}-${ss}`, [cc, ss]); }
+        return {
+          prompt: `<div class="q-text">找出：</div>${enText(phrase, "sentence")}${sayBtn(phrase)}`,
+          options: shuffle([...set.entries()]).map(([k, [cc, ss]]) => ({ label: cShape(ss, cc), value: k, cls: "pic-opt", aria: `${cc[1]}${SHAPES[ss].zh}` })),
+          answer: `${c[0]}-${s}`, answerText: `${phrase}（${c[1]}的${SHAPES[s].zh}）`, speak: phrase,
+        };
+      }
+      const [c, s] = deal("shapeeng3", SHAPE_BANK[3]), n = rand(1, 5), items = [];
+      for (let i = 0; i < n; i++) items.push([c, s]);
+      while (items.length < 9) { const cc = pick(EN_COLORS), ss = pick(EN_SHAPES); if (cc !== c || ss !== s) items.push([cc, ss]); }
+      const q = `How many ${c[0]} ${s}s?`;
+      return {
+        prompt: `<div class="q-text">讀一讀，數一數</div>${enText(q, "sentence")}${sayBtn(q)}<div class="shape-scene">${shuffle(items).map(([cc, ss]) => cShape(ss, cc)).join("")}</div>${revealZh(`有幾個${c[1]}的${SHAPES[s].zh}？`)}`,
+        options: [1, 2, 3, 4, 5, 6].filter((v) => Math.abs(v - n) <= 3).slice(0, 4).map((v) => ({ label: v, value: v, speak: NUMW[v] })),
+        answer: n, answerText: `${NUMW[n]}（${n} 個${c[1]}的${SHAPES[s].zh}）`, speak: `${NUMW[n]} ${c[0]} ${n === 1 ? s : s + "s"}`,
+      };
+    },
+    sentences(lv) {
+      if (lv === 1) {
+        const [e, zh, en] = deal("sent1", SENT1);
+        return {
+          prompt: `<div class="q-text">這時候英文要說什麼？</div><div class="scene-emoji" aria-hidden="true">${e}</div><div class="situ">${esc(zh)}</div>`,
+          options: wordOpts(en, SENT1.map((x) => x[2]), 2, "sent"), answer: en, answerText: en, speak: en, cols: 1,
+        };
+      }
+      if (lv === 2) {
+        const [e, en, zh] = deal("sent2", SENT2);
+        if (Math.random() < 0.5) {
+          const opts = shuffle([[e, en, zh], ...others(SENT2, SENT2.find((x) => x[1] === en), 3)]);
+          return {
+            prompt: `<div class="q-text">聽一聽，哪一張圖是這句話？</div>${enText(en, "sentence")}${sayBtn(en)}${revealZh(zh)}`,
+            options: opts.map((x) => ({ label: `<span class="big-emoji">${x[0]}</span>`, value: x[1], aria: x[2] })), answer: en, answerText: `${en}（${zh}）`, speak: en, autoSpeak: true,
+          };
+        }
+        return {
+          prompt: `<div class="q-text">看圖，選出正確的句子</div><div class="scene-emoji" aria-hidden="true">${e}</div>`,
+          options: wordOpts(en, SENT2.map((x) => x[1]), 2, "sent"), answer: en, answerText: `${en}（${zh}）`, speak: en, cols: 1,
+        };
+      }
+      const [s, ans, choices, zh] = deal("sent3", SENT3), full = s.replace("___", ans).replace(/^\S+ (?=[A-Z])/u, (m) => (/\p{Extended_Pictographic}/u.test(m) ? "" : m));
+      return {
+        prompt: `<div class="q-text">句子少了一個字，選出正確的字</div><div class="sentence" style="${fontKid}">${esc(s).replace("___", BLANK)}</div>${revealZh(zh)}`,
+        options: choices.map((w) => ({ label: w, value: w, speak: w, cls: "word" })), answer: ans, answerText: `${full}（${zh}）`, speak: full, cols: choices.length === 3 ? 3 : undefined,
+      };
+    },
+  });
+
   // ---------- units & levels ----------
   const LV_TAG = ["", "🌱 第 1 關・基礎", "🚀 第 2 關・進階", "👑 第 3 關・挑戰"];
   const ENG_STORY = (n) => `${n}要學會英文魔法咒語，幫她找出正確的字！`;
@@ -800,13 +951,16 @@
       lv: ["打敗調皮雲朵怪（基礎題）", "打敗搗蛋果凍怪（進階題）", "打敗迷糊影子怪（挑戰題）"],
       gen: (l) => { const pool = Object.keys(UNITS).filter((k) => UNITS[k].gen && !UNITS[k].battle && k !== "spell"); return UNITS[pick(pool)].gen(l); },
       story: (n) => `${n}變身成魔法少女！每答對一題就發射魔法，打敗搗蛋小怪獸，讓牠變成好朋友！` },
-    lineup: { area: "math", name: "城堡排隊", icon: "🏰", isNew: true, lv: ["從門口數第幾位", "從前面或後面數", "前面、後面有幾位"], gen: (l) => GEN.lineup(l), story: (n) => `${n}的城堡要開舞會了，動物客人在門口排隊，幫她看看誰排第幾！` },
-    candy: { area: "math", name: "魔法糖果分享", icon: "🍬", isNew: true, lv: ["湊成 10 顆", "平分給公主們", "幾個一數、一共幾顆"], gen: (l) => GEN.candy(l), story: (n) => `${n}做了好多魔法糖果，要分給好朋友，幫她算一算！` },
+    lineup: { area: "math", name: "城堡排隊", icon: "🏰", lv: ["從門口數第幾位", "從前面或後面數", "前面、後面有幾位"], gen: (l) => GEN.lineup(l), story: (n) => `${n}的城堡要開舞會了，動物客人在門口排隊，幫她看看誰排第幾！` },
+    candy: { area: "math", name: "魔法糖果分享", icon: "🍬", lv: ["湊成 10 顆", "平分給公主們", "幾個一數、一共幾顆"], gen: (l) => GEN.candy(l), story: (n) => `${n}做了好多魔法糖果，要分給好朋友，幫她算一算！` },
+    numwords: { area: "eng", name: "英文數字魔法", icon: "🔟", isNew: true, lv: ["one 到 ten", "eleven 到 twenty", "英文加減法"], gen: (l) => GEN.numwords(l), story: (n) => `${n}的魔法城堡要用英文數字開門，幫她一起數！` },
+    shapeeng: { area: "eng", name: "顏色形狀英文", icon: "🔷", isNew: true, lv: ["形狀的英文", "顏色加形狀", "How many？數一數"], gen: (l) => GEN.shapeeng(l), story: (n) => `${n}要用魔法積木蓋新城堡，用英文幫她找顏色和形狀！` },
+    sentences: { area: "eng", name: "公主說英文", icon: "💬", isNew: true, lv: ["打招呼和禮貌話", "I can / I am / I like", "句子填空"], gen: (l) => GEN.sentences(l), story: (n) => `${n}要去參加國外的舞會，跟她一起學會說英文句子！` },
     letters: { area: "eng", name: "字母", icon: "🔤", lv: ["大小寫配對", "聽音找開頭字母", "缺了哪個字母"], gen: (l) => GEN.letters(l), story: ENG_STORY },
     spell: { area: "eng", name: "拼字魔法", icon: "🪄", lv: ["3–4 個字母", "4–6 個字母", "長單字，還有多的字母"], gen: (l) => GEN.spell(l), story: (n) => `${n}要用字母拼出魔法咒語，才能打開城堡大門！` },
     memory: { area: "eng", name: "翻牌記憶", icon: "🃏", memory: true, lv: ["找出 4 對", "找出 6 對", "找出 8 對"], gen: null, story: (n) => `${n}的魔法卡片翻過去了，幫她把圖和英文配成一對！` },
-    wardrobe: { area: "eng", name: "公主衣櫥", icon: "👗", isNew: true, lv: ["看圖選英文", "聽音選衣服", "顏色加衣服"], gen: (l) => GEN.wardrobe(l), story: (n) => `${n}要準備去舞會，用英文幫她挑衣服和配件！` },
-    days: { area: "eng", name: "舞會星期幾", icon: "📅", isNew: true, lv: ["星期幾的英文", "前一天、下一天", "Today / Tomorrow 句子"], gen: (l) => GEN.days(l), story: (n) => `${n}這個星期每天都有派對，用英文幫她看日曆！` },
+    wardrobe: { area: "eng", name: "公主衣櫥", icon: "👗", lv: ["看圖選英文", "聽音選衣服", "顏色加衣服"], gen: (l) => GEN.wardrobe(l), story: (n) => `${n}要準備去舞會，用英文幫她挑衣服和配件！` },
+    days: { area: "eng", name: "舞會星期幾", icon: "📅", lv: ["星期幾的英文", "前一天、下一天", "Today / Tomorrow 句子"], gen: (l) => GEN.days(l), story: (n) => `${n}這個星期每天都有派對，用英文幫她看日曆！` },
   };
   for (const [cat, w] of Object.entries(WORDS)) {
     UNITS[`words-${cat}`] = { area: "eng", group: "words", cat, name: `看圖選字・${w.zh}`, icon: w.icon, lv: ["看圖選字", "拼字找一找", "看字選圖"], gen: (l) => GEN.words(cat, l), story: ENG_STORY };
@@ -876,7 +1030,7 @@
     return `<button class="btn panel goal" data-go="collection">
       <div class="goal-pic silhouette">${princessImg(next, "small")}</div>
       <div class="goal-body">
-        <div class="goal-text">再 <b>${next.stars - data.stars}</b> 顆 ⭐ 就能見到下一位公主！</div>
+        <div class="goal-text">再 <b>${next.stars - data.stars}</b> 顆 ⭐ 就能見到下一位${next.magic ? "魔法少女" : next.key.startsWith("idol") ? "偶像" : "公主"}！</div>
         <div class="progress"><i style="width:${pct}%"></i></div>
       </div></button>`;
   }
@@ -999,6 +1153,9 @@
           ${unitCard("memory")}
           ${unitCard("wardrobe")}
           ${unitCard("days")}
+          ${unitCard("numwords")}
+          ${unitCard("shapeeng")}
+          ${unitCard("sentences")}
         </div>`);
     }
   }
@@ -1099,7 +1256,8 @@
       ${data.timer && !g.mem ? `<div class="timer" id="timer">⏱️ 0:00</div>` : ""}
       <div class="qcount">${count}</div>
     </div>`;
-  const heroRow = () => `<div class="buddy-row"><div class="buddy" id="buddy">${heroImg("buddy-img")}</div><div class="feedback idle" id="fb">${pick(CHEER)}</div><button class="btn read-q" data-read aria-label="唸題目">🗣️</button></div>`;
+  const BATTLE_CHEER = ["加油！發射魔法！✨", "慢慢看，想一想 🤔", "一起打敗小怪獸！", "你最棒了！", "Magic power! 💖"];
+  const heroRow = () => `<div class="buddy-row"><div class="buddy" id="buddy">${heroImg("buddy-img")}</div><div class="feedback idle" id="fb">${pick(game && game.u.battle ? BATTLE_CHEER : CHEER)}</div><button class="btn read-q" data-read aria-label="唸題目">🗣️</button></div>`;
 
   function startGame(id, lv) {
     const u = UNITS[id];
@@ -1126,7 +1284,7 @@
     g.seen.add(String(q.answer) + q.prompt.length);
     g.q = q; g.answered = false; g.pos = 0; g.mistakes = 0;
 
-    const colsCls = q.cols === 3 ? "three" : q.options.length === 4 ? "four" : "";
+    const colsCls = q.cols === 3 ? "three" : q.cols === 1 ? "one" : q.options.length === 4 ? "four" : "";
     const body = q.type === "spell"
       ? `<div class="spell-box" id="spell" data-word="${q.word}">
           <div class="slots">${q.word.split("").map(() => `<span class="slot"></span>`).join("")}</div>

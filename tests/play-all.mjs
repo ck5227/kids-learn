@@ -29,6 +29,9 @@ const UNITS = [
   { id: "wardrobe", path: ["area:eng", "play:wardrobe"] },
   { id: "battle", path: ["play:battle"], battle: true },
   { id: "days", path: ["area:eng", "play:days"] },
+  { id: "numwords", path: ["area:eng", "play:numwords"] },
+  { id: "shapeeng", path: ["area:eng", "play:shapeeng"] },
+  { id: "sentences", path: ["area:eng", "play:sentences"] },
   ...CATS.map((c) => ({ id: `words-${c}`, path: ["area:eng", "cats:words", `play:words-${c}`] })),
   ...CATS.map((c) => ({ id: `listen-${c}`, path: ["area:eng", "cats:listen", `play:listen-${c}`] })),
 ];
