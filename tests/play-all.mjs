@@ -27,11 +27,13 @@ const UNITS = [
   { id: "spell", path: ["area:eng", "play:spell"], spell: true },
   { id: "memory", path: ["area:eng", "play:memory"], memory: true },
   { id: "wardrobe", path: ["area:eng", "play:wardrobe"] },
+  { id: "battle", path: ["play:battle"], battle: true },
   { id: "days", path: ["area:eng", "play:days"] },
   ...CATS.map((c) => ({ id: `words-${c}`, path: ["area:eng", "cats:words", `play:words-${c}`] })),
   ...CATS.map((c) => ({ id: `listen-${c}`, path: ["area:eng", "cats:listen", `play:listen-${c}`] })),
 ];
 const LEVELS = [1, 2, 3];
+if (process.env.UNIT) UNITS.splice(0, UNITS.length, ...UNITS.filter((u) => process.env.UNIT.split(",").includes(u.id)));
 const ROUNDS = UNITS.length * LEVELS.length;
 
 const VIEWPORTS = [
@@ -127,6 +129,7 @@ async function playMemory(page, vp, where, lv) {
 try { execFileSync(process.execPath, [path.join(root, "tools", "build-sw.mjs"), "--check"], { stdio: "pipe" }); console.log("✓ sw.js 是最新的"); }
 catch (e) { problems.push("sw.js 過期：請執行 node tools/build-sw.mjs"); console.log("✗ sw.js 過期"); }
 
+process.on("unhandledRejection", (e) => { console.log(`✗ 當機於 ${globalThis.CURRENT}: ${String(e?.message || e).split(String.fromCharCode(10))[0]}`); process.exit(1); });
 const browser = await chromium.launch();
 for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   console.log(`\n=== ${vp.name} ===`);
@@ -142,7 +145,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   await layoutCheck(page, vp.name, "選主角");
   await page.screenshot({ path: path.join(shots, `${vp.name}-hero-pick.png`), fullPage: true });
   const firstHeroes = await page.$$eval("[data-hero]", (e) => e.length);
-  if (firstHeroes !== 3) fail(vp.name, "hero", `一開始可選 ${firstHeroes} 位公主，預期 3`);
+  if (firstHeroes !== 4) fail(vp.name, "hero", `一開始可選 ${firstHeroes} 位主角，預期 4`);
   await page.click('[data-hero="princess-2"]');
   await page.waitForSelector(".area-btn");
   if (!(await page.$('.hero-main img[src*="princess-2"]'))) fail(vp.name, "hero", "首頁沒有顯示選的公主");
@@ -151,7 +154,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   const startStars = +(await page.textContent("#starCount"));
 
   for (const u of UNITS) for (const lv of LEVELS) {
-    const where = `${u.id} 第${lv}關`;
+    const where = `${u.id} 第${lv}關`; globalThis.CURRENT = `${vp.name} ${where}`;
     await page.evaluate(() => document.querySelector('[data-go="home"]')?.click());
     for (const step of u.path) await page.click(`[data-go="${step}"]`);
     if (lv === 1) {
@@ -168,7 +171,10 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
     let wrongs = 0;
     for (let q = 1; q <= 10; q++) {
       await page.waitForSelector(`.qcount:text-is("${q} / 10")`, { timeout: 5000 });
-      if (!(await page.$(".path .walker img, .path .walker [role=img]"))) fail(vp.name, `${where} Q${q}`, "小路上沒有公主");
+      if (u.battle) {
+        const hp = await page.$eval(".battle .hp i", (i) => parseFloat(i.style.width)).catch(() => -1);
+        if (!(await page.$(".battle .b-hero img")) || !(await page.$(".battle .b-mon img")) || hp !== (10 - (q - 1 - wrongs)) * 10) fail(vp.name, `${where} Q${q}`, `對決畫面不對（血量 ${hp}%）`);
+      } else if (!(await page.$(".path .walker img, .path .walker [role=img]"))) fail(vp.name, `${where} Q${q}`, "小路上沒有公主");
       if (u.spell) { wrongs += await playSpell(page, vp.name, `${where} Q${q}`, q === 4, q === 2 && `${vp.name}-${u.id}-L${lv}.png`); continue; }
       const opts = await page.$$(".opt");
       const nCorrect = await page.$$eval('.opt[data-correct="1"]', (e) => e.length);
@@ -205,6 +211,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
     console.log(`  ✓ ${where}: ${line.trim()}`);
   }
 
+  if (process.env.UNIT) { await ctx.close(); continue; } // 只測單一遊戲時跳過後面的整體檢查
   // 星星有存進 localStorage、重新整理後還在
   await page.reload();
   await page.waitForSelector("#starCount");
@@ -233,7 +240,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   const princesses = await page.$$eval("[data-friend]:not(.locked)", (e) => e.length);
   const stickers = await page.$$eval(".card.sticker:not(.locked)", (e) => e.length);
   const fallbacks = await page.$$eval(".card .emoji-pic", (e) => e.length);
-  if (princesses !== 15) fail(vp.name, "collection", `解鎖公主 ${princesses}，預期 15`);
+  if (princesses !== 20) fail(vp.name, "collection", `解鎖角色 ${princesses}，預期 20`);
   // 換主角、換背景
   await page.click('[data-hero="idol-1"]');
   if ((await page.getAttribute('[data-hero="idol-1"]', "aria-pressed")) !== "true") fail(vp.name, "hero", "換主角沒有成功");
@@ -251,14 +258,14 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
     const r = await page.$$eval("[data-friend] img", (imgs) => imgs.map((i) => i.getAttribute("src")));
     const wrong = r.filter((src) => !src.startsWith(`assets/pics/${dir}`));
     const missing = await page.$$eval("[data-friend] .emoji-pic", (e) => e.length);
-    if (r.length !== 15 || wrong.length || missing) fail(vp.name, "art", `畫風 ${a}：${r.length} 張、路徑不對 ${wrong.length}、沒載入 ${missing}`);
+    if (r.length !== 20 || wrong.length || missing) fail(vp.name, "art", `畫風 ${a}：${r.length} 張、路徑不對 ${wrong.length}、沒載入 ${missing}`);
     await page.screenshot({ path: path.join(shots, `${vp.name}-art-${a}.png`), fullPage: true });
   }
   if (stickers < 15) fail(vp.name, "collection", `貼紙只有 ${stickers} 張`);
   if (fallbacks) fail(vp.name, "collection", `${fallbacks} 張圖沒有載入（改用 emoji）`);
   await layoutCheck(page, vp.name, "收藏冊");
   await page.screenshot({ path: path.join(shots, `${vp.name}-collection.png`), fullPage: true });
-  console.log(`  ✓ 收藏冊：公主 ${princesses}/15、貼紙 ${stickers}/20、換主角與背景主題`);
+  console.log(`  ✓ 收藏冊：角色 ${princesses}/20、貼紙 ${stickers}/20、換主角與背景主題`);
   await page.click('[data-go="home"]');
 
   // 計時挑戰模式
@@ -312,7 +319,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
 }
 
 // 離線：裝好 service worker 之後拔掉網路，還是能選公主、開遊戲、看到圖
-if (!only || only === "desktop") {
+if (!process.env.UNIT && (!only || only === "desktop")) {
   const octx = await browser.newContext({ viewport: { width: 1024, height: 768 } });
   const op = await octx.newPage();
   op.on("pageerror", (e) => fail("offline", "pageerror", e.message));

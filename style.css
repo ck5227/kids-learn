@@ -564,3 +564,34 @@ body.has-bg::before { background: #bfe6ff var(--bg) center / cover no-repeat; }
 .quest-foot { font-size: 20px; font-weight: 900; color: #2b8a3e; text-align: center; }
 .daily-claim { font-size: clamp(20px, 5vw, 26px); animation: pulse 1.4s ease-in-out infinite; }
 .quest-done { background: #fff9db; border-color: #fcc419; }
+
+/* ---------- pictures for gems, candy, gift ---------- */
+.gems .gem-img, .gems .emoji-pic { width: clamp(36px, 10vw, 64px); height: clamp(36px, 10vw, 64px); object-fit: contain; font-size: clamp(28px, 8vw, 48px); }
+.opt .gem-img { width: clamp(56px, 16vw, 90px); height: clamp(56px, 16vw, 90px); object-fit: contain; }
+.gems { align-items: center; }
+.gem-blank { width: clamp(36px, 10vw, 64px); height: clamp(36px, 10vw, 64px); }
+.candies .candy-img, .group .candy-img { width: 1.1em; height: 1.1em; object-fit: contain; vertical-align: middle; }
+.group { display: inline-flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+.daily-claim .gift-img { width: 48px; height: 48px; object-fit: contain; vertical-align: middle; }
+
+/* ---------- magic battle ---------- */
+.battle-btn { display: flex; align-items: center; gap: 12px; justify-content: center; width: 100%; padding: 10px 16px; font-size: clamp(24px, 6vw, 32px);
+  background: linear-gradient(135deg, #ffdeeb, #e5dbff 55%, #d0ebff); border: 3px solid #b197fc; }
+.battle-btn .mon-mini, .battle-btn .emoji-pic { width: clamp(64px, 18vw, 96px); height: clamp(64px, 18vw, 96px); object-fit: contain; animation: bob 2.4s ease-in-out infinite; font-size: 48px; }
+.battle-btn .bb-text { display: flex; flex-direction: column; align-items: flex-start; font-weight: 900; }
+.battle-btn small { font-size: clamp(15px, 4vw, 20px); color: var(--soft); font-weight: 700; }
+.battle { position: relative; display: flex; align-items: center; justify-content: space-between; height: clamp(110px, 26vw, 150px); margin: 0 6px; }
+.b-hero img, .b-hero .emoji-pic { width: clamp(90px, 24vw, 140px); height: clamp(90px, 24vw, 140px); object-fit: contain; font-size: 60px; }
+.b-mon { position: relative; display: flex; flex-direction: column; align-items: center; }
+.b-mon .mon-img, .b-mon .emoji-pic { width: clamp(90px, 24vw, 140px); height: clamp(90px, 24vw, 140px); object-fit: contain; font-size: 64px; animation: bob 2s ease-in-out infinite; }
+.hp { width: clamp(80px, 22vw, 130px); height: 12px; border-radius: 99px; background: rgba(255, 255, 255, .85); border: 2px solid #f783ac; overflow: hidden; }
+.hp i { display: block; height: 100%; background: linear-gradient(90deg, #ff6b6b, #f783ac); transition: width .5s ease; }
+.b-beam { position: absolute; left: 22%; right: 22%; top: 45%; height: 14px; border-radius: 99px; opacity: 0;
+  background: linear-gradient(90deg, #fff3bf, #ff8cc8, #b197fc, #74c0fc); box-shadow: 0 0 18px #ff8cc8; transform-origin: left center; }
+.b-beam.fire { animation: beam .6s ease-out; }
+@keyframes beam { 0% { opacity: 1; transform: scaleX(0); } 60% { opacity: 1; transform: scaleX(1); } 100% { opacity: 0; transform: scaleX(1); } }
+.b-mon.hit .mon-img, .b-mon.hit .emoji-pic { animation: hit .5s ease .35s; }
+@keyframes hit { 30% { transform: translateX(14px) rotate(10deg); filter: brightness(1.8); } 60% { transform: translateX(-6px) rotate(-6deg); } }
+.b-mon.dodge .mon-img, .b-mon.dodge .emoji-pic { animation: dodge .6s ease; }
+@keyframes dodge { 40% { transform: translateY(-22px) scale(1.05); } }
+.arrive .friend { animation: bob 2s ease-in-out infinite; }
