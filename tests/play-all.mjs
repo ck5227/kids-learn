@@ -18,13 +18,15 @@ const server = http.createServer((req, res) => {
 }).listen(0);
 const BASE = `http://127.0.0.1:${server.address().port}/`;
 
-const MATH = ["count", "add10", "add20", "compare", "shapes", "clock", "money", "pattern"];
+const MATH = ["count", "add10", "add20", "compare", "shapes", "clock", "money", "pattern", "lineup", "candy"];
 const CATS = ["animals", "colors", "fruits", "numbers"];
 const UNITS = [
   ...MATH.map((u) => ({ id: u, path: ["area:math", `play:${u}`] })),
   { id: "letters", path: ["area:eng", "play:letters"] },
   { id: "spell", path: ["area:eng", "play:spell"], spell: true },
   { id: "memory", path: ["area:eng", "play:memory"], memory: true },
+  { id: "wardrobe", path: ["area:eng", "play:wardrobe"] },
+  { id: "days", path: ["area:eng", "play:days"] },
   ...CATS.map((c) => ({ id: `words-${c}`, path: ["area:eng", "cats:words", `play:words-${c}`] })),
   ...CATS.map((c) => ({ id: `listen-${c}`, path: ["area:eng", "cats:listen", `play:listen-${c}`] })),
 ];

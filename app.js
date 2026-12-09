@@ -632,6 +632,120 @@
     },
   });
 
+  // ---------- princess mini-games 2: lineup, candy, wardrobe, days ----------
+  const ORD = ["", "第一", "第二", "第三", "第四", "第五", "第六", "第七"];
+  const guestPic = (item, cls = "small") => picImg(`animal-${item[0]}`, item[2], item[1], cls);
+  const CANDY = "🍬";
+  const candyRow = (n, empty = 0) => `<div class="candies">${`<span>${CANDY}</span>`.repeat(n)}${'<span class="empty-c"></span>'.repeat(empty)}</div>`;
+
+  const CLOTHES = [
+    ["dress", "洋裝", (c) => `<path d="M38 14 h24 l4 22 l20 52 H14 l20 -52 Z" fill="${c}" stroke="#2b3a55" stroke-width="3" stroke-linejoin="round"/><path d="M38 14 l-6 -8 M62 14 l6 -8" stroke="#2b3a55" stroke-width="3"/><path d="M34 36 h32" stroke="#2b3a55" stroke-width="3"/>`],
+    ["crown", "皇冠", (c) => `<path d="M12 72 L16 28 L34 50 L50 18 L66 50 L84 28 L88 72 Z" fill="${c}" stroke="#2b3a55" stroke-width="3" stroke-linejoin="round"/><rect x="12" y="72" width="76" height="12" rx="3" fill="${c}" stroke="#2b3a55" stroke-width="3"/><circle cx="50" cy="60" r="6" fill="#fff" opacity=".8"/>`],
+    ["shoes", "鞋子", (c) => `<path d="M10 66 C10 52 22 50 30 48 L44 34 C50 30 56 34 56 40 L56 50 C66 54 84 58 90 68 L90 76 H10 Z" fill="${c}" stroke="#2b3a55" stroke-width="3" stroke-linejoin="round"/><path d="M76 76 v12 M70 88 h12" stroke="#2b3a55" stroke-width="4"/>`],
+    ["hat", "帽子", (c) => `<ellipse cx="50" cy="66" rx="44" ry="13" fill="${c}" stroke="#2b3a55" stroke-width="3"/><path d="M28 64 C28 34 72 34 72 64 Z" fill="${c}" stroke="#2b3a55" stroke-width="3"/><path d="M29 56 h42" stroke="#fff" stroke-width="6" opacity=".6"/>`],
+    ["bag", "包包", (c) => `<path d="M32 40 C32 18 68 18 68 40" fill="none" stroke="#2b3a55" stroke-width="5"/><rect x="16" y="38" width="68" height="48" rx="10" fill="${c}" stroke="#2b3a55" stroke-width="3"/><rect x="42" y="46" width="16" height="10" rx="3" fill="#fff" opacity=".8"/>`],
+    ["bow", "蝴蝶結", (c) => `<path d="M50 50 L12 26 L12 74 Z M50 50 L88 26 L88 74 Z" fill="${c}" stroke="#2b3a55" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="50" r="10" fill="${c}" stroke="#2b3a55" stroke-width="3"/>`],
+    ["skirt", "裙子", (c) => `<rect x="30" y="18" width="40" height="10" rx="3" fill="${c}" stroke="#2b3a55" stroke-width="3"/><path d="M30 28 h40 l18 56 H12 Z" fill="${c}" stroke="#2b3a55" stroke-width="3" stroke-linejoin="round"/><path d="M40 28 l-8 56 M60 28 l8 56" stroke="#2b3a55" stroke-width="2" opacity=".5"/>`],
+    ["necklace", "項鍊", (c) => `<path d="M16 18 C20 66 80 66 84 18" fill="none" stroke="#c99a1d" stroke-width="4"/>${[0.1, 0.25, 0.4, 0.6, 0.75, 0.9].map((t) => { const x = 16 + 68 * t, y = 18 + 40 * Math.sin(Math.PI * t); return `<circle cx="${x}" cy="${y}" r="6" fill="#fff" stroke="#2b3a55" stroke-width="2"/>`; }).join("")}<path d="M50 62 l10 12 l-10 12 l-10 -12 Z" fill="${c}" stroke="#2b3a55" stroke-width="3"/>`],
+  ];
+  const DEFAULT_COLOR = { dress: "#f783ac", crown: "#ffd43b", shoes: "#9c36b5", hat: "#ff922b", bag: "#1c7ed6", bow: "#e03131", skirt: "#40c057", necklace: "#f783ac" };
+  const clothSvg = (item, color) => `<svg class="cloth" viewBox="0 0 100 100" role="img" aria-label="${item[1]}">${item[2](color || DEFAULT_COLOR[item[0]])}</svg>`;
+  const CLOTH_COLORS = WORDS.colors.list.filter((c) => !["white", "black", "brown"].includes(c[0]));
+  const DAYS = [["Monday", "星期一"], ["Tuesday", "星期二"], ["Wednesday", "星期三"], ["Thursday", "星期四"], ["Friday", "星期五"], ["Saturday", "星期六"], ["Sunday", "星期日"]];
+  const dayOpts = (ans) => shuffle([ans, ...others(DAYS, ans, 3)]).map((d) => ({ label: `<span style="${fontKid}">${d[0]}</span>`, value: d[0], speak: d[0], cls: d[0].length >= 8 ? "word long" : "word" }));
+
+  Object.assign(GEN, {
+    lineup(lv) {
+      const n = lv === 1 ? 5 : 7, guests = shuffle(WORDS.animals.list).slice(0, n);
+      const row = `<div class="lineup"><span class="door">🏰<small>門口</small></span>${guests.map((gi) => guestPic(gi)).join("")}</div>`;
+      if (lv === 3) {
+        const k = rand(1, n - 2), who = guests[k];
+        if (Math.random() < 0.5) {
+          return { prompt: `<div class="q-text">排隊進城堡舞會！${who[1]}的前面（靠門口）有幾位客人？</div>${row}`, options: numOpts(k, 0, n), answer: k, answerText: `${k} 位` };
+        }
+        const ans = n - 1 - k;
+        return { prompt: `<div class="q-text">排隊進城堡舞會！${who[1]}的後面有幾位客人？</div>${row}`, options: numOpts(ans, 0, n), answer: ans, answerText: `${ans} 位` };
+      }
+      const pos = rand(1, n), fromBack = lv === 2 && Math.random() < 0.5;
+      const idx = fromBack ? n - pos : pos - 1, ans = guests[idx];
+      const choices = shuffle([ans, ...shuffle(guests.filter((x) => x !== ans)).slice(0, 3)]);
+      return {
+        prompt: `<div class="q-text">${heroName()}在門口迎接客人：${fromBack ? "從<b>最後面</b>數" : "從門口數"}，${ORD[pos]}位是誰？</div>${row}`,
+        options: choices.map((c) => ({ label: guestPic(c), value: c[0], cls: "pic-opt", aria: c[1] })),
+        answer: ans[0], answerText: `${ans[1]}（${fromBack ? "從後面" : "從門口"}數${ORD[pos]}位）`,
+      };
+    },
+    candy(lv) {
+      if (lv === 1) {
+        const have = rand(1, 9), ans = 10 - have;
+        return { prompt: `<div class="q-text">${heroName()}的魔法盒子要裝滿 10 顆糖，已經有 ${have} 顆，還要幾顆？</div>${candyRow(have, ans)}`, options: numOpts(ans, 0, 10), answer: ans, answerText: `${have} + ${ans} = 10` };
+      }
+      if (lv === 2) {
+        const kids = pick([2, 3, 4]), each = rand(2, kids === 2 ? 8 : 5), total = kids * each;
+        return { prompt: `<div class="q-text">${total} 顆糖果平分給 ${kids} 位公主，每位公主有幾顆？</div>${candyRow(total)}<div class="sharers">${"👸".repeat(kids)}</div>`, options: numOpts(each, 1, 12), answer: each, answerText: `每位 ${each} 顆` };
+      }
+      if (Math.random() < 0.5) {
+        const step = pick([2, 5, 10]), start = step * rand(1, 4), seq = [0, 1, 2].map((i) => start + i * step), ans = start + 3 * step;
+        return { prompt: `<div class="q-text">公主們幾個一數糖果罐，下一個是多少？</div><div class="q-equation seq">${seq.join(", ")}, ${BLANK}</div>`, options: numOpts(ans, 0, 60), answer: ans, answerText: `${step} 個一數，是 ${ans}` };
+      }
+      const groups = rand(2, 5), each = rand(2, 5), ans = groups * each;
+      return {
+        prompt: `<div class="q-text">${groups} 位公主，每位有 ${each} 顆糖果，一共有幾顆？</div><div class="groups">${Array.from({ length: groups }, () => `<span class="group">${CANDY.repeat(each)}</span>`).join("")}</div>`,
+        options: numOpts(ans, 0, 30), answer: ans, answerText: `${Array(groups).fill(each).join(" + ")} = ${ans}`,
+      };
+    },
+    wardrobe(lv) {
+      const item = pick(CLOTHES);
+      if (lv === 1) {
+        return {
+          prompt: `<div class="q-text">${heroName()}要去舞會，這是什麼的英文？</div><div class="pic">${clothSvg(item)}</div><div class="zh" data-reveal="${esc(item[1])}"></div>`,
+          options: shuffle([item, ...others(CLOTHES, item, 3)]).map((c) => ({ label: `<span style="${fontKid}">${c[0]}</span>`, value: c[0], speak: c[0], cls: "word" })),
+          answer: item[0], answerText: `${item[0]}（${item[1]}）`, speak: item[0],
+        };
+      }
+      if (lv === 2) {
+        return {
+          prompt: `<div class="q-text">聽一聽，${heroName()}要拿哪一件？</div><button class="btn speak-btn big-speak" data-say="${item[0]}" aria-label="再聽一次">🔊</button><div class="zh" data-reveal="${item[0]}（${esc(item[1])}）"></div>`,
+          options: shuffle([item, ...others(CLOTHES, item, 3)]).map((c) => ({ label: clothSvg(c), value: c[0], cls: "pic-opt", aria: c[1] })),
+          answer: item[0], answerText: `${item[0]}（${item[1]}）`, speak: item[0], autoSpeak: true,
+        };
+      }
+      const color = pick(CLOTH_COLORS), phrase = `${color[0]} ${item[0]}`;
+      const pool = new Map([[phrase, [item, color]]]);
+      while (pool.size < 4) {
+        const it = Math.random() < 0.5 ? item : pick(CLOTHES), co = it === item ? pick(CLOTH_COLORS) : Math.random() < 0.5 ? color : pick(CLOTH_COLORS);
+        pool.set(`${co[0]} ${it[0]}`, [it, co]);
+      }
+      return {
+        prompt: `<div class="q-text">讀一讀，幫${heroName()}找出：</div><div class="spell" style="${fontKid}">${phrase}</div><div class="zh" data-reveal="${esc(color[1] + "的" + item[1])}"></div>`,
+        options: shuffle([...pool]).map(([k, [it, co]]) => ({ label: clothSvg(it, co[2]), value: k, cls: "pic-opt", aria: `${co[1]}${it[1]}` })),
+        answer: phrase, answerText: `${phrase}（${color[1]}的${item[1]}）`, speak: phrase,
+      };
+    },
+    days(lv) {
+      const k = rand(0, 6), d = DAYS[k];
+      if (lv === 1) {
+        return {
+          prompt: `<div class="q-text">${heroName()}的舞會在<b>${d[1]}</b>，英文怎麼說？</div><div class="week">${DAYS.map((x, i) => `<span class="${i === k ? "today" : ""}">${x[1].slice(-1)}</span>`).join("")}</div>`,
+          options: dayOpts(d), answer: d[0], answerText: `${d[0]}（${d[1]}）`, speak: d[0],
+        };
+      }
+      if (lv === 2) {
+        const after = Math.random() < 0.6, j = (k + (after ? 1 : 6)) % 7, ans = DAYS[j];
+        return {
+          prompt: `<div class="q-text">${after ? "下一天" : "前一天"}是星期幾？</div><div class="spell" style="${fontKid}">${d[0]}</div><button class="btn speak-btn" data-say="${d[0]}" aria-label="聽發音">🔊</button><div class="zh" data-reveal="${d[1]}的${after ? "下一天" : "前一天"}是${ans[1]}"></div>`,
+          options: dayOpts(ans), answer: ans[0], answerText: `${ans[0]}（${ans[1]}）`, speak: ans[0],
+        };
+      }
+      const tomorrow = Math.random() < 0.5, j = (k + (tomorrow ? 1 : 6)) % 7, ans = DAYS[j];
+      const sentence = `Today is ${d[0]}. ${tomorrow ? "Tomorrow is" : "Yesterday was"} ___.`;
+      return {
+        prompt: `<div class="q-text">讀一讀，填空：</div><div class="sentence" style="${fontKid}">${sentence.replace("___", BLANK)}</div><button class="btn speak-btn" data-say="${esc(`Today is ${d[0]}`)}" aria-label="聽發音">🔊</button><div class="zh" data-reveal="今天是${d[1]}，${tomorrow ? "明天" : "昨天"}是${ans[1]}"></div>`,
+        options: dayOpts(ans), answer: ans[0], answerText: `${ans[0]}（${ans[1]}）`, speak: `${tomorrow ? "Tomorrow is" : "Yesterday was"} ${ans[0]}`,
+      };
+    },
+  });
+
   // ---------- units & levels ----------
   const LV_TAG = ["", "🌱 第 1 關・基礎", "🚀 第 2 關・進階", "👑 第 3 關・挑戰"];
   const ENG_STORY = (n) => `${n}要學會英文魔法咒語，幫她找出正確的字！`;
@@ -642,11 +756,15 @@
     compare: { area: "math", name: "比大小", icon: "⚖️", lv: ["20 以內比大小", "100 以內比大小", "算式比大小"], gen: (l) => GEN.compare(l), story: (n) => `${n}要公平分糖果，幫她比一比哪邊多！` },
     shapes: { area: "math", name: "認識形狀", icon: "🔺", lv: ["平面形狀", "立體形狀", "數一數邊和角"], gen: (l) => GEN.shapes(l), story: (n) => `${n}的城堡藏著好多形狀，幫她找出來！` },
     clock: { area: "math", name: "認識時鐘", icon: "🕒", lv: ["整點、半點", "幾點幾分", "過了多久"], gen: (l) => GEN.clock(l), story: (n) => `${n}要準時參加舞會，幫她看時鐘！` },
-    money: { area: "math", name: "公主甜點店", icon: "💰", isNew: true, lv: ["數一數錢幣", "付剛好的錢", "找錢、合起來多少"], gen: (l) => GEN.money(l), story: (n) => `${n}開了一家甜點店，幫她算錢！` },
-    pattern: { area: "math", name: "魔法寶石規律", icon: "💎", isNew: true, lv: ["AB 規律", "ABC、AAB 規律", "找出中間掉的寶石"], gen: (l) => GEN.pattern(l), story: (n) => `${n}的魔法項鍊散開了，幫她把寶石照規律排回去！` },
+    money: { area: "math", name: "公主甜點店", icon: "💰", lv: ["數一數錢幣", "付剛好的錢", "找錢、合起來多少"], gen: (l) => GEN.money(l), story: (n) => `${n}開了一家甜點店，幫她算錢！` },
+    pattern: { area: "math", name: "魔法寶石規律", icon: "💎", lv: ["AB 規律", "ABC、AAB 規律", "找出中間掉的寶石"], gen: (l) => GEN.pattern(l), story: (n) => `${n}的魔法項鍊散開了，幫她把寶石照規律排回去！` },
+    lineup: { area: "math", name: "城堡排隊", icon: "🏰", isNew: true, lv: ["從門口數第幾位", "從前面或後面數", "前面、後面有幾位"], gen: (l) => GEN.lineup(l), story: (n) => `${n}的城堡要開舞會了，動物客人在門口排隊，幫她看看誰排第幾！` },
+    candy: { area: "math", name: "魔法糖果分享", icon: "🍬", isNew: true, lv: ["湊成 10 顆", "平分給公主們", "幾個一數、一共幾顆"], gen: (l) => GEN.candy(l), story: (n) => `${n}做了好多魔法糖果，要分給好朋友，幫她算一算！` },
     letters: { area: "eng", name: "字母", icon: "🔤", lv: ["大小寫配對", "聽音找開頭字母", "缺了哪個字母"], gen: (l) => GEN.letters(l), story: ENG_STORY },
-    spell: { area: "eng", name: "拼字魔法", icon: "🪄", isNew: true, lv: ["3–4 個字母", "4–6 個字母", "長單字，還有多的字母"], gen: (l) => GEN.spell(l), story: (n) => `${n}要用字母拼出魔法咒語，才能打開城堡大門！` },
-    memory: { area: "eng", name: "翻牌記憶", icon: "🃏", isNew: true, memory: true, lv: ["找出 4 對", "找出 6 對", "找出 8 對"], gen: null, story: (n) => `${n}的魔法卡片翻過去了，幫她把圖和英文配成一對！` },
+    spell: { area: "eng", name: "拼字魔法", icon: "🪄", lv: ["3–4 個字母", "4–6 個字母", "長單字，還有多的字母"], gen: (l) => GEN.spell(l), story: (n) => `${n}要用字母拼出魔法咒語，才能打開城堡大門！` },
+    memory: { area: "eng", name: "翻牌記憶", icon: "🃏", memory: true, lv: ["找出 4 對", "找出 6 對", "找出 8 對"], gen: null, story: (n) => `${n}的魔法卡片翻過去了，幫她把圖和英文配成一對！` },
+    wardrobe: { area: "eng", name: "公主衣櫥", icon: "👗", isNew: true, lv: ["看圖選英文", "聽音選衣服", "顏色加衣服"], gen: (l) => GEN.wardrobe(l), story: (n) => `${n}要準備去舞會，用英文幫她挑衣服和配件！` },
+    days: { area: "eng", name: "舞會星期幾", icon: "📅", isNew: true, lv: ["星期幾的英文", "前一天、下一天", "Today / Tomorrow 句子"], gen: (l) => GEN.days(l), story: (n) => `${n}這個星期每天都有派對，用英文幫她看日曆！` },
   };
   for (const [cat, w] of Object.entries(WORDS)) {
     UNITS[`words-${cat}`] = { area: "eng", group: "words", cat, name: `看圖選字・${w.zh}`, icon: w.icon, lv: ["看圖選字", "拼字找一找", "看字選圖"], gen: (l) => GEN.words(cat, l), story: ENG_STORY };
@@ -785,6 +903,8 @@
           <button class="btn game-btn" data-go="cats:listen"><span class="gicon">👂</span><span class="gname">聽音選圖</span><span class="gstars">動物・顏色・水果・數字</span></button>
           ${unitCard("spell")}
           ${unitCard("memory")}
+          ${unitCard("wardrobe")}
+          ${unitCard("days")}
         </div>`);
     }
   }
