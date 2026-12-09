@@ -521,3 +521,9 @@ body.has-bg::before { background: #bfe6ff var(--bg) center / cover no-repeat; }
 .mword { font-size: clamp(16px, 4.6vw, 26px); font-weight: 900; overflow-wrap: anywhere; font-family: 'Comic Sans MS', 'Chalkboard SE', Arial, sans-serif; }
 .mword.mid { font-size: clamp(15px, 4.2vw, 24px); }
 .mword.long { font-size: clamp(12px, 3.4vw, 22px); overflow-wrap: normal; }
+
+/* ---------- princess art style picker ---------- */
+.arts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.art-pick { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; font-size: clamp(15px, 4vw, 20px); }
+.art-pick img { width: clamp(56px, 16vw, 96px); height: clamp(56px, 16vw, 96px); object-fit: contain; }
+.art-pick[aria-pressed="true"] { outline: 4px solid #f783ac; background: #fff0f6; }

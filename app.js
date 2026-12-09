@@ -8,7 +8,7 @@
   const celebrateEl = document.getElementById("celebrate");
 
   // ---------- storage ----------
-  const defaults = () => ({ stars: 0, units: {}, stickers: {}, bestStreak: 0, unlockAll: false, hero: null, theme: "meadow", timer: false, sound: true, music: false });
+  const defaults = () => ({ stars: 0, units: {}, stickers: {}, bestStreak: 0, unlockAll: false, hero: null, art: "3d", theme: "meadow", timer: false, sound: true, music: false });
   let data;
   try { data = Object.assign(defaults(), JSON.parse(localStorage.getItem(STORE)) || {}); }
   catch (e) { data = defaults(); }
@@ -244,7 +244,11 @@
     img.src = t.img;
     document.body.dataset.theme = t.key;
   }
-  const princessImg = (p, size = "") => picImg(p.key, p.emoji, p.name, size);
+  // Princess art styles: 3D movie or hand-painted.
+  const ARTS = [{ key: "3d", name: "3D 動畫", dir: "3d/" }, { key: "paint", name: "手繪水彩", dir: "paint/" }];
+  const art = () => ARTS.find((a) => a.key === data.art) || ARTS[0];
+  const princessImg = (p, size = "") => picImg(art().dir + p.key, p.emoji, p.name, size);
+  const artPicker = () => `<div class="arts">${ARTS.map((a) => `<button class="btn small art-pick" data-art="${a.key}" aria-pressed="${art() === a}">${art() === a ? "✔ " : ""}<img src="assets/pics/${a.dir}princess-1.png" alt="" onerror="this.remove()">${a.name}</button>`).join("")}</div>`;
   const princessesFor = (stars) => PRINCESSES.filter((p) => stars >= p.stars);
 
   // ---------- question generators ----------
@@ -729,6 +733,7 @@
       <div class="panel hero-pick">
         <h1 class="pick-title">👑 你想當哪一位公主？</h1>
         <p class="sec-hint">選一位公主當主角，一起去冒險學習！收集星星，還會有更多公主和偶像加入。</p>
+        ${artPicker()}
         <div class="cards princesses">${cards}</div>
       </div>`);
   }
@@ -828,6 +833,11 @@
         <h2 class="sec-title">👑 公主和偶像 <small>${princessesFor(data.stars).length}/${PRINCESSES.length}</small></h2>
         <p class="sec-hint">收集星星，就會有新的公主和偶像加入！點「當主角」換一位去冒險。</p>
         <div class="cards princesses">${friends}</div>
+      </div>
+      <div class="panel">
+        <h2 class="sec-title">🖌️ 公主畫風</h2>
+        <p class="sec-hint">喜歡哪一種畫法？點一下，所有公主都會換成那種畫風。</p>
+        ${artPicker()}
       </div>
       <div class="panel">
         <h2 class="sec-title">🎨 背景主題</h2>
@@ -1169,6 +1179,8 @@
     if (data.music && bgm.paused) syncMusic();
     const hp = ev.target.closest("[data-hero]");
     if (hp) { data.hero = hp.dataset.hero; save(); sfx.magic(); if (document.querySelector(".hero-pick")) showHome(); else showCollection(); return; }
+    const ap = ev.target.closest("[data-art]");
+    if (ap) { data.art = ap.dataset.art; save(); sfx.tap(); if (document.querySelector(".hero-pick")) showHeroPick(!data.hero); else showCollection(); return; }
     const tp = ev.target.closest("[data-theme-pick]");
     if (tp) { data.theme = tp.dataset.themePick; save(); applyTheme(); sfx.tap(); showCollection(); return; }
     const say = ev.target.closest("[data-say]");

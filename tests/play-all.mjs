@@ -222,6 +222,17 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
     await page.screenshot({ path: path.join(shots, `${vp.name}-theme-${t}.png`) });
   }
   await page.waitForSelector(".themes");
+  // 公主畫風切換：每種畫風的 15 張圖都要載入成功
+  for (const [a, dir] of [["paint", "paint/"], ["3d", "3d/"]]) {
+    await page.click(`[data-art="${a}"]`);
+    await page.waitForSelector(`[data-art="${a}"][aria-pressed="true"]`);
+    await page.waitForLoadState("networkidle");
+    const r = await page.$$eval("[data-friend] img", (imgs) => imgs.map((i) => i.getAttribute("src")));
+    const wrong = r.filter((src) => !src.startsWith(`assets/pics/${dir}`));
+    const missing = await page.$$eval("[data-friend] .emoji-pic", (e) => e.length);
+    if (r.length !== 15 || wrong.length || missing) fail(vp.name, "art", `畫風 ${a}：${r.length} 張、路徑不對 ${wrong.length}、沒載入 ${missing}`);
+    await page.screenshot({ path: path.join(shots, `${vp.name}-art-${a}.png`), fullPage: true });
+  }
   if (stickers < 15) fail(vp.name, "collection", `貼紙只有 ${stickers} 張`);
   if (fallbacks) fail(vp.name, "collection", `${fallbacks} 張圖沒有載入（改用 emoji）`);
   await layoutCheck(page, vp.name, "收藏冊");
