@@ -48,12 +48,12 @@
   const files = {};
   function probeAudio(name, src) {
     const a = new Audio(); a.preload = "auto";
-    a.addEventListener("canplaythrough", () => { files[name] = a; if (name === "bgm") syncMusic(); }, { once: true });
+    a.addEventListener("canplaythrough", () => { files[name] = a; }, { once: true });
     a.addEventListener("error", () => {}, { once: true });
     a.src = src;
   }
   probeAudio("correct", "assets/correct.mp3");
-  probeAudio("bgm", "assets/bgm.mp3");
+  const bgm = new Audio(); bgm.preload = "none"; bgm.src = "assets/bgm.mp3"; bgm.loop = true; bgm.volume = 0.25;
   function playFile(name) {
     const a = files[name]; if (!a) return false;
     try { a.currentTime = 0; const p = a.play(); if (p && p.catch) p.catch(() => {}); return true; } catch (e) { return false; }
@@ -65,9 +65,7 @@
     tap() { if (!data.sound) return; tone(660, 0, 0.06, "sine", 0.08); },
   };
   function syncMusic() {
-    const a = files.bgm; if (!a) return;
-    a.loop = true; a.volume = 0.25;
-    if (data.music) { const p = a.play(); if (p && p.catch) p.catch(() => {}); } else a.pause();
+    if (data.music) { const p = bgm.play(); if (p && p.catch) p.catch(() => {}); } else bgm.pause();
   }
 
   // ---------- speech ----------
@@ -352,14 +350,13 @@
       <div class="home-tools">
         <button class="btn small toggle" id="tTimer" aria-pressed="${data.timer}">⏱️ 計時挑戰：${data.timer ? "開" : "關"}</button>
         <button class="btn small toggle" id="tSound" aria-pressed="${data.sound}">🔔 音效：${data.sound ? "開" : "關"}</button>
-        ${files.bgm ? `<button class="btn small toggle" id="tMusic" aria-pressed="${data.music}">🎵 音樂：${data.music ? "開" : "關"}</button>` : ""}
+        <button class="btn small toggle" id="tMusic" aria-pressed="${data.music}">🎵 音樂：${data.music ? "開" : "關"}</button>
       </div>
       <button class="btn small parent-link" data-go="parent">👪 家長小角落</button>
     `);
     document.getElementById("tTimer").onclick = () => { data.timer = !data.timer; save(); showHome(); };
     document.getElementById("tSound").onclick = () => { data.sound = !data.sound; save(); sfx.tap(); showHome(); };
-    const tm = document.getElementById("tMusic");
-    if (tm) tm.onclick = () => { data.music = !data.music; save(); syncMusic(); showHome(); };
+    document.getElementById("tMusic").onclick = () => { data.music = !data.music; save(); syncMusic(); showHome(); };
   }
 
   function unitCard(id) {
@@ -553,6 +550,7 @@
 
   document.addEventListener("click", (ev) => {
     ctx(); // unlock audio on first tap (iOS)
+    if (data.music && bgm.paused) syncMusic();
     const say = ev.target.closest("[data-say]");
     if (say) { speak(say.dataset.say); return; }
     const nav = ev.target.closest("[data-go]");
