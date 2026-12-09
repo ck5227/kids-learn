@@ -8,10 +8,11 @@
   const celebrateEl = document.getElementById("celebrate");
 
   // ---------- storage ----------
-  const defaults = () => ({ stars: 0, units: {}, stickers: {}, bestStreak: 0, unlockAll: false, buddy: "owl", theme: "meadow", timer: false, sound: true, music: false });
+  const defaults = () => ({ stars: 0, units: {}, stickers: {}, bestStreak: 0, unlockAll: false, hero: null, theme: "meadow", timer: false, sound: true, music: false });
   let data;
   try { data = Object.assign(defaults(), JSON.parse(localStorage.getItem(STORE)) || {}); }
   catch (e) { data = defaults(); }
+  if (!data.hero && data.buddy && data.buddy !== "owl") data.hero = data.buddy;
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(data)); } catch (e) { /* private mode */ } };
   function unitStat(id) {
     const s = (data.units[id] = data.units[id] || { answered: 0, correct: 0, rounds: 0, stars: 0, best: null });
@@ -214,17 +215,21 @@
 
   // Original princesses and idols drawn by Muse — friends unlocked by total stars.
   const PRINCESSES = [
-    { key: "princess-1", name: "雪花公主", emoji: "❄️", stars: 3 },
-    { key: "idol-1", name: "星光主唱", emoji: "🎤", stars: 8 },
-    { key: "princess-2", name: "花辮長髮公主", emoji: "🌸", stars: 12 },
-    { key: "idol-2", name: "節奏舞者", emoji: "💃", stars: 20 },
-    { key: "princess-3", name: "玫瑰花園公主", emoji: "🌹", stars: 25 },
-    { key: "princess-4", name: "星光偶像英雄", emoji: "⭐", stars: 40 },
-    { key: "idol-3", name: "彩虹守護者", emoji: "🌈", stars: 50 },
-    { key: "princess-5", name: "海洋珍珠公主", emoji: "🐚", stars: 60 },
-    { key: "princess-6", name: "太陽花公主", emoji: "🌻", stars: 85 },
-    { key: "princess-7", name: "月亮星星公主", emoji: "🌙", stars: 115 },
-    { key: "princess-8", name: "甜點糖果公主", emoji: "🧁", stars: 150 },
+    { key: "princess-1", name: "雪花公主", emoji: "❄️", stars: 0 },
+    { key: "princess-2", name: "花辮長髮公主", emoji: "🌸", stars: 0 },
+    { key: "princess-3", name: "玫瑰花園公主", emoji: "🌹", stars: 0 },
+    { key: "idol-1", name: "星光主唱", emoji: "🎤", stars: 6 },
+    { key: "princess-9", name: "森林精靈公主", emoji: "🍃", stars: 12 },
+    { key: "princess-4", name: "星光偶像英雄", emoji: "⭐", stars: 20 },
+    { key: "idol-2", name: "節奏舞者", emoji: "💃", stars: 28 },
+    { key: "princess-5", name: "海洋珍珠公主", emoji: "🐚", stars: 36 },
+    { key: "princess-10", name: "雲朵天空公主", emoji: "☁️", stars: 45 },
+    { key: "idol-3", name: "彩虹守護者", emoji: "🌈", stars: 55 },
+    { key: "princess-6", name: "太陽花公主", emoji: "🌻", stars: 66 },
+    { key: "princess-11", name: "音樂鋼琴公主", emoji: "🎹", stars: 80 },
+    { key: "princess-7", name: "月亮星星公主", emoji: "🌙", stars: 95 },
+    { key: "princess-12", name: "彩虹獨角獸公主", emoji: "🦄", stars: 115 },
+    { key: "princess-8", name: "甜點糖果公主", emoji: "🧁", stars: 140 },
   ];
   const THEMES = [
     { key: "meadow", name: "彩虹草原", img: "assets/bg.jpg", stars: 0, bits: ["⭐", "🌟", "✨", "🎉", "💖", "🎈"] },
@@ -544,20 +549,104 @@
     },
   };
 
+  // ---------- new mini-games: money, patterns, spelling (memory has its own screen) ----------
+  const COIN = { 1: ["#e8b27a", "#b9783f"], 5: ["#e6e9ed", "#9aa5b1"], 10: ["#d9dde2", "#7d8794"], 50: ["#f6d365", "#c99a1d"] };
+  const coinSvg = (v) => {
+    const [fill, edge] = COIN[v], size = { 1: 34, 5: 38, 10: 42, 50: 48 }[v];
+    return `<svg class="coin" viewBox="0 0 48 48" width="${size}" height="${size}" role="img" aria-label="${v} 元"><circle cx="24" cy="24" r="22" fill="${fill}" stroke="${edge}" stroke-width="3"/><circle cx="24" cy="24" r="16" fill="none" stroke="${edge}" stroke-width="1.5" opacity=".6"/><text x="24" y="${v >= 10 ? 30 : 31}" text-anchor="middle" font-size="${v >= 10 ? 17 : 20}" font-weight="900" fill="#5a3b12">${v}</text></svg>`;
+  };
+  const coinsHtml = (list) => `<div class="coins">${list.slice().sort((a, b) => b - a).map(coinSvg).join("")}</div>`;
+  const makeCoins = (total) => { const out = []; for (const c of [50, 10, 5, 1]) while (total >= c) { out.push(c); total -= c; } return out; };
+  const SHOP = [
+    { key: "item-cake", zh: "蛋糕", emoji: "🍰" }, { key: "item-teddy", zh: "小熊", emoji: "🧸" }, { key: "item-icecream", zh: "冰淇淋", emoji: "🍦" },
+    { key: "fruit-apple", zh: "蘋果", emoji: "🍎" }, { key: "fruit-strawberry", zh: "草莓", emoji: "🍓" }, { key: "fruit-watermelon", zh: "西瓜", emoji: "🍉" },
+    { key: "fruit-banana", zh: "香蕉", emoji: "🍌" }, { key: "fruit-cherry", zh: "櫻桃", emoji: "🍒" },
+  ];
+  const shopItem = (it, price) => `<div class="shop-item">${picImg(it.key, it.emoji, it.zh, "small")}<span class="price">${price} 元</span></div>`;
+  const GEMS = ["💎", "🌸", "⭐", "👑", "🎀", "🌙", "❤️", "🦄"];
+
+  Object.assign(GEN, {
+    money(lv) {
+      if (lv === 1) {
+        let coins, total;
+        do { coins = Array.from({ length: rand(2, 6) }, () => pick([1, 1, 5, 5, 10])); total = coins.reduce((a, b) => a + b, 0); } while (total > 40);
+        return { prompt: `<div class="q-text">${heroName()}的錢包裡有多少錢？</div>${coinsHtml(coins)}`, options: numOpts(total, 1, 60), answer: total, answerText: `${total} 元` };
+      }
+      if (lv === 2) {
+        const it = pick(SHOP), price = rand(6, 95);
+        const totals = new Set([price]);
+        for (const d of shuffle([1, -1, 5, -5, 10, -10])) if (totals.size < 4 && price + d > 0) totals.add(price + d);
+        return {
+          prompt: `<div class="q-text">買${it.zh}要 ${price} 元，哪一組錢剛好？</div>${shopItem(it, price)}`,
+          options: shuffle([...totals]).map((t) => ({ label: coinsHtml(makeCoins(t)), value: t, cls: "coin-opt", aria: `${t} 元` })),
+          answer: price, answerText: `${price} 元`,
+        };
+      }
+      if (Math.random() < 0.5) {
+        const pay = pick([50, 100]), it = pick(SHOP), price = rand(Math.floor(pay / 5), pay - 1), ans = pay - price;
+        return {
+          prompt: `<div class="q-text">${it.zh}賣 ${price} 元，${heroName()}付了 ${pay} 元，要找回多少錢？</div>${shopItem(it, price)}${coinsHtml(makeCoins(pay))}`,
+          options: numOpts(ans, 0, 100), answer: ans, answerText: `${pay} − ${price} = ${ans} 元`,
+        };
+      }
+      const [a, b] = shuffle(SHOP).slice(0, 2), pa = rand(5, 60), pb = rand(5, 95 - pa), ans = pa + pb;
+      return {
+        prompt: `<div class="q-text">買${a.zh}和${b.zh}，一共要幾元？</div><div class="shop-row">${shopItem(a, pa)}${shopItem(b, pb)}</div>`,
+        options: numOpts(ans, 0, 100), answer: ans, answerText: `${pa} + ${pb} = ${ans} 元`,
+      };
+    },
+    pattern(lv) {
+      const gems = shuffle(GEMS);
+      const units = lv === 1 ? [[0, 1]] : [[0, 1, 2], [0, 0, 1], [0, 1, 1], [0, 1, 2, 1]];
+      const unit = pick(units).map((i) => gems[i]);
+      const len = lv === 1 ? 6 : lv === 2 ? 7 : 8;
+      const seq = Array.from({ length: len }, (_, i) => unit[i % unit.length]);
+      if (lv === 3 && Math.random() < 0.35) {
+        const step = rand(2, 5), start = rand(step * 4 + 2, 40), nums = [0, 1, 2, 3].map((i) => start - i * step), ans = start - 4 * step;
+        return { prompt: `<div class="q-text">魔法數字越來越小，下一個是多少？</div><div class="q-equation seq">${nums.join(", ")}, ${BLANK}</div>`, options: numOpts(ans, 0, 40), answer: ans, answerText: `每次少 ${step}，是 ${ans}` };
+      }
+      const blank = lv === 3 ? rand(2, len - 2) : len - 1, ans = seq[blank];
+      const shown = seq.map((g, i) => (i === blank ? `<span class="gem-blank">?</span>` : `<span>${g}</span>`)).join("");
+      const opts = shuffle([ans, ...shuffle(gems.filter((x) => x !== ans)).slice(0, 3)]);
+      return {
+        prompt: `<div class="q-text">${lv === 3 ? "魔法項鍊中間掉了一顆寶石，是哪一顆？" : `幫${heroName()}串項鍊：下一顆是什麼？`}</div><div class="gems">${shown}</div>`,
+        options: opts.map((g) => ({ label: g, value: g })), answer: ans, answerText: ans,
+      };
+    },
+    spell(lv) {
+      const pool = [...PICTURED, ...WORDS.colors.list.map((i) => ["colors", i])].filter(([, i]) => {
+        const n = i[0].length; return lv === 1 ? n <= 4 : lv === 2 ? n >= 4 && n <= 6 : n >= 5;
+      });
+      const [cat, item] = pick(pool), w = item[0];
+      const extra = lv === 3 ? shuffle("abcdefghijklmnopqrstuvwxyz".split("").filter((c) => !w.includes(c))).slice(0, 2) : [];
+      return {
+        type: "spell", word: w, tiles: shuffle([...w.split(""), ...extra]), options: [],
+        prompt: `<div class="q-text">按字母拼出魔法咒語！</div><div class="pic small">${wordPic(cat, item)}</div>
+          <button class="btn speak-btn" data-say="${w}" aria-label="聽發音">🔊</button><div class="zh" data-reveal="${esc(item[1])}"></div>`,
+        answer: w, answerText: `${w}（${item[1]}）`, speak: w, autoSpeak: true,
+      };
+    },
+  });
+
   // ---------- units & levels ----------
   const LV_TAG = ["", "🌱 第 1 關・基礎", "🚀 第 2 關・進階", "👑 第 3 關・挑戰"];
+  const ENG_STORY = (n) => `${n}要學會英文魔法咒語，幫她找出正確的字！`;
   const UNITS = {
-    count: { area: "math", name: "數一數", icon: "🔢", lv: ["1–20 數一數", "十個一數，數到 50", "數到 100、找規律"], gen: (l) => GEN.count(l) },
-    add10: { area: "math", name: "10 以內加減", icon: "➕", lv: ["10 以內加減", "找出缺少的數", "三個數連加連減"], gen: (l) => GEN.add10(l) },
-    add20: { area: "math", name: "20 以內加減", icon: "🧮", lv: ["20 以內加減", "兩位數加減一位數", "兩位數加減、應用題"], gen: (l) => GEN.add20(l) },
-    compare: { area: "math", name: "比大小", icon: "⚖️", lv: ["20 以內比大小", "100 以內比大小", "算式比大小"], gen: (l) => GEN.compare(l) },
-    shapes: { area: "math", name: "認識形狀", icon: "🔺", lv: ["平面形狀", "立體形狀", "數一數邊和角"], gen: (l) => GEN.shapes(l) },
-    clock: { area: "math", name: "認識時鐘", icon: "🕒", lv: ["整點、半點", "幾點幾分", "過了多久"], gen: (l) => GEN.clock(l) },
-    letters: { area: "eng", name: "字母", icon: "🔤", lv: ["大小寫配對", "聽音找開頭字母", "缺了哪個字母"], gen: (l) => GEN.letters(l) },
+    count: { area: "math", name: "數一數", icon: "🔢", lv: ["1–20 數一數", "十個一數，數到 50", "數到 100、找規律"], gen: (l) => GEN.count(l), story: (n) => `${n}的魔法花園長出好多東西，幫她數一數！` },
+    add10: { area: "math", name: "10 以內加減", icon: "➕", lv: ["10 以內加減", "找出缺少的數", "三個數連加連減"], gen: (l) => GEN.add10(l), story: (n) => `${n}在準備下午茶派對，幫她算一算！` },
+    add20: { area: "math", name: "20 以內加減", icon: "🧮", lv: ["20 以內加減", "兩位數加減一位數", "兩位數加減、應用題"], gen: (l) => GEN.add20(l), story: (n) => `${n}要過魔法數學橋，算對才能過橋喔！` },
+    compare: { area: "math", name: "比大小", icon: "⚖️", lv: ["20 以內比大小", "100 以內比大小", "算式比大小"], gen: (l) => GEN.compare(l), story: (n) => `${n}要公平分糖果，幫她比一比哪邊多！` },
+    shapes: { area: "math", name: "認識形狀", icon: "🔺", lv: ["平面形狀", "立體形狀", "數一數邊和角"], gen: (l) => GEN.shapes(l), story: (n) => `${n}的城堡藏著好多形狀，幫她找出來！` },
+    clock: { area: "math", name: "認識時鐘", icon: "🕒", lv: ["整點、半點", "幾點幾分", "過了多久"], gen: (l) => GEN.clock(l), story: (n) => `${n}要準時參加舞會，幫她看時鐘！` },
+    money: { area: "math", name: "公主甜點店", icon: "💰", isNew: true, lv: ["數一數錢幣", "付剛好的錢", "找錢、合起來多少"], gen: (l) => GEN.money(l), story: (n) => `${n}開了一家甜點店，幫她算錢！` },
+    pattern: { area: "math", name: "魔法寶石規律", icon: "💎", isNew: true, lv: ["AB 規律", "ABC、AAB 規律", "找出中間掉的寶石"], gen: (l) => GEN.pattern(l), story: (n) => `${n}的魔法項鍊散開了，幫她把寶石照規律排回去！` },
+    letters: { area: "eng", name: "字母", icon: "🔤", lv: ["大小寫配對", "聽音找開頭字母", "缺了哪個字母"], gen: (l) => GEN.letters(l), story: ENG_STORY },
+    spell: { area: "eng", name: "拼字魔法", icon: "🪄", isNew: true, lv: ["3–4 個字母", "4–6 個字母", "長單字，還有多的字母"], gen: (l) => GEN.spell(l), story: (n) => `${n}要用字母拼出魔法咒語，才能打開城堡大門！` },
+    memory: { area: "eng", name: "翻牌記憶", icon: "🃏", isNew: true, memory: true, lv: ["找出 4 對", "找出 6 對", "找出 8 對"], gen: null, story: (n) => `${n}的魔法卡片翻過去了，幫她把圖和英文配成一對！` },
   };
   for (const [cat, w] of Object.entries(WORDS)) {
-    UNITS[`words-${cat}`] = { area: "eng", group: "words", cat, name: `看圖選字・${w.zh}`, icon: w.icon, lv: ["看圖選字", "拼字找一找", "看字選圖"], gen: (l) => GEN.words(cat, l) };
-    UNITS[`listen-${cat}`] = { area: "eng", group: "listen", cat, name: `聽音選圖・${w.zh}`, icon: w.icon, lv: ["聽音選圖（4 選 1）", "聽音選圖（6 選 1）", "聽音選拼字"], gen: (l) => GEN.listen(cat, l) };
+    UNITS[`words-${cat}`] = { area: "eng", group: "words", cat, name: `看圖選字・${w.zh}`, icon: w.icon, lv: ["看圖選字", "拼字找一找", "看字選圖"], gen: (l) => GEN.words(cat, l), story: ENG_STORY };
+    UNITS[`listen-${cat}`] = { area: "eng", group: "listen", cat, name: `聽音選圖・${w.zh}`, icon: w.icon, lv: ["聽音選圖（4 選 1）", "聽音選圖（6 選 1）", "聽音選拼字"], gen: (l) => GEN.listen(cat, l), story: ENG_STORY };
   }
   const lvBest = (id, n) => ((data.units[id] && data.units[id].lv && data.units[id].lv[n]) || {}).best || 0;
   const lvOpen = (id, n) => n === 1 || data.unlockAll || lvBest(id, n - 1) >= 2;
@@ -608,34 +697,57 @@
   const OWL_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><ellipse cx="100" cy="118" rx="70" ry="74" fill="#b07a4f"/><ellipse cx="100" cy="135" rx="44" ry="50" fill="#f3d9b1"/><circle cx="72" cy="95" r="27" fill="#fff"/><circle cx="128" cy="95" r="27" fill="#fff"/><circle cx="76" cy="98" r="12" fill="#2b3a55"/><circle cx="124" cy="98" r="12" fill="#2b3a55"/><path d="M92 118 L108 118 L100 132Z" fill="#ff922b"/></svg>`;
   const mascotHtml = (cls = "mascot") => `<img class="${cls}" src="assets/mascot.png" alt="小貓頭鷹老師" onerror="this.onerror=null;this.src='data:image/svg+xml,${encodeURIComponent(OWL_SVG)}'">`;
 
-  const buddyOf = () => PRINCESSES.find((p) => p.key === data.buddy && data.stars >= p.stars);
-  const buddyHtml = () => { const b = buddyOf(); return b ? princessImg(b, "buddy-img") : mascotHtml("buddy-img"); };
-  const CHEER = ["加油！你可以的！", "慢慢看，想一想 🤔", "我陪你一起玩！", "你最棒了！", "Let's go! 💪"];
+  // The chosen princess is the hero of every game.
+  const heroOf = () => PRINCESSES.find((p) => p.key === data.hero && data.stars >= p.stars) || null;
+  const heroName = () => (heroOf() || { name: "小貓頭鷹" }).name;
+  const heroImg = (size = "") => { const p = heroOf(); return p ? princessImg(p, size) : mascotHtml(`wpic ${size}`); };
+  const castleImg = (size = "castle-img") => picImg("castle", "🏰", "城堡", size);
+  const CHEER = ["加油！你可以的！", "慢慢看，想一想 🤔", "我們一起去城堡！", "你最棒了！", "Let's go! 💪"];
 
   function princessProgress() {
     const next = PRINCESSES.find((p) => data.stars < p.stars);
-    if (!next) return `<div class="panel goal"><div class="goal-text">👑 ${PRINCESSES.length} 位好朋友全部都來了！你好厲害！</div></div>`;
+    if (!next) return `<div class="panel goal"><div class="goal-text">👑 ${PRINCESSES.length} 位公主和偶像全部都來了！你好厲害！</div></div>`;
     const prev = PRINCESSES[PRINCESSES.indexOf(next) - 1];
     const from = prev ? prev.stars : 0, pct = Math.round(((data.stars - from) / (next.stars - from)) * 100);
     return `<button class="btn panel goal" data-go="collection">
       <div class="goal-pic silhouette">${princessImg(next, "small")}</div>
       <div class="goal-body">
-        <div class="goal-text">再 <b>${next.stars - data.stars}</b> 顆 ⭐ 就能見到下一位好朋友！</div>
+        <div class="goal-text">再 <b>${next.stars - data.stars}</b> 顆 ⭐ 就能見到下一位公主！</div>
         <div class="progress"><i style="width:${pct}%"></i></div>
       </div></button>`;
   }
 
+  function showHeroPick(first) {
+    const cards = PRINCESSES.map((p) => {
+      const got = data.stars >= p.stars, mine = heroOf() === p;
+      return `<div class="card princess ${got ? "" : "locked"}" data-friend="${p.key}">
+        <div class="card-pic ${got ? "" : "silhouette"}">${princessImg(p, "small")}</div>
+        <div class="card-name">${got ? p.name : `⭐ ${p.stars}`}</div>
+        ${got ? `<button class="btn small buddy-pick" data-hero="${p.key}" aria-pressed="${mine}">${mine ? "✔ 我是她" : "我要當她"}</button>` : ""}</div>`;
+    }).join("");
+    render(`${first ? `<div class="topbar"><div class="title"></div><div class="star-badge">⭐ <span id="starCount">${data.stars}</span></div></div>` : topbar("👑 選主角", "home")}
+      <div class="panel hero-pick">
+        <h1 class="pick-title">👑 你想當哪一位公主？</h1>
+        <p class="sec-hint">選一位公主當主角，一起去冒險學習！收集星星，還會有更多公主和偶像加入。</p>
+        <div class="cards princesses">${cards}</div>
+      </div>`);
+  }
+
   function showHome() {
+    if (!data.hero) return showHeroPick(true);
     const got = princessesFor(data.stars).length, stickers = Object.keys(data.stickers).length;
     render(`
       <div class="topbar"><div class="title"></div><div class="star-badge" aria-label="星星數">⭐ <span id="starCount">${data.stars}</span></div></div>
-      <div class="hero">${mascotHtml()}<div><h1>小貓頭鷹學習樂園</h1><p>一起來玩數學和英文吧！</p></div></div>
+      <div class="hero">
+        <div class="hero-main">${heroImg("mascot")}<button class="btn small change-hero" data-go="hero">👑 換主角</button></div>
+        <div><h1>${heroName()}的<br>魔法學習冒險</h1><p>答對題目，幫${heroName()}走到城堡！</p></div>
+      </div>
       ${princessProgress()}
       <div class="areas">
-        <button class="btn area-btn math" data-go="area:math"><span class="big">🔢</span>數學<small>數數・加減・形狀・時鐘</small></button>
-        <button class="btn area-btn eng" data-go="area:eng"><span class="big">🔤</span>英文<small>字母・單字・聽一聽</small></button>
+        <button class="btn area-btn math" data-go="area:math"><span class="big">🔢</span>數學<small>數數・加減・錢幣・時鐘</small></button>
+        <button class="btn area-btn eng" data-go="area:eng"><span class="big">🔤</span>英文<small>字母・單字・拼字・翻牌</small></button>
       </div>
-      <button class="btn collect-btn" data-go="collection">📒 收藏冊・夥伴・背景 <small>👑 ${got}/${PRINCESSES.length}　🐾 ${stickers}/${STICKERS.length}</small></button>
+      <button class="btn collect-btn" data-go="collection">📒 收藏冊・背景 <small>👑 ${got}/${PRINCESSES.length}　🐾 ${stickers}/${STICKERS.length}</small></button>
       <div class="home-tools">
         <button class="btn small toggle" id="tTimer" aria-pressed="${data.timer}">⏱️ 計時挑戰：${data.timer ? "開" : "關"}</button>
         <button class="btn small toggle" id="tSound" aria-pressed="${data.sound}">🔔 音效：${data.sound ? "開" : "關"}</button>
@@ -651,7 +763,7 @@
   function unitCard(id) {
     const u = UNITS[id];
     const marks = [1, 2, 3].map((n) => (lvBest(id, n) ? "⭐".repeat(lvBest(id, n)) : lvOpen(id, n) ? "○" : "🔒")).join(" ");
-    return `<button class="btn game-btn" data-go="play:${id}" data-unit="${id}">
+    return `<button class="btn game-btn ${u.isNew ? "is-new" : ""}" data-go="play:${id}" data-unit="${id}">
       <span class="gicon">${u.icon}</span><span class="gname">${u.name.replace(/^.*・/, "")}</span>
       <span class="gstars">${marks}</span></button>`;
   }
@@ -666,6 +778,8 @@
           ${unitCard("letters")}
           <button class="btn game-btn" data-go="cats:words"><span class="gicon">🖼️</span><span class="gname">看圖選字</span><span class="gstars">動物・顏色・水果・數字</span></button>
           <button class="btn game-btn" data-go="cats:listen"><span class="gicon">👂</span><span class="gname">聽音選圖</span><span class="gstars">動物・顏色・水果・數字</span></button>
+          ${unitCard("spell")}
+          ${unitCard("memory")}
         </div>`);
     }
   }
@@ -690,16 +804,12 @@
   }
 
   function showCollection() {
-    const owl = `<div class="card princess">
-        <div class="card-pic">${mascotHtml("wpic small")}</div>
-        <div class="card-name">小貓頭鷹老師</div>
-        <button class="btn small buddy-pick" data-buddy="owl" aria-pressed="${!buddyOf()}">${!buddyOf() ? "✔ 我的夥伴" : "選牠當夥伴"}</button></div>`;
     const friends = PRINCESSES.map((p) => {
-      const got = data.stars >= p.stars, mine = buddyOf() === p;
+      const got = data.stars >= p.stars, mine = heroOf() === p;
       return `<div class="card princess ${got ? "" : "locked"}" data-friend="${p.key}">
         <div class="card-pic ${got ? "" : "silhouette"}">${princessImg(p, "small")}</div>
         <div class="card-name">${got ? p.name : `⭐ ${p.stars}`}</div>
-        ${got ? `<button class="btn small buddy-pick" data-buddy="${p.key}" aria-pressed="${mine}">${mine ? "✔ 我的夥伴" : "選她當夥伴"}</button>` : ""}</div>`;
+        ${got ? `<button class="btn small buddy-pick" data-hero="${p.key}" aria-pressed="${mine}">${mine ? "✔ 主角" : "當主角"}</button>` : ""}</div>`;
     }).join("");
     const themes = THEMES.map((t) => {
       const got = data.stars >= t.stars, mine = theme() === t;
@@ -715,9 +825,9 @@
     }).join("");
     render(`${topbar("📒 我的收藏冊", "home")}
       <div class="panel">
-        <h2 class="sec-title">👑 公主和偶像好朋友 <small>${princessesFor(data.stars).length}/${PRINCESSES.length}</small></h2>
-        <p class="sec-hint">收集星星，就會有新朋友來找你玩！選一位當夥伴，她會陪你一起答題。</p>
-        <div class="cards princesses">${owl}${friends}</div>
+        <h2 class="sec-title">👑 公主和偶像 <small>${princessesFor(data.stars).length}/${PRINCESSES.length}</small></h2>
+        <p class="sec-hint">收集星星，就會有新的公主和偶像加入！點「當主角」換一位去冒險。</p>
+        <div class="cards princesses">${friends}</div>
       </div>
       <div class="panel">
         <h2 class="sec-title">🎨 背景主題</h2>
@@ -734,11 +844,35 @@
   // ---------- game ----------
   let game = null;
 
+  const pathHtml = (done, total) => {
+    const pct = (done / total) * 100;
+    return `<div class="path" aria-hidden="true">
+      <div class="path-line"><i style="width:${pct}%"></i></div>
+      <div class="walker" style="left:calc(${pct}% * .86)">${heroImg("walker-img")}</div>
+      <div class="path-goal">${castleImg()}</div></div>`;
+  };
+  const gameTop = (g, count) => `<div class="topbar">
+      <button class="btn" data-go="${g.back}" aria-label="離開">⬅️</button>
+      <div class="title">${g.u.icon} ${g.u.name.replace(/^.*・/, "")}<small class="lv-chip lv${g.lv}">第 ${g.lv} 關</small></div>
+      ${g.streak >= 2 ? `<div class="streak" aria-label="連對">🔥 ${g.streak}</div>` : ""}
+      ${data.timer && !g.mem ? `<div class="timer" id="timer">⏱️ 0:00</div>` : ""}
+      <div class="qcount">${count}</div>
+    </div>`;
+  const heroRow = () => `<div class="buddy-row"><div class="buddy" id="buddy">${heroImg("buddy-img")}</div><div class="feedback idle" id="fb">${pick(CHEER)}</div></div>`;
+
   function startGame(id, lv) {
     const u = UNITS[id];
     if (!lvOpen(id, lv)) return showLevels(id);
-    game = { id, u, lv, i: 0, correct: 0, streak: 0, maxStreak: 0, start: Date.now(), back: `play:${id}`, seen: new Set() };
-    nextQuestion();
+    game = { id, u, lv, i: 0, correct: 0, streak: 0, maxStreak: 0, back: `play:${id}`, seen: new Set() };
+    const g = game;
+    render(`${topbar(`${u.icon} ${u.name}`, g.back)}
+      <div class="panel intro">
+        <div class="intro-pics">${heroImg("intro-img")}<span class="intro-arrow">➜</span>${castleImg("intro-castle")}</div>
+        <div class="intro-story">${u.story(heroName())}</div>
+        <div class="intro-lv">${LV_TAG[lv]}：${u.lv[lv - 1]}</div>
+        <button class="btn primary go-btn" id="goBtn">出發！✨</button>
+      </div>`);
+    document.getElementById("goBtn").onclick = () => { if (game !== g) return; g.start = Date.now(); sfx.tap(); if (u.memory) startMemory(g); else nextQuestion(); };
   }
 
   function nextQuestion() {
@@ -747,32 +881,70 @@
     let q, tries = 0;
     do { q = g.u.gen(g.lv); tries++; } while (g.seen.has(String(q.answer) + q.prompt.length) && tries < 10);
     g.seen.add(String(q.answer) + q.prompt.length);
-    g.q = q; g.answered = false;
+    g.q = q; g.answered = false; g.pos = 0; g.mistakes = 0;
 
     const colsCls = q.cols === 3 ? "three" : q.options.length === 4 ? "four" : "";
-    render(`
-      <div class="topbar">
-        <button class="btn" data-go="${g.back}" aria-label="離開">⬅️</button>
-        <div class="title">${g.u.icon} ${g.u.name.replace(/^.*・/, "")}<small class="lv-chip lv${g.lv}">第 ${g.lv} 關</small></div>
-        ${g.streak >= 2 ? `<div class="streak" aria-label="連對">🔥 ${g.streak}</div>` : ""}
-        ${data.timer ? `<div class="timer" id="timer">⏱️ 0:00</div>` : ""}
-        <div class="qcount">${g.i + 1} / ${ROUND}</div>
-      </div>
-      <div class="progress" aria-hidden="true"><i style="width:${(g.i / ROUND) * 100}%"></i></div>
+    const body = q.type === "spell"
+      ? `<div class="spell-box" id="spell" data-word="${q.word}">
+          <div class="slots">${q.word.split("").map(() => `<span class="slot"></span>`).join("")}</div>
+          <div class="tiles" id="tiles">${q.tiles.map((c, k) => `<button class="btn tile" data-ch="${c}" data-k="${k}">${c}</button>`).join("")}</div></div>`
+      : `<div class="options ${colsCls}" id="opts">
+          ${q.options.map((o, k) => `<button class="btn opt ${o.cls || ""}" data-k="${k}" ${o.value === q.answer ? 'data-correct="1"' : ""} ${o.aria ? `aria-label="${esc(o.aria)}"` : ""}>${o.label}</button>`).join("")}
+        </div>`;
+    render(`${gameTop(g, `${g.i + 1} / ${ROUND}`)}
+      ${pathHtml(g.i, ROUND)}
       <div class="panel question">${q.prompt}</div>
-      <div class="options ${colsCls}" id="opts">
-        ${q.options.map((o, k) => `<button class="btn opt ${o.cls || ""}" data-k="${k}" ${o.value === q.answer ? 'data-correct="1"' : ""} ${o.aria ? `aria-label="${esc(o.aria)}"` : ""}>${o.label}</button>`).join("")}
-      </div>
-      <div class="buddy-row"><div class="buddy" id="buddy">${buddyHtml()}</div><div class="feedback idle" id="fb">${pick(CHEER)}</div></div>
-      <div class="next-row" id="nextRow"></div>
-    `);
+      ${body}
+      ${heroRow()}
+      <div class="next-row" id="nextRow"></div>`);
     if (data.timer) {
       const t = document.getElementById("timer");
       timerHandle = setInterval(() => { t.textContent = `⏱️ ${fmtTime(Date.now() - g.start)}`; }, 500);
       t.textContent = `⏱️ ${fmtTime(Date.now() - g.start)}`;
     }
     if (q.autoSpeak) setTimeout(() => { if (game === g) speak(q.speak); }, 250);
-    document.getElementById("opts").addEventListener("click", onAnswer);
+    if (q.type === "spell") document.getElementById("tiles").addEventListener("click", onTile);
+    else document.getElementById("opts").addEventListener("click", onAnswer);
+  }
+
+  /** Shared outcome of one question: stats, feedback, hero reaction, next step. */
+  function resolve(ok, speakDelay = 200) {
+    const g = game, st = unitStat(g.id);
+    g.answered = true;
+    st.answered++;
+    document.querySelectorAll(".opt, .tile").forEach((b) => { b.disabled = true; });
+    document.querySelectorAll("[data-reveal]").forEach((el) => { el.textContent = el.dataset.reveal; });
+    const fb = document.getElementById("fb"), buddy = document.getElementById("buddy");
+    if (ok) {
+      g.correct++; st.correct++; g.streak++;
+      g.maxStreak = Math.max(g.maxStreak, g.streak);
+      if (g.streak > data.bestStreak) data.bestStreak = g.streak;
+      sfx.correct();
+      if (g.q.speak) speak(g.q.speak);
+      const combo = [3, 5, 7, 10].includes(g.streak);
+      const praise = combo ? `🔥 連對 ${g.streak} 題！` : pick(PRAISE);
+      if (combo) sfx.combo();
+      fb.className = "feedback good"; fb.textContent = combo ? praise : `🎉 ${praise}`;
+      buddy.className = "buddy jump";
+      const walker = document.querySelector(".walker");
+      if (walker) walker.style.left = `calc(${((g.i + 1) / ROUND) * 100}% * .86)`;
+      document.querySelector(".path-line i").style.width = `${((g.i + 1) / ROUND) * 100}%`;
+      celebrate(praise, combo);
+      save();
+      g.i++;
+      setTimeout(() => { if (game === g) nextQuestion(); }, 1300);
+    } else {
+      g.streak = 0;
+      sfx.gentle();
+      if (g.q.speak) setTimeout(() => { if (game === g) speak(g.q.speak); }, speakDelay);
+      fb.className = "feedback hint";
+      buddy.className = "buddy think";
+      fb.textContent = `沒關係！正確答案是「${g.q.answerText}」喔 💡`;
+      save();
+      g.i++;
+      document.getElementById("nextRow").appendChild(h(`<button class="btn primary" id="nextBtn">下一題 ➜</button>`));
+      document.getElementById("nextBtn").onclick = () => nextQuestion();
+    }
   }
 
   function onAnswer(ev) {
@@ -780,44 +952,86 @@
     const g = game;
     if (!btn || !g || g.answered) return;
     const o = g.q.options[+btn.dataset.k];
-    g.answered = true;
-    const st = unitStat(g.id);
-    st.answered++;
     const ok = o.value === g.q.answer;
-    document.querySelectorAll(".opt").forEach((b) => { b.disabled = true; });
-    document.querySelectorAll("[data-reveal]").forEach((el) => { el.textContent = el.dataset.reveal; });
-    const fb = document.getElementById("fb");
-    if (ok) {
-      g.correct++; st.correct++; g.streak++;
-      g.maxStreak = Math.max(g.maxStreak, g.streak);
-      if (g.streak > data.bestStreak) data.bestStreak = g.streak;
-      btn.classList.add("correct");
-      sfx.correct();
-      if (g.q.speak) speak(g.q.speak);
-      const combo = [3, 5, 7, 10].includes(g.streak);
-      const praise = combo ? `🔥 連對 ${g.streak} 題！` : pick(PRAISE);
-      if (combo) sfx.combo();
-      fb.className = "feedback good"; fb.textContent = combo ? praise : `🎉 ${praise}`;
-      document.getElementById("buddy").className = "buddy jump";
-      celebrate(praise, combo);
-      save();
-      g.i++;
-      setTimeout(() => { if (game === g) nextQuestion(); }, 1300);
-    } else {
-      g.streak = 0;
+    if (ok) btn.classList.add("correct");
+    else {
       btn.classList.add("tried");
       const right = document.querySelector('.opt[data-correct="1"]');
       if (right) right.classList.add("answer");
-      sfx.gentle();
       if (o.speak) speak(o.speak);
-      if (g.q.speak) setTimeout(() => { if (game === g) speak(g.q.speak); }, o.speak ? 1300 : 200);
-      fb.className = "feedback hint";
+    }
+    resolve(ok, o.speak ? 1300 : 200);
+  }
+
+  function onTile(ev) {
+    const t = ev.target.closest(".tile"), g = game;
+    if (!t || !g || g.answered || t.disabled) return;
+    const w = g.q.word, need = w[g.pos];
+    if (t.dataset.ch === need) {
+      t.disabled = true; t.classList.add("used");
+      document.querySelectorAll(".hint-tile").forEach((x) => x.classList.remove("hint-tile"));
+      const slot = document.querySelectorAll(".slot")[g.pos];
+      slot.textContent = need; slot.classList.add("filled");
+      g.pos++;
+      sfx.tap();
+      if (g.pos === w.length) resolve(g.mistakes === 0, 400);
+    } else {
+      g.mistakes++;
+      t.classList.remove("shake"); void t.offsetWidth; t.classList.add("shake");
+      sfx.gentle();
       document.getElementById("buddy").className = "buddy think";
-      fb.textContent = `沒關係！正確答案是「${g.q.answerText}」喔 💡`;
-      save();
-      g.i++;
-      document.getElementById("nextRow").appendChild(h(`<button class="btn primary" id="nextBtn">下一題 ➜</button>`));
-      document.getElementById("nextBtn").onclick = () => nextQuestion();
+      document.getElementById("fb").textContent = "再找找看，下一個字母是什麼？🤔";
+      if (g.mistakes >= 2) {
+        const hint = [...document.querySelectorAll(".tile:not(:disabled)")].find((x) => x.dataset.ch === need);
+        if (hint) hint.classList.add("hint-tile");
+      }
+    }
+  }
+
+  // Memory: flip two cards, match each picture with its English word.
+  function startMemory(g) {
+    const n = [4, 6, 8][g.lv - 1], seen = new Set();
+    const pool = shuffle([...PICTURED, ...WORDS.colors.list.map((i) => ["colors", i])]).filter(([, i]) => !seen.has(i[0]) && seen.add(i[0])).slice(0, n);
+    const cards = shuffle(pool.flatMap(([cat, item]) => [{ cat, item, kind: "pic" }, { cat, item, kind: "word" }]));
+    g.mem = { n, cards, open: [], matched: 0, tries: 0, lock: false };
+    render(`${gameTop(g, `0 / ${n} 對`)}
+      ${pathHtml(0, n)}
+      <div class="panel question"><div class="q-text">翻開兩張卡，把圖和英文配成一對！</div></div>
+      <div class="mgrid">${cards.map((c, k) => `<button class="btn mcard" data-k="${k}" data-pair="${c.item[0]}" data-kind="${c.kind}" aria-label="卡片 ${k + 1}">
+          <span class="mback">✨</span>
+          <span class="mface">${c.kind === "pic" ? wordPic(c.cat, c.item, true) : `<span class="mword ${c.item[0].length >= 8 ? "long" : c.item[0].length >= 6 ? "mid" : ""}">${c.item[0]}</span>`}</span></button>`).join("")}</div>
+      ${heroRow()}`);
+    document.querySelector(".mgrid").addEventListener("click", onCard);
+  }
+
+  function onCard(ev) {
+    const btn = ev.target.closest(".mcard"), g = game;
+    if (!btn || !g || !g.mem) return;
+    const m = g.mem;
+    if (m.lock || btn.classList.contains("flipped")) return;
+    btn.classList.add("flipped");
+    m.open.push(btn);
+    if (m.open.length < 2) { sfx.tap(); return; }
+    m.tries++;
+    const [a, b] = m.open;
+    const fb = document.getElementById("fb"), buddy = document.getElementById("buddy");
+    if (a.dataset.pair === b.dataset.pair) {
+      a.classList.add("matched"); b.classList.add("matched"); a.disabled = b.disabled = true;
+      m.open = []; m.matched++;
+      sfx.correct(); speak(a.dataset.pair);
+      fb.className = "feedback good"; fb.textContent = `🎉 ${a.dataset.pair}！`;
+      buddy.className = "buddy jump";
+      document.querySelector(".qcount").textContent = `${m.matched} / ${m.n} 對`;
+      document.querySelector(".path-line i").style.width = `${(m.matched / m.n) * 100}%`;
+      document.querySelector(".walker").style.left = `calc(${(m.matched / m.n) * 100}% * .86)`;
+      celebrate(pick(PRAISE));
+      if (m.matched === m.n) setTimeout(() => { if (game === g) finishGame(); }, 900);
+    } else {
+      m.lock = true;
+      sfx.gentle();
+      fb.className = "feedback hint"; fb.textContent = "不是一對，記住它們的位置喔 🤔";
+      buddy.className = "buddy think";
+      setTimeout(() => { if (game !== g) return; a.classList.remove("flipped"); b.classList.remove("flipped"); m.open = []; m.lock = false; }, 900);
     }
   }
 
@@ -830,33 +1044,44 @@
   }
 
   function finishGame() {
-    const g = game, st = unitStat(g.id);
+    const g = game, st = unitStat(g.id), m = g.mem;
     const ms = Date.now() - g.start;
-    const earned = 1 + (g.correct >= 6 ? 1 : 0) + (g.correct >= 9 ? 1 : 0);
+    let earned, line, perfect;
+    if (m) {
+      earned = m.tries <= m.n * 1.5 ? 3 : m.tries <= m.n * 2.5 ? 2 : 1;
+      st.answered += m.tries; st.correct += m.n;
+      line = `翻了 ${m.tries} 次，找到 ${m.n} 對，得到 ${earned} 顆星星！`;
+      perfect = m.tries === m.n;
+    } else {
+      earned = 1 + (g.correct >= 6 ? 1 : 0) + (g.correct >= 9 ? 1 : 0);
+      line = `答對 ${g.correct} / ${ROUND} 題，得到 ${earned} 顆星星！`;
+      perfect = g.correct === ROUND;
+    }
     const nextWasOpen = g.lv < 3 && lvOpen(g.id, g.lv + 1);
     const princessBefore = princessesFor(data.stars).length;
     st.rounds++; st.stars += earned; data.stars += earned;
     const L = (st.lv[g.lv] = st.lv[g.lv] || { best: 0, rounds: 0 });
     L.rounds++; L.best = Math.max(L.best, earned);
     let newBest = false;
-    if (data.timer && (st.best == null || ms < st.best)) { st.best = ms; newBest = true; }
+    if (data.timer && !m && (st.best == null || ms < st.best)) { st.best = ms; newBest = true; }
     const gifts = [awardSticker()];
-    if (g.correct === ROUND) gifts.push(awardSticker());
+    if (perfect) gifts.push(awardSticker());
     const unlocked = g.lv < 3 && !nextWasOpen && lvOpen(g.id, g.lv + 1);
     const newPrincess = princessesFor(data.stars).slice(princessBefore);
     save();
     sfx.fanfare();
     if (newPrincess.length) sfx.magic();
-    const praise = g.correct >= 9 ? "超級厲害！" : g.correct >= 6 ? "做得很好！" : "完成了！繼續加油！";
+    const praise = earned === 3 ? "超級厲害！" : earned === 2 ? "做得很好！" : "完成了！繼續加油！";
     render(`
       ${topbar(`${g.u.icon} ${g.u.name.replace(/^.*・/, "")}・第 ${g.lv} 關`, g.back)}
       <div class="panel result">
-        <h2 style="font-size:clamp(32px,8vw,48px)">${praise}</h2>
+        <div class="arrive">${heroImg("arrive-img")}${castleImg("arrive-castle")}</div>
+        <h2 style="font-size:clamp(30px,7.5vw,46px)">${heroName()}走到城堡了！${praise}</h2>
         <div class="stars" aria-label="得到 ${earned} 顆星">${[1, 2, 3].map((k) => `<span class="${k <= earned ? "" : "dim"}">⭐</span>`).join("")}</div>
-        <div class="line">答對 ${g.correct} / ${ROUND} 題，得到 ${earned} 顆星星！</div>
+        <div class="line">${line}</div>
         ${g.maxStreak >= 3 ? `<div class="line">🔥 最多連對 ${g.maxStreak} 題</div>` : ""}
-        ${data.timer ? `<div class="line">⏱️ 用了 ${fmtTime(ms)}${newBest ? "（新紀錄！🏆）" : st.best != null ? `（最快 ${fmtTime(st.best)}）` : ""}</div>` : ""}
-        ${newPrincess.map((p) => `<div class="reward princess-new"><div class="reward-pic">${princessImg(p)}</div><div class="reward-text">👑 ${p.name}來找你玩了！</div></div>`).join("")}
+        ${data.timer && !m ? `<div class="line">⏱️ 用了 ${fmtTime(ms)}${newBest ? "（新紀錄！🏆）" : st.best != null ? `（最快 ${fmtTime(st.best)}）` : ""}</div>` : ""}
+        ${newPrincess.map((p) => `<div class="reward princess-new"><div class="reward-pic">${princessImg(p)}</div><div class="reward-text">👑 ${p.name}加入了！</div></div>`).join("")}
         <button class="btn chest" id="chest" aria-label="打開寶箱"><img src="assets/pics/chest.png" alt="" onerror="this.replaceWith('🎁')"><span>點我打開寶箱！</span></button>
         <div class="gifts" id="gifts" hidden>${gifts.map(({ s, isNew }) => `<div class="reward sticker-new" data-say="${s.item[0]}" role="button" tabindex="0"><div class="reward-pic">${wordPic(s.cat, s.item, true)}</div><div class="reward-text">${isNew ? "🎁 新貼紙" : "🎁 貼紙"}：${s.item[0]}</div></div>`).join("")}</div>
         ${unlocked ? `<div class="unlock">🔓 第 ${g.lv + 1} 關打開了！</div>` : ""}
@@ -896,7 +1121,7 @@
         <h3 style="font-size:24px">各單元答對率</h3>
         <div class="stat-list">${rows}</div>
         <p>總星星：⭐ ${data.stars}　最多連對：🔥 ${data.bestStreak} 題。答對率以每題第一次作答計算。<br>
-        每個單元有三關：第 1 關是大班到小一上的程度，第 2、3 關是小一下到小二的「超前」挑戰。上一關拿到 2 顆星，下一關才會打開。</p>
+        每個單元有三關（翻牌記憶的答對率是「配對成功次數 ÷ 翻牌次數」）：第 1 關是大班到小一上的程度，第 2、3 關是小一下到小二的「超前」挑戰。上一關拿到 2 顆星，下一關才會打開。</p>
         <div class="row-btns">
           <button class="btn small toggle" id="tUnlock" aria-pressed="${data.unlockAll}">🔓 全部關卡直接打開：${data.unlockAll ? "開" : "關"}</button>
         </div>
@@ -930,6 +1155,7 @@
     if (dest === "home") return showHome();
     if (dest === "parent") return showParent();
     if (dest === "collection") return showCollection();
+    if (dest === "hero") return showHeroPick(false);
     const [kind, arg, lv] = dest.split(":");
     if (kind === "area") return showArea(arg);
     if (kind === "cats") return showCats(arg);
@@ -941,8 +1167,8 @@
   document.addEventListener("click", (ev) => {
     ctx(); // unlock audio on first tap (iOS)
     if (data.music && bgm.paused) syncMusic();
-    const bp = ev.target.closest("[data-buddy]");
-    if (bp) { data.buddy = bp.dataset.buddy; save(); sfx.tap(); showCollection(); return; }
+    const hp = ev.target.closest("[data-hero]");
+    if (hp) { data.hero = hp.dataset.hero; save(); sfx.magic(); if (document.querySelector(".hero-pick")) showHome(); else showCollection(); return; }
     const tp = ev.target.closest("[data-theme-pick]");
     if (tp) { data.theme = tp.dataset.themePick; save(); applyTheme(); sfx.tap(); showCollection(); return; }
     const say = ev.target.closest("[data-say]");

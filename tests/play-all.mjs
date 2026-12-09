@@ -18,11 +18,13 @@ const server = http.createServer((req, res) => {
 }).listen(0);
 const BASE = `http://127.0.0.1:${server.address().port}/`;
 
-const MATH = ["count", "add10", "add20", "compare", "shapes", "clock"];
+const MATH = ["count", "add10", "add20", "compare", "shapes", "clock", "money", "pattern"];
 const CATS = ["animals", "colors", "fruits", "numbers"];
 const UNITS = [
   ...MATH.map((u) => ({ id: u, path: ["area:math", `play:${u}`] })),
   { id: "letters", path: ["area:eng", "play:letters"] },
+  { id: "spell", path: ["area:eng", "play:spell"], spell: true },
+  { id: "memory", path: ["area:eng", "play:memory"], memory: true },
   ...CATS.map((c) => ({ id: `words-${c}`, path: ["area:eng", "cats:words", `play:words-${c}`] })),
   ...CATS.map((c) => ({ id: `listen-${c}`, path: ["area:eng", "cats:listen", `play:listen-${c}`] })),
 ];
@@ -61,6 +63,63 @@ async function layoutCheck(page, vp, where) {
   if (r.broken) fail(vp, where, `${r.broken} 張圖片壞掉`);
 }
 
+async function playSpell(page, vp, where, wrong, shot) {
+  const word = await page.getAttribute("#spell", "data-word");
+  if (shot) { await layoutCheck(page, vp, where); await page.screenshot({ path: path.join(shots, shot), fullPage: true }); }
+  if (wrong) {
+    // 按錯兩次：會搖一搖、第二次後提示正確字母
+    for (let k = 0; k < 2; k++) await page.click(`.tile:not(:disabled):not([data-ch="${word[0]}"]) >> nth=0`);
+    if (!(await page.$(".tile.hint-tile"))) fail(vp, where, "按錯兩次後沒有提示字母");
+  }
+  for (const ch of word) await page.click(`.tile:not(:disabled)[data-ch="${ch}"] >> nth=0`, { force: true });
+  const filled = await page.$$eval(".slot.filled", (e) => e.map((x) => x.textContent).join(""));
+  if (filled !== word) fail(vp, where, `拼出 ${filled}，預期 ${word}`);
+  if (wrong) {
+    await page.waitForSelector("#nextBtn");
+    if (!/正確答案/.test(await page.textContent("#fb"))) fail(vp, where, "拼字錯過沒有提示");
+    await layoutCheck(page, vp, `${where} 拼字提示`);
+    await page.click("#nextBtn");
+    return 1;
+  }
+  await page.waitForSelector(".celebrate .praise");
+  await page.clock.runFor(1500);
+  return 0;
+}
+
+async function playMemory(page, vp, where, lv) {
+  const n = [4, 6, 8][lv - 1];
+  await page.waitForSelector(".mgrid");
+  const pairs = await page.$$eval(".mcard", (e) => e.map((x) => x.dataset.pair));
+  if (pairs.length !== n * 2) fail(vp, where, `卡片 ${pairs.length} 張，預期 ${n * 2}`);
+  await layoutCheck(page, vp, `${where} 翻牌`);
+  // 先翻錯一次：兩張會蓋回去
+  const other = pairs.findIndex((p) => p !== pairs[0]);
+  await page.click(".mcard >> nth=0");
+  await page.click(`.mcard >> nth=${other}`);
+  await page.waitForTimeout(450); // 等翻牌動畫結束再量大小
+  await layoutCheck(page, vp, `${where} 翻開`);
+  if (lv === 3) await page.screenshot({ path: path.join(shots, `${vp}-memory-L3.png`), fullPage: true });
+  await page.clock.runFor(1000);
+  if (await page.$$eval(".mcard.flipped", (e) => e.length)) fail(vp, where, "翻錯後卡片沒有蓋回去");
+  const done = new Set();
+  for (let i = 0; i < pairs.length; i++) {
+    if (done.has(pairs[i])) continue;
+    const j = pairs.findIndex((p, k) => k !== i && p === pairs[i]);
+    await page.click(`.mcard >> nth=${i}`);
+    await page.click(`.mcard >> nth=${j}`);
+    done.add(pairs[i]);
+  }
+  await page.clock.runFor(1000);
+  await page.waitForSelector(".result", { timeout: 5000 });
+  const line = await page.textContent(".result .line");
+  if (!line.includes(`翻了 ${n + 1} 次`) || !line.includes("3 顆")) fail(vp, where, `結果不符: ${line}`);
+  await page.click("#chest");
+  await page.waitForSelector(".reward.sticker-new", { state: "visible", timeout: 3000 }).catch(() => fail(vp, where, "打開寶箱後沒有貼紙"));
+  if (lv < 3 && !(await page.$(`[data-go="lv:memory:${lv + 1}"]`))) fail(vp, where, "沒有解鎖下一關");
+  await layoutCheck(page, vp, `${where} 結果`);
+  console.log(`  ✓ ${where}: ${line.trim()}`);
+}
+
 const browser = await chromium.launch();
 for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   console.log(`\n=== ${vp.name} ===`);
@@ -71,7 +130,15 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   page.on("console", (m) => { if (m.type() === "error" && !/404|Failed to load resource/.test(m.text())) fail(vp.name, "console", m.text()); });
   await page.clock.install();
   await page.goto(BASE);
+  // 第一次進來先選公主主角
+  await page.waitForSelector(".hero-pick");
+  await layoutCheck(page, vp.name, "選主角");
+  await page.screenshot({ path: path.join(shots, `${vp.name}-hero-pick.png`), fullPage: true });
+  const firstHeroes = await page.$$eval("[data-hero]", (e) => e.length);
+  if (firstHeroes !== 3) fail(vp.name, "hero", `一開始可選 ${firstHeroes} 位公主，預期 3`);
+  await page.click('[data-hero="princess-2"]');
   await page.waitForSelector(".area-btn");
+  if (!(await page.$('.hero-main img[src*="princess-2"]'))) fail(vp.name, "hero", "首頁沒有顯示選的公主");
   await layoutCheck(page, vp.name, "home");
   await page.screenshot({ path: path.join(shots, `${vp.name}-home.png`), fullPage: true });
   const startStars = +(await page.textContent("#starCount"));
@@ -85,9 +152,17 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
       if (await page.$(`[data-go="lv:${u.id}:2"]`)) fail(vp.name, where, "第 2 關一開始就打開了");
     }
     await page.click(`[data-go="lv:${u.id}:${lv}"]`);
+    await page.waitForSelector(".intro #goBtn");
+    if (!(await page.textContent(".intro-story")).includes("公主")) fail(vp.name, where, "開場故事沒有公主");
+    if (lv === 1) await layoutCheck(page, vp.name, `${where} 開場`);
+    if (lv === 1 && u.id === "money") await page.screenshot({ path: path.join(shots, `${vp.name}-intro.png`), fullPage: true });
+    await page.click("#goBtn");
+    if (u.memory) { await playMemory(page, vp.name, where, lv); continue; }
     let wrongs = 0;
     for (let q = 1; q <= 10; q++) {
       await page.waitForSelector(`.qcount:text-is("${q} / 10")`, { timeout: 5000 });
+      if (!(await page.$(".path .walker img, .path .walker [role=img]"))) fail(vp.name, `${where} Q${q}`, "小路上沒有公主");
+      if (u.spell) { wrongs += await playSpell(page, vp.name, `${where} Q${q}`, q === 4, q === 2 && `${vp.name}-${u.id}-L${lv}.png`); continue; }
       const opts = await page.$$(".opt");
       const nCorrect = await page.$$eval('.opt[data-correct="1"]', (e) => e.length);
       const dupes = await page.$$eval(".opt", (e) => e.length - new Set(e.map((x) => x.textContent.trim() + (x.getAttribute("aria-label") || "") + x.querySelector("svg")?.outerHTML)).size);
@@ -137,10 +212,10 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   const princesses = await page.$$eval("[data-friend]:not(.locked)", (e) => e.length);
   const stickers = await page.$$eval(".card.sticker:not(.locked)", (e) => e.length);
   const fallbacks = await page.$$eval(".card .emoji-pic", (e) => e.length);
-  if (princesses !== 10) fail(vp.name, "collection", `解鎖好朋友 ${princesses}，預期 10`);
-  // 選夥伴、換背景
-  await page.click('[data-buddy="idol-1"]');
-  if ((await page.getAttribute('[data-buddy="idol-1"]', "aria-pressed")) !== "true") fail(vp.name, "buddy", "選夥伴沒有成功");
+  if (princesses !== 15) fail(vp.name, "collection", `解鎖公主 ${princesses}，預期 15`);
+  // 換主角、換背景
+  await page.click('[data-hero="idol-1"]');
+  if ((await page.getAttribute('[data-hero="idol-1"]', "aria-pressed")) !== "true") fail(vp.name, "hero", "換主角沒有成功");
   for (const t of ["ice", "stage", "adventure"]) {
     await page.click(`[data-theme-pick="${t}"]`);
     await page.waitForFunction((t) => document.body.dataset.theme === t && getComputedStyle(document.body).getPropertyValue("--bg").includes(t), t);
@@ -151,7 +226,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   if (fallbacks) fail(vp.name, "collection", `${fallbacks} 張圖沒有載入（改用 emoji）`);
   await layoutCheck(page, vp.name, "收藏冊");
   await page.screenshot({ path: path.join(shots, `${vp.name}-collection.png`), fullPage: true });
-  console.log(`  ✓ 收藏冊：好朋友 ${princesses}/11、貼紙 ${stickers}/20、夥伴與背景主題`);
+  console.log(`  ✓ 收藏冊：公主 ${princesses}/15、貼紙 ${stickers}/20、換主角與背景主題`);
   await page.click('[data-go="home"]');
 
   // 計時挑戰模式
@@ -159,8 +234,10 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   await page.click('[data-go="area:math"]');
   await page.click('[data-go="play:count"]');
   await page.click('[data-go="lv:count:1"]');
+  if (!(await page.textContent(".intro-story")).includes("星光主唱")) fail(vp.name, "hero", "開場故事沒有換成新主角");
+  await page.click("#goBtn");
   await page.waitForSelector("#timer");
-  if (!(await page.$('.buddy img[src*="idol-1"]'))) fail(vp.name, "buddy", "遊戲中沒有看到選的夥伴");
+  if (!(await page.$('.buddy img[src*="idol-1"]')) || !(await page.$('.walker img[src*="idol-1"]'))) fail(vp.name, "hero", "遊戲中沒有看到選的主角");
   await layoutCheck(page, vp.name, "計時模式");
   await page.screenshot({ path: path.join(shots, `${vp.name}-timer-buddy.png`), fullPage: true });
   for (let q = 1; q <= 10; q++) {
@@ -192,6 +269,8 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   if (left.stars !== 0 || Object.keys(left.units).length || Object.keys(left.stickers).length) fail(vp.name, "reset", "重設後還有資料");
   await page.click("#tUnlock");
   await page.click('[data-go="home"]');
+  await page.waitForSelector(".hero-pick");
+  await page.click('[data-hero="princess-1"]');
   await page.click('[data-go="area:math"]');
   await page.click('[data-go="play:clock"]');
   if (!(await page.$('[data-go="lv:clock:3"]'))) fail(vp.name, "unlockAll", "全部解鎖後第 3 關沒有打開");

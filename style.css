@@ -443,3 +443,81 @@ body.has-bg::before { background: #bfe6ff var(--bg) center / cover no-repeat; }
 .chest span { font-size: clamp(22px, 5.5vw, 28px); }
 @keyframes wobble { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-6deg); } 80% { transform: rotate(6deg); } 90% { transform: rotate(-3deg); } }
 [hidden] { display: none !important; }
+
+/* ---------- hero (princess as main character) ---------- */
+.hero-main { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.hero-main .mascot { object-fit: contain; }
+.change-hero { font-size: 18px; padding: 6px 14px; }
+.pick-title { font-size: clamp(28px, 7vw, 40px); text-align: center; }
+.hero-pick .sec-hint { text-align: center; }
+.game-btn.is-new { position: relative; }
+.game-btn.is-new::after { content: "NEW"; position: absolute; top: 8px; right: 10px; background: #f03e3e; color: #fff; font-size: 14px; padding: 2px 8px; border-radius: 99px; }
+
+.path { position: relative; height: 70px; margin: 0 4px; }
+.path-line { position: absolute; left: 0; right: 52px; top: 46px; height: 14px; border-radius: 99px; background: rgba(255, 255, 255, .8); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .08); overflow: hidden; }
+.path-line i { display: block; height: 100%; background: linear-gradient(90deg, #ffd43b, #f783ac); transition: width .6s ease; }
+.walker { position: absolute; bottom: 8px; transform: translateX(-4px); transition: left .6s cubic-bezier(.3, 1.4, .5, 1); }
+.walker .walker-img, .walker img { width: 58px; height: 58px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .2)); }
+.walker .emoji-pic { font-size: 42px; }
+.path-goal { position: absolute; right: 0; bottom: 0; }
+.path-goal .castle-img, .path-goal img { width: 60px; height: 60px; object-fit: contain; }
+.path-goal .emoji-pic { font-size: 46px; }
+
+.intro { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.intro-pics { display: flex; align-items: center; gap: 10px; }
+.intro-pics .intro-img { width: clamp(150px, 42vw, 220px); height: clamp(150px, 42vw, 220px); object-fit: contain; animation: bob 3s ease-in-out infinite; }
+.intro-pics .intro-castle { width: clamp(80px, 22vw, 120px); height: clamp(80px, 22vw, 120px); object-fit: contain; }
+.intro-arrow { font-size: 36px; color: #f783ac; font-weight: 900; }
+.intro-story { font-size: clamp(24px, 6vw, 32px); font-weight: 900; line-height: 1.5; }
+.intro-lv { font-size: 20px; color: var(--soft); font-weight: 700; }
+.go-btn { font-size: clamp(28px, 7vw, 36px); min-width: 220px; min-height: 80px; }
+
+.arrive { display: flex; align-items: flex-end; justify-content: center; gap: 4px; }
+.arrive .arrive-img { width: clamp(110px, 30vw, 150px); height: clamp(110px, 30vw, 150px); object-fit: contain; animation: bob 2s ease-in-out infinite; }
+.arrive .arrive-castle { width: clamp(90px, 24vw, 130px); height: clamp(90px, 24vw, 130px); object-fit: contain; }
+
+/* ---------- money ---------- */
+.coins { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; max-width: 420px; }
+.coin { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .2)); }
+.opt.coin-opt { min-height: 110px; }
+.opt.coin-opt .coins { gap: 3px; }
+.opt.coin-opt .coin { width: 30px; height: 30px; }
+.shop-row { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+.shop-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.price { background: #fff0f6; color: #c2255c; font-weight: 900; font-size: 22px; padding: 2px 12px; border-radius: 99px; border: 2px dashed #f783ac; }
+
+/* ---------- patterns ---------- */
+.gems { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; font-size: clamp(34px, 9vw, 56px); line-height: 1.2; }
+.gem-blank { display: inline-grid; place-items: center; width: 1.2em; height: 1.2em; border: 4px dashed var(--soft); border-radius: 14px; font-weight: 900; color: var(--soft); font-size: .8em; }
+
+/* ---------- spelling ---------- */
+.spell-box { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.slots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.slot {
+  width: clamp(28px, 8.4vw, 52px); height: clamp(40px, 11vw, 64px); border-bottom: 5px solid var(--soft); background: rgba(255, 255, 255, .85);
+  border-radius: 10px 10px 4px 4px; display: grid; place-items: center; font-size: clamp(24px, 7vw, 40px); font-weight: 900;
+  font-family: 'Comic Sans MS', 'Chalkboard SE', Arial, sans-serif;
+}
+.slot.filled { border-color: var(--good); color: #2b8a3e; animation: pop .35s ease; }
+.tiles { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 620px; }
+.tile { font-family: 'Comic Sans MS', 'Chalkboard SE', Arial, sans-serif; font-size: 34px; width: 68px; height: 68px; padding: 0; background: #fff9db; }
+.tile.used { opacity: .25; }
+.tile.hint-tile { outline: 4px solid #ffb84d; animation: pulse 1s ease-in-out infinite; }
+.tile.shake { animation: shake .4s ease; }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+/* ---------- memory ---------- */
+.mgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.mcard { min-height: 96px; padding: 4px; perspective: 600px; background: linear-gradient(135deg, #f783ac, #b197fc); color: #fff; overflow: hidden; }
+.mcard .mback { font-size: 40px; }
+.mcard .mface { display: none; }
+.mcard.flipped { background: #fff; color: var(--ink); animation: flipIn .35s ease; }
+.mcard.flipped .mback { display: none; }
+.mcard.flipped .mface { display: grid; place-items: center; width: 100%; }
+.mcard.matched { background: var(--good-bg); outline: 3px solid var(--good); }
+.mcard .wpic.small, .mcard .emoji-pic.small { width: min(100%, 80px); height: auto; max-height: 80px; font-size: 48px; }
+.mcard svg { width: min(100%, 70px); height: auto; }
+.mcard .numpic.small { font-size: 30px; }
+.mword { font-size: clamp(16px, 4.6vw, 26px); font-weight: 900; overflow-wrap: anywhere; font-family: 'Comic Sans MS', 'Chalkboard SE', Arial, sans-serif; }
+.mword.mid { font-size: clamp(15px, 4.2vw, 24px); }
+.mword.long { font-size: clamp(12px, 3.4vw, 22px); overflow-wrap: normal; }
