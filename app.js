@@ -8,12 +8,16 @@
   const celebrateEl = document.getElementById("celebrate");
 
   // ---------- storage ----------
-  const defaults = () => ({ stars: 0, units: {}, timer: false, sound: true, music: false });
+  const defaults = () => ({ stars: 0, units: {}, stickers: {}, bestStreak: 0, unlockAll: false, buddy: "owl", theme: "meadow", timer: false, sound: true, music: false });
   let data;
   try { data = Object.assign(defaults(), JSON.parse(localStorage.getItem(STORE)) || {}); }
   catch (e) { data = defaults(); }
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(data)); } catch (e) { /* private mode */ } };
-  const unitStat = (id) => (data.units[id] = data.units[id] || { answered: 0, correct: 0, rounds: 0, stars: 0, best: null });
+  function unitStat(id) {
+    const s = (data.units[id] = data.units[id] || { answered: 0, correct: 0, rounds: 0, stars: 0, best: null });
+    s.lv = s.lv || {};
+    return s;
+  }
 
   // ---------- helpers ----------
   const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -21,6 +25,7 @@
   const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const h = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content; };
+  const others = (list, item, n) => shuffle(list.filter((x) => x !== item)).slice(0, n);
 
   /** n numbers near `ans` inside [lo, hi], always including ans. */
   function nearNumbers(ans, lo, hi, n = 4) {
@@ -29,6 +34,21 @@
     for (const o of offsets) { if (set.size >= n) break; const v = ans + o; if (v >= lo && v <= hi) set.add(v); }
     while (set.size < n) set.add(rand(lo, hi));
     return shuffle([...set]);
+  }
+  /** Plausible misspellings of a word, for spelling questions. */
+  function misspell(word, n = 3) {
+    const vowels = "aeiou", out = new Set();
+    for (let tries = 0; out.size < n && tries < 200; tries++) {
+      const w = word.split(""), i = rand(0, w.length - 1), kind = rand(0, 3);
+      if (kind === 0 && i < w.length - 1) [w[i], w[i + 1]] = [w[i + 1], w[i]];
+      else if (kind === 1 && vowels.includes(w[i])) w[i] = pick(vowels.replace(w[i], "").split(""));
+      else if (kind === 2 && w.length > 3) w.splice(i, 1);
+      else if (kind === 3) w.splice(i, 0, w[i]);
+      else continue;
+      const s = w.join("");
+      if (s !== word) out.add(s);
+    }
+    return [...out];
   }
 
   // ---------- audio ----------
@@ -44,7 +64,6 @@
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
   }
-  // Optional sound files made with Muse; synthesized fallback if missing.
   const files = {};
   function probeAudio(name, src) {
     const a = new Audio(); a.preload = "auto";
@@ -60,8 +79,10 @@
   }
   const sfx = {
     correct() { if (!data.sound) return; if (!playFile("correct")) { tone(784, 0, 0.18, "triangle"); tone(988, 0.1, 0.18, "triangle"); tone(1319, 0.2, 0.35, "triangle"); } },
+    combo() { if (!data.sound) return; [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.35 + i * 0.07, 0.18, "square", 0.06)); },
     gentle() { if (!data.sound) return; tone(440, 0, 0.22, "sine", 0.12); tone(392, 0.16, 0.3, "sine", 0.1); },
     fanfare() { if (!data.sound) return; [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.25, "triangle", 0.16)); },
+    magic() { if (!data.sound) return; [784, 988, 1175, 1568, 1976, 2349].forEach((f, i) => tone(f, 0.8 + i * 0.09, 0.4, "sine", 0.1)); },
     tap() { if (!data.sound) return; tone(660, 0, 0.06, "sine", 0.08); },
   };
   function syncMusic() {
@@ -88,33 +109,76 @@
     } catch (e) { /* ignore */ }
   }
 
-  // ---------- pictures (drawn in SVG / emoji, no external images) ----------
+  // ---------- pictures ----------
+  // Muse-drawn pictures live in assets/pics; if one is missing the emoji is shown instead.
+  window.kidsPicFail = (img) => {
+    const s = document.createElement("span");
+    s.className = `emoji-pic ${img.dataset.size || ""}`;
+    s.textContent = img.dataset.emoji;
+    s.setAttribute("role", "img"); s.setAttribute("aria-label", img.alt);
+    img.replaceWith(s);
+  };
+  const picImg = (key, emoji, alt, size = "") =>
+    `<img class="wpic ${size}" src="assets/pics/${key}.png" alt="${esc(alt)}" data-emoji="${emoji}" data-size="${size}" onerror="kidsPicFail(this)" draggable="false">`;
+
   const SHAPES = {
-    circle: { zh: "圓形", svg: (c) => `<circle cx="50" cy="50" r="40" fill="${c}"/>` },
-    square: { zh: "正方形", svg: (c) => `<rect x="12" y="12" width="76" height="76" rx="4" fill="${c}"/>` },
-    triangle: { zh: "三角形", svg: (c) => `<polygon points="50,8 92,88 8,88" fill="${c}"/>` },
-    rectangle: { zh: "長方形", svg: (c) => `<rect x="4" y="25" width="92" height="50" rx="4" fill="${c}"/>` },
+    circle: { zh: "圓形", corners: 0, svg: (c) => `<circle cx="50" cy="50" r="40" fill="${c}"/>` },
+    square: { zh: "正方形", corners: 4, svg: (c) => `<rect x="12" y="12" width="76" height="76" rx="2" fill="${c}"/>` },
+    triangle: { zh: "三角形", corners: 3, svg: (c) => `<polygon points="50,8 92,88 8,88" fill="${c}"/>` },
+    rectangle: { zh: "長方形", corners: 4, svg: (c) => `<rect x="4" y="25" width="92" height="50" rx="2" fill="${c}"/>` },
     star: { zh: "星形", svg: (c) => `<polygon points="50,5 61,38 96,38 68,59 79,93 50,72 21,93 32,59 4,38 39,38" fill="${c}"/>` },
     heart: { zh: "愛心", svg: (c) => `<path d="M50 88 C10 60 4 38 16 24 C28 10 46 16 50 30 C54 16 72 10 84 24 C96 38 90 60 50 88Z" fill="${c}"/>` },
-    diamond: { zh: "菱形", svg: (c) => `<polygon points="50,5 88,50 50,95 12,50" fill="${c}"/>` },
-    oval: { zh: "橢圓形", svg: (c) => `<ellipse cx="50" cy="50" rx="46" ry="30" fill="${c}"/>` },
+    diamond: { zh: "菱形", corners: 4, svg: (c) => `<polygon points="50,5 88,50 50,95 12,50" fill="${c}"/>` },
+    oval: { zh: "橢圓形", corners: 0, svg: (c) => `<ellipse cx="50" cy="50" rx="46" ry="30" fill="${c}"/>` },
+    pentagon: { zh: "五邊形", corners: 5, extra: true, svg: (c) => `<polygon points="50,6 94,38 77,92 23,92 6,38" fill="${c}"/>` },
+    hexagon: { zh: "六邊形", corners: 6, extra: true, svg: (c) => `<polygon points="27,10 73,10 96,50 73,90 27,90 4,50" fill="${c}"/>` },
   };
+  const BASIC_SHAPES = Object.keys(SHAPES).filter((k) => !SHAPES[k].extra);
   const SHAPE_COLORS = ["#ff6b6b", "#4dabf7", "#51cf66", "#fcc419", "#cc5de8", "#ff922b", "#20c997"];
   const shapeSvg = (k, c) => `<svg viewBox="0 0 100 100" role="img" aria-label="${SHAPES[k].zh}">${SHAPES[k].svg(c)}</svg>`;
 
-  function clockSvg(hr, min, size = "") {
+  let gradId = 0;
+  const shade = (pts, col, op) => `<polygon points="${pts}" fill="${col}" opacity="${op}"/>`;
+  const SOLIDS = {
+    cube: { zh: "正方體", svg: (c) => `<polygon points="18,36 34,20 82,20 66,36 66,84 18,84" fill="${c}"/>${shade("18,36 34,20 82,20 66,36", "#fff", 0.4)}${shade("66,36 82,20 82,68 66,84", "#000", 0.22)}<polygon points="18,36 34,20 82,20 82,68 66,84 18,84" fill="none" stroke="#2b3a55" stroke-width="2"/><polyline points="18,36 66,36 82,20 M66,36 66,84" fill="none" stroke="#2b3a55" stroke-width="2"/><line x1="66" y1="36" x2="66" y2="84" stroke="#2b3a55" stroke-width="2"/>` },
+    cuboid: { zh: "長方體", svg: (c) => `<polygon points="6,46 26,30 94,30 74,46 74,80 6,80" fill="${c}"/>${shade("6,46 26,30 94,30 74,46", "#fff", 0.4)}${shade("74,46 94,30 94,64 74,80", "#000", 0.22)}<polygon points="6,46 26,30 94,30 94,64 74,80 6,80" fill="none" stroke="#2b3a55" stroke-width="2"/><polyline points="6,46 74,46 94,30" fill="none" stroke="#2b3a55" stroke-width="2"/><line x1="74" y1="46" x2="74" y2="80" stroke="#2b3a55" stroke-width="2"/>` },
+    sphere: { zh: "球體", svg: (c) => { const id = `g${++gradId}`; return `<defs><radialGradient id="${id}" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${c}"/></radialGradient></defs><circle cx="50" cy="50" r="40" fill="url(#${id})" stroke="#2b3a55" stroke-width="2"/><ellipse cx="50" cy="56" rx="40" ry="10" fill="none" stroke="#2b3a55" stroke-width="1.5" stroke-dasharray="4 4" opacity=".5"/>`; } },
+    cylinder: { zh: "圓柱體", svg: (c) => `<ellipse cx="50" cy="80" rx="28" ry="9" fill="${c}" stroke="#2b3a55" stroke-width="2"/><rect x="22" y="20" width="56" height="60" fill="${c}"/><line x1="22" y1="20" x2="22" y2="80" stroke="#2b3a55" stroke-width="2"/><line x1="78" y1="20" x2="78" y2="80" stroke="#2b3a55" stroke-width="2"/><rect x="60" y="20" width="18" height="60" fill="#000" opacity=".15"/><ellipse cx="50" cy="20" rx="28" ry="9" fill="${c}" stroke="#2b3a55" stroke-width="2"/><ellipse cx="50" cy="20" rx="28" ry="9" fill="#fff" opacity=".4"/>` },
+    cone: { zh: "圓錐體", svg: (c) => `<ellipse cx="50" cy="80" rx="30" ry="9" fill="${c}" stroke="#2b3a55" stroke-width="2"/><polygon points="50,8 20,80 80,80" fill="${c}"/><polygon points="50,8 62,80 80,80" fill="#000" opacity=".15"/><polyline points="20,80 50,8 80,80" fill="none" stroke="#2b3a55" stroke-width="2"/>` },
+    pyramid: { zh: "角錐體", svg: (c) => `<polygon points="50,8 12,76 60,90" fill="${c}"/><polygon points="50,8 60,90 90,72" fill="${c}"/>${shade("50,8 60,90 90,72", "#000", 0.22)}<polygon points="50,8 12,76 60,90 90,72" fill="none" stroke="#2b3a55" stroke-width="2"/><line x1="50" y1="8" x2="60" y2="90" stroke="#2b3a55" stroke-width="2"/>` },
+  };
+  const solidSvg = (k, c) => `<svg viewBox="0 0 100 100" role="img" aria-label="${SOLIDS[k].zh}">${SOLIDS[k].svg(c)}</svg>`;
+
+  function clockSvg(hr, min) {
     const ha = ((hr % 12) + min / 60) * 30, ma = min * 6;
     let ticks = "";
+    for (let i = 0; i < 60; i++) {
+      if (i % 5 === 0) continue;
+      const a = (i * 6 - 90) * Math.PI / 180;
+      ticks += `<circle cx="${(50 + 44 * Math.cos(a)).toFixed(1)}" cy="${(50 + 44 * Math.sin(a)).toFixed(1)}" r=".8" fill="#9aa5b8"/>`;
+    }
     for (let i = 1; i <= 12; i++) {
       const a = (i * 30 - 90) * Math.PI / 180;
-      ticks += `<text x="${(50 + 36 * Math.cos(a)).toFixed(1)}" y="${(50 + 36 * Math.sin(a) + 4.5).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" fill="#2b3a55">${i}</text>`;
+      ticks += `<text x="${(50 + 35 * Math.cos(a)).toFixed(1)}" y="${(50 + 35 * Math.sin(a) + 4.5).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" fill="#2b3a55">${i}</text>`;
     }
-    return `<svg viewBox="0 0 100 100" ${size} role="img" aria-label="時鐘">
+    return `<svg viewBox="0 0 100 100" role="img" aria-label="時鐘">
       <circle cx="50" cy="50" r="47" fill="#fff" stroke="#ff922b" stroke-width="5"/>
       ${ticks}
-      <line x1="50" y1="50" x2="50" y2="22" stroke="#4dabf7" stroke-width="3.5" stroke-linecap="round" transform="rotate(${ma} 50 50)"/>
-      <line x1="50" y1="50" x2="50" y2="31" stroke="#e03131" stroke-width="6" stroke-linecap="round" transform="rotate(${ha} 50 50)"/>
+      <line x1="50" y1="50" x2="50" y2="12" stroke="#4dabf7" stroke-width="3.5" stroke-linecap="round" transform="rotate(${ma} 50 50)"/>
+      <line x1="50" y1="50" x2="50" y2="28" stroke="#e03131" stroke-width="6" stroke-linecap="round" transform="rotate(${ha} 50 50)"/>
       <circle cx="50" cy="50" r="4" fill="#2b3a55"/></svg>`;
+  }
+
+  function blocksSvg(n) {
+    const tens = Math.floor(n / 10), ones = n % 10;
+    let out = "", x = 4;
+    for (let t = 0; t < tens; t++, x += 24) {
+      for (let j = 0; j < 10; j++) out += `<rect x="${x}" y="${4 + j * 19}" width="18" height="17" rx="3" fill="#4dabf7" stroke="#1c7ed6" stroke-width="1.5"/>`;
+    }
+    x += ones ? 10 : 0;
+    for (let k = 0; k < ones; k++) out += `<rect x="${x + (k % 2) * 22}" y="${4 + 19 * (9 - Math.floor(k / 2))}" width="18" height="17" rx="3" fill="#ff922b" stroke="#e8590c" stroke-width="1.5"/>`;
+    const W = x + (ones ? 44 : 0) + 4;
+    return `<svg class="blocks" viewBox="0 0 ${W} 196" style="width:min(100%, ${W * 1.25}px)" role="img" aria-label="積木">${out}</svg>`;
   }
 
   const blobSvg = (fill) => `<svg viewBox="0 0 100 100" role="img" aria-label="顏色"><path d="M50 8 C74 6 94 24 92 50 C90 76 72 94 48 92 C22 90 6 72 8 48 C10 24 26 10 50 8Z" fill="${fill}" stroke="#2b3a55" stroke-width="3"/><ellipse cx="34" cy="32" rx="10" ry="6" fill="#fff" opacity=".45"/></svg>`;
@@ -123,13 +187,13 @@
 
   // ---------- English words ----------
   const WORDS = {
-    animals: { zh: "動物", icon: "🐶", list: [
+    animals: { zh: "動物", icon: "🐶", key: "animal", list: [
       ["cat", "貓", "🐱"], ["dog", "狗", "🐶"], ["bird", "鳥", "🐦"], ["fish", "魚", "🐟"], ["rabbit", "兔子", "🐰"],
       ["pig", "豬", "🐷"], ["cow", "牛", "🐮"], ["duck", "鴨子", "🦆"], ["lion", "獅子", "🦁"], ["elephant", "大象", "🐘"]] },
     colors: { zh: "顏色", icon: "🎨", list: [
       ["red", "紅色", "#e03131"], ["orange", "橘色", "#ff922b"], ["yellow", "黃色", "#ffd43b"], ["green", "綠色", "#40c057"], ["blue", "藍色", "#1c7ed6"],
       ["purple", "紫色", "#9c36b5"], ["pink", "粉紅色", "#f783ac"], ["brown", "咖啡色", "#8d5a2b"], ["black", "黑色", "#212529"], ["white", "白色", "#ffffff"]] },
-    fruits: { zh: "水果", icon: "🍎", list: [
+    fruits: { zh: "水果", icon: "🍎", key: "fruit", list: [
       ["apple", "蘋果", "🍎"], ["banana", "香蕉", "🍌"], ["orange", "柳橙", "🍊"], ["grapes", "葡萄", "🍇"], ["strawberry", "草莓", "🍓"],
       ["watermelon", "西瓜", "🍉"], ["pear", "梨子", "🍐"], ["peach", "桃子", "🍑"], ["lemon", "檸檬", "🍋"], ["cherry", "櫻桃", "🍒"]] },
     numbers: { zh: "數字", icon: "🔟", list: [
@@ -140,169 +204,375 @@
     if (cat === "colors") return blobSvg(item[2]);
     if (cat === "numbers") {
       const n = item[2];
-      return `<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:${inOption ? "1em" : "clamp(90px,24vw,140px)"};font-weight:900;line-height:1">${n}</span><span class="dots" style="font-size:${inOption ? "14px" : "22px"};max-width:${inOption ? "120px" : "200px"}">${"🟠".repeat(n)}</span></div>`;
+      return `<div class="numpic ${inOption ? "small" : ""}"><span>${n}</span><span class="dots">${"🟠".repeat(n)}</span></div>`;
     }
-    return `<span class="${inOption ? "" : "emoji-pic"}">${item[2]}</span>`;
+    return picImg(`${WORDS[cat].key}-${item[0]}`, item[2], item[1], inOption ? "small" : "");
   }
+  // Animals + fruits: pictured words for phonics questions and stickers.
+  const PICTURED = [...WORDS.animals.list.map((i) => ["animals", i]), ...WORDS.fruits.list.map((i) => ["fruits", i])];
+  const STICKERS = PICTURED.map(([cat, i]) => ({ key: `${WORDS[cat].key}-${i[0]}`, cat, item: i }));
+
+  // Original princesses and idols drawn by Muse — friends unlocked by total stars.
+  const PRINCESSES = [
+    { key: "princess-1", name: "雪花公主", emoji: "❄️", stars: 3 },
+    { key: "idol-1", name: "星光主唱", emoji: "🎤", stars: 8 },
+    { key: "princess-2", name: "花辮長髮公主", emoji: "🌸", stars: 12 },
+    { key: "idol-2", name: "節奏舞者", emoji: "💃", stars: 20 },
+    { key: "princess-3", name: "玫瑰花園公主", emoji: "🌹", stars: 25 },
+    { key: "princess-4", name: "星光偶像英雄", emoji: "⭐", stars: 40 },
+    { key: "idol-3", name: "彩虹守護者", emoji: "🌈", stars: 50 },
+    { key: "princess-5", name: "海洋珍珠公主", emoji: "🐚", stars: 60 },
+    { key: "princess-6", name: "太陽花公主", emoji: "🌻", stars: 85 },
+    { key: "princess-7", name: "月亮星星公主", emoji: "🌙", stars: 115 },
+    { key: "princess-8", name: "甜點糖果公主", emoji: "🧁", stars: 150 },
+  ];
+  const THEMES = [
+    { key: "meadow", name: "彩虹草原", img: "assets/bg.jpg", stars: 0, bits: ["⭐", "🌟", "✨", "🎉", "💖", "🎈"] },
+    { key: "ice", name: "冰雪城堡", img: "assets/bg-ice.jpg", stars: 5, bits: ["❄️", "✨", "💎", "⭐", "🌟", "💠"] },
+    { key: "stage", name: "星光舞台", img: "assets/bg-stage.jpg", stars: 20, bits: ["🎤", "🎵", "💖", "✨", "⭐", "🎶"] },
+    { key: "adventure", name: "冒險王國", img: "assets/bg-adventure.jpg", stars: 45, bits: ["🪙", "⭐", "💎", "✨", "🌟", "🏆"] },
+  ];
+  const theme = () => THEMES.find((t) => t.key === data.theme && data.stars >= t.stars) || THEMES[0];
+  function applyTheme() {
+    const t = theme(), img = new Image();
+    img.onload = () => { document.body.style.setProperty("--bg", `url("${t.img}")`); document.body.classList.add("has-bg"); };
+    img.src = t.img;
+    document.body.dataset.theme = t.key;
+  }
+  const princessImg = (p, size = "") => picImg(p.key, p.emoji, p.name, size);
+  const princessesFor = (stars) => PRINCESSES.filter((p) => stars >= p.stars);
 
   // ---------- question generators ----------
-  // Each returns { prompt (html), options: [{label, value, speak?, cls?}], answer, answerText, speak?, cols?, onShow? }
+  // Each returns { prompt (html), options: [{label, value, speak?, cls?, aria?}], answer, answerText, speak?, cols?, autoSpeak? }
+  const eq = (html) => `<div class="q-equation">${html}</div>`;
+  const BLANK = `<span class="blank">?</span>`;
+  const numOpts = (ans, lo, hi) => nearNumbers(ans, lo, hi).map((v) => ({ label: v, value: v }));
+
+  function addsubBasic(max) {
+    let a, b, op, ans;
+    if (Math.random() < 0.5) {
+      op = "+";
+      if (max === 10) { a = rand(1, 9); b = rand(1, 10 - a); }
+      else { do { a = rand(1, 19); b = rand(1, 20 - a); } while (a + b <= 10); }
+      ans = a + b;
+    } else {
+      op = "−";
+      if (max === 10) { a = rand(2, 10); b = rand(1, a); }
+      else { a = rand(11, 20); b = rand(1, a); }
+      ans = a - b;
+    }
+    const helper = max === 10
+      ? `<div class="dots" aria-hidden="true">${op === "+" ? "🔵".repeat(a) + "🟡".repeat(b) : "🔵".repeat(a - b) + "⚪".repeat(b)}</div>`
+      : "";
+    return { prompt: `<div class="q-text">算一算</div>${eq(`${a} ${op} ${b} = ${BLANK}`)}${helper}`, options: numOpts(ans, 0, max), answer: ans, answerText: `${a} ${op} ${b} = ${ans}` };
+  }
+
+  const STORY_ADD = [
+    (a, b) => `小兔有 ${a} 根紅蘿蔔，又採了 ${b} 根，現在有幾根？`,
+    (a, b) => `公主的花園開了 ${a} 朵玫瑰，今天又開了 ${b} 朵，一共有幾朵？`,
+    (a, b) => `蛋糕店早上賣了 ${a} 個蛋糕，下午賣了 ${b} 個，一共賣了幾個？`,
+  ];
+  const STORY_SUB = [
+    (a, b) => `樹上有 ${a} 隻小鳥，飛走了 ${b} 隻，還剩幾隻？`,
+    (a, b) => `公主有 ${a} 顆珍珠，送給朋友 ${b} 顆，還剩幾顆？`,
+    (a, b) => `圖書館有 ${a} 本故事書，借走了 ${b} 本，還剩幾本？`,
+  ];
+
+  function compareQ(leftHtml, rightHtml, lv, ans, text, dotsL = "", dotsR = "") {
+    return {
+      prompt: `<div class="q-text">比一比，中間要放哪個符號？</div>
+        <div class="compare-row">
+          <div class="compare-side"><div class="${lv === 3 ? "q-mid" : "q-big"}">${leftHtml}</div>${dotsL}</div>
+          <div class="compare-box">?</div>
+          <div class="compare-side"><div class="q-big">${rightHtml}</div>${dotsR}</div>
+        </div>`,
+      options: [
+        { label: `＞<small style="font-size:.5em">大於</small>`, value: ">" },
+        { label: `＝<small style="font-size:.5em">等於</small>`, value: "=" },
+        { label: `＜<small style="font-size:.5em">小於</small>`, value: "<" },
+      ],
+      cols: 3, answer: ans, answerText: text,
+    };
+  }
+  const sym = (a, b) => (a > b ? ">" : a < b ? "<" : "=");
+  const fullSym = { ">": "＞", "<": "＜", "=": "＝" };
+
+  function pickNameQ(kind, pool, k, svgFn, nameOf) {
+    const choices = shuffle([k, ...others(pool, k, 3)]);
+    const cols = shuffle(SHAPE_COLORS);
+    if (Math.random() < 0.5) {
+      return {
+        prompt: `<div class="q-text">這是什麼${kind}？</div><div class="pic">${svgFn(k, pick(SHAPE_COLORS))}</div>`,
+        options: choices.map((c) => ({ label: nameOf(c), value: c, cls: "word" })),
+        answer: k, answerText: nameOf(k),
+      };
+    }
+    return {
+      prompt: `<div class="q-text">哪一個是「${nameOf(k)}」？</div>`,
+      options: choices.map((c, i) => ({ label: svgFn(c, cols[i % cols.length]), value: c, cls: "pic-opt", aria: nameOf(c) })),
+      answer: k, answerText: nameOf(k),
+    };
+  }
+
+  function clockQ(hr, min, name, distract) {
+    const key = (H, M) => `${H}:${M}`;
+    const set = new Map([[key(hr, min), [hr, min]]]);
+    for (const [H, M] of distract) if (set.size < 4 && H >= 1 && H <= 12 && M >= 0 && M < 60) set.set(key(H, M), [H, M]);
+    while (set.size < 4) { const H = rand(1, 12), M = min % 30 === 0 ? pick([0, 30]) : rand(0, 11) * 5; set.set(key(H, M), [H, M]); }
+    const opts = shuffle([...set.values()]);
+    if (Math.random() < 0.55) {
+      return {
+        prompt: `<div class="q-text">時鐘上是幾點？</div><div class="pic">${clockSvg(hr, min)}</div>`,
+        options: opts.map(([H, M]) => ({ label: name(H, M), value: key(H, M), cls: "word" })),
+        answer: key(hr, min), answerText: name(hr, min),
+      };
+    }
+    return {
+      prompt: `<div class="q-text">哪一個時鐘是「${name(hr, min)}」？</div>`,
+      options: opts.map(([H, M]) => ({ label: clockSvg(H, M), value: key(H, M), cls: "pic-opt", aria: name(H, M) })),
+      answer: key(hr, min), answerText: name(hr, min),
+    };
+  }
+  const halfName = (H, M) => `${H} 點${M ? "半" : ""}`;
+  const minName = (H, M) => (M === 0 ? `${H} 點整` : `${H} 點 ${M} 分`);
+  const wrapH = (H) => ((H - 1 + 1200) % 12) + 1;
+
+  const fontKid = "font-family:'Comic Sans MS','Chalkboard SE','Segoe Print',Arial,sans-serif";
+  const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
   const GEN = {
-    count() {
+    count(lv) {
+      if (lv === 2) {
+        const n = rand(11, 50);
+        return {
+          prompt: `<div class="q-text">一條是 10 個，總共有幾個？</div>${blocksSvg(n)}`,
+          options: numOpts(n, 10, 59), answer: n, answerText: `${Math.floor(n / 10)} 個十和 ${n % 10} 個一，是 ${n}`,
+        };
+      }
+      if (lv === 3) {
+        if (Math.random() < 0.5) {
+          const step = pick([2, 5, 10]), start = step * rand(0, Math.floor((100 - step * 4) / step));
+          const seq = [0, 1, 2, 3].map((i) => start + i * step), ans = start + 4 * step;
+          const set = new Set([ans, ans + step, ans - 1, ans + 1].filter((v) => v >= 0 && v <= 105));
+          while (set.size < 4) set.add(ans + rand(-9, 9));
+          return {
+            prompt: `<div class="q-text">找規律：下一個是多少？</div><div class="q-equation seq">${seq.join(", ")}, ${BLANK}</div>`,
+            options: shuffle([...set]).map((v) => ({ label: v, value: v })), answer: ans, answerText: `每次多 ${step}，是 ${ans}`,
+          };
+        }
+        const base = rand(11, 89), d = pick([1, -1, 10, -10]), ans = base + d;
+        const word = `${d > 0 ? "多" : "少"} ${Math.abs(d)}`;
+        const set = new Set([ans, base - d, base + (Math.abs(d) === 1 ? d * 10 : d / 10), base]);
+        while (set.size < 4) set.add(ans + rand(-5, 5));
+        return {
+          prompt: `<div class="q-text">比 ${base} ${word}是多少？</div>${eq(`${base} ${d > 0 ? "+" : "−"} ${Math.abs(d)} = ${BLANK}`)}`,
+          options: shuffle([...set]).map((v) => ({ label: v, value: v })), answer: ans, answerText: `${ans}`,
+        };
+      }
       const n = rand(1, 20), e = pick(NUM_EMOJI);
       let cells = "";
       for (let i = 0; i < n; i++) { cells += `<span>${e}</span>`; if (i % 10 === 9 && i !== n - 1) cells += `<span class="gap"></span>`; }
       return {
         prompt: `<div class="q-text">數一數，有幾個 ${e}？</div><div class="count-grid ${n > 10 ? "many" : ""}">${cells}</div>`,
-        options: nearNumbers(n, 1, 20).map((v) => ({ label: v, value: v })),
-        answer: n, answerText: String(n),
+        options: numOpts(n, 1, 20), answer: n, answerText: String(n),
       };
     },
-    addsub(max) {
-      let a, b, op, ans;
-      if (Math.random() < 0.5) {
-        op = "+";
-        if (max === 10) { a = rand(1, 9); b = rand(1, 10 - a); }
-        else { do { a = rand(1, 19); b = rand(1, 20 - a); } while (a + b <= 10); }
-        ans = a + b;
-      } else {
-        op = "−";
-        if (max === 10) { a = rand(2, 10); b = rand(1, a); }
-        else { a = rand(11, 20); b = rand(1, a); }
-        ans = a - b;
+    add10(lv) {
+      if (lv === 2) {
+        const c = rand(3, 10), a = rand(1, c - 1), b = c - a, t = rand(0, 2);
+        const [html, ans] = t === 0 ? [`${a} + ${BLANK} = ${c}`, b] : t === 1 ? [`${BLANK} + ${b} = ${c}`, a] : [`${c} − ${BLANK} = ${a}`, b];
+        return { prompt: `<div class="q-text">? 要填多少？</div>${eq(html)}`, options: numOpts(ans, 0, 10), answer: ans, answerText: html.replace(BLANK, ans) };
       }
-      const helper = max === 10
-        ? `<div class="dots" aria-hidden="true">${op === "+" ? "🔵".repeat(a) + "🟡".repeat(b) : "🔵".repeat(a - b) + "⚪".repeat(b)}</div>`
-        : "";
-      return {
-        prompt: `<div class="q-text">算一算</div><div class="q-equation">${a} ${op} ${b} = <span class="blank">?</span></div>${helper}`,
-        options: nearNumbers(ans, 0, max).map((v) => ({ label: v, value: v })),
-        answer: ans, answerText: `${a} ${op} ${b} = ${ans}`,
-      };
+      if (lv === 3) {
+        let a, b, c, o1, o2, ans, mid;
+        do {
+          a = rand(1, 12); b = rand(1, 9); c = rand(1, 9); o1 = pick(["+", "−"]); o2 = pick(["+", "−"]);
+          mid = o1 === "+" ? a + b : a - b; ans = o2 === "+" ? mid + c : mid - c;
+        } while (mid < 0 || mid > 20 || ans < 0 || ans > 20);
+        const text = `${a} ${o1} ${b} ${o2} ${c}`;
+        return { prompt: `<div class="q-text">三個數，一步一步算</div><div class="q-equation long">${text} = ${BLANK}</div>`, options: numOpts(ans, 0, 20), answer: ans, answerText: `${text} = ${ans}` };
+      }
+      return addsubBasic(10);
     },
-    compare() {
+    add20(lv) {
+      if (lv === 2) {
+        let a, b, op, ans;
+        if (Math.random() < 0.5) { op = "+"; a = rand(10, 91); b = rand(2, 9); ans = a + b; }
+        else { op = "−"; a = rand(20, 99); b = rand(2, 9); ans = a - b; }
+        return { prompt: `<div class="q-text">算一算</div>${eq(`${a} ${op} ${b} = ${BLANK}`)}`, options: numOpts(ans, 0, 100), answer: ans, answerText: `${a} ${op} ${b} = ${ans}` };
+      }
+      if (lv === 3) {
+        const add = Math.random() < 0.5;
+        let a, b;
+        if (add) { a = rand(10, 80); b = rand(10, 99 - a); } else { a = rand(30, 99); b = rand(10, a - 5); }
+        const ans = add ? a + b : a - b, op = add ? "+" : "−";
+        const story = Math.random() < 0.45;
+        const prompt = story
+          ? `<div class="q-text">應用題</div><div class="story">${pick(add ? STORY_ADD : STORY_SUB)(a, b)}</div>`
+          : `<div class="q-text">算一算</div>${eq(`${a} ${op} ${b} = ${BLANK}`)}`;
+        return { prompt, options: numOpts(ans, 0, 100), answer: ans, answerText: `${a} ${op} ${b} = ${ans}` };
+      }
+      return addsubBasic(20);
+    },
+    compare(lv) {
+      if (lv === 2) {
+        const a = rand(10, 99), r = Math.random();
+        const b = r < 0.15 ? a : r < 0.6 ? Math.floor(a / 10) * 10 + rand(0, 9) : rand(10, 99);
+        return compareQ(a, b, lv, sym(a, b), `${a} ${fullSym[sym(a, b)]} ${b}`);
+      }
+      if (lv === 3) {
+        let a, b, op, val;
+        do { a = rand(2, 15); b = rand(1, 9); op = pick(["+", "−"]); val = op === "+" ? a + b : a - b; } while (val < 0 || val > 20);
+        const right = Math.max(0, val + pick([-2, -1, 0, 0, 1, 2]));
+        return compareQ(`${a} ${op} ${b}`, right, lv, sym(val, right), `${a} ${op} ${b} = ${val}，所以 ${a} ${op} ${b} ${fullSym[sym(val, right)]} ${right}`);
+      }
       const a = rand(1, 20); let b = Math.random() < 0.2 ? a : rand(1, 20);
       if (b === a && Math.random() < 0.5) b = Math.min(20, a + 1);
-      const ans = a > b ? ">" : a < b ? "<" : "=";
       const dots = (n) => `<div class="dots" aria-hidden="true" style="max-width:150px;font-size:16px">${"🍓".repeat(n)}</div>`;
-      return {
-        prompt: `<div class="q-text">比一比，中間要放哪個符號？</div>
-          <div class="compare-row">
-            <div class="compare-side"><div class="q-big">${a}</div>${dots(a)}</div>
-            <div class="compare-box">?</div>
-            <div class="compare-side"><div class="q-big">${b}</div>${dots(b)}</div>
-          </div>`,
-        options: [
-          { label: `＞<small style="font-size:.5em">大於</small>`, value: ">" },
-          { label: `＝<small style="font-size:.5em">等於</small>`, value: "=" },
-          { label: `＜<small style="font-size:.5em">小於</small>`, value: "<" },
-        ],
-        cols: 3, answer: ans, answerText: `${a} ${ans === ">" ? "＞" : ans === "<" ? "＜" : "＝"} ${b}`,
-      };
+      return compareQ(a, b, lv, sym(a, b), `${a} ${fullSym[sym(a, b)]} ${b}`, dots(a), dots(b));
     },
-    shapes() {
-      const keys = Object.keys(SHAPES), k = pick(keys);
-      const choices = shuffle([k, ...shuffle(keys.filter((x) => x !== k)).slice(0, 3)]);
-      if (Math.random() < 0.5) {
+    shapes(lv) {
+      if (lv === 2) {
+        const keys = Object.keys(SOLIDS);
+        return pickNameQ("立體形狀", keys, pick(keys), solidSvg, (k) => SOLIDS[k].zh);
+      }
+      if (lv === 3) {
+        const pool = Object.keys(SHAPES).filter((k) => SHAPES[k].corners != null);
+        const k = pick(pool), sides = Math.random() < 0.5 && SHAPES[k].corners > 0;
+        const ans = SHAPES[k].corners;
+        const opts = shuffle([ans, ...others([0, 3, 4, 5, 6], ans, 3)]);
         return {
-          prompt: `<div class="q-text">這是什麼形狀？</div><div class="pic">${shapeSvg(k, pick(SHAPE_COLORS))}</div>`,
-          options: choices.map((c) => ({ label: SHAPES[c].zh, value: c, cls: "word" })),
-          answer: k, answerText: SHAPES[k].zh,
+          prompt: `<div class="q-text">這個${SHAPES[k].zh}有幾${sides ? "條邊" : "個角"}？</div><div class="pic">${shapeSvg(k, pick(SHAPE_COLORS))}</div>`,
+          options: opts.map((v) => ({ label: v, value: v })), answer: ans, answerText: `${SHAPES[k].zh}有 ${ans} ${sides ? "條邊" : "個角"}`,
         };
       }
-      const cols = shuffle(SHAPE_COLORS);
-      return {
-        prompt: `<div class="q-text">哪一個是「${SHAPES[k].zh}」？</div>`,
-        options: choices.map((c, i) => ({ label: shapeSvg(c, cols[i % cols.length]), value: c, cls: "pic-opt" })),
-        answer: k, answerText: SHAPES[k].zh,
-      };
+      return pickNameQ("形狀", BASIC_SHAPES, pick(BASIC_SHAPES), shapeSvg, (k) => SHAPES[k].zh);
     },
-    clock() {
-      const hr = rand(1, 12), min = Math.random() < 0.5 ? 0 : 30;
-      const name = (H, M) => `${H} 點${M ? "半" : ""}`;
-      const key = (H, M) => `${H}:${M}`;
-      const set = new Map([[key(hr, min), [hr, min]]]);
-      set.set(key(hr, 30 - min), [hr, 30 - min]);
-      while (set.size < 4) { const H = rand(1, 12), M = pick([0, 30]); set.set(key(H, M), [H, M]); }
-      const opts = shuffle([...set.values()]);
-      if (Math.random() < 0.55) {
+    clock(lv) {
+      if (lv === 2) {
+        const hr = rand(1, 12), min = rand(1, 11) * 5;
+        return clockQ(hr, min, minName, shuffle([[hr, min / 5], [wrapH(hr + 1), min], [hr, (min + 30) % 60], [wrapH(hr - 1), min]]));
+      }
+      if (lv === 3) {
+        const hr = rand(1, 12), min = pick([0, 30]);
+        const d = pick([{ m: 60, t: "1 小時" }, { m: 120, t: "2 小時" }, { m: 180, t: "3 小時" }, { m: 30, t: "半小時" }]);
+        const tot = (hr % 12) * 60 + min + d.m, eh = wrapH(Math.floor(tot / 60) % 12 || 12), em = tot % 60;
+        const key = (H, M) => `${H}:${M}`;
+        const set = new Map([[key(eh, em), [eh, em]]]);
+        for (const [H, M] of [[hr, min], [wrapH(eh + 1), em], [wrapH(eh - 1), em], [eh, 30 - em]]) if (set.size < 4) set.set(key(H, M), [H, M]);
         return {
-          prompt: `<div class="q-text">時鐘上是幾點？</div><div class="pic">${clockSvg(hr, min)}</div>`,
-          options: opts.map(([H, M]) => ({ label: name(H, M), value: key(H, M), cls: "word" })),
-          answer: key(hr, min), answerText: name(hr, min),
+          prompt: `<div class="q-text">現在是 ${halfName(hr, min)}，再過 ${d.t}是幾點？</div><div class="pic">${clockSvg(hr, min)}</div>`,
+          options: shuffle([...set.values()]).map(([H, M]) => ({ label: halfName(H, M), value: key(H, M), cls: "word" })),
+          answer: key(eh, em), answerText: halfName(eh, em),
         };
       }
-      return {
-        prompt: `<div class="q-text">哪一個時鐘是「${name(hr, min)}」？</div>`,
-        options: opts.map(([H, M]) => ({ label: clockSvg(H, M), value: key(H, M), cls: "pic-opt" })),
-        answer: key(hr, min), answerText: name(hr, min),
-      };
+      const hr = rand(1, 12), min = pick([0, 30]);
+      return clockQ(hr, min, halfName, [[hr, 30 - min]]);
     },
-    letters() {
-      const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-      const L = pick(A.split(""));
-      const others = shuffle(A.split("").filter((x) => x !== L)).slice(0, 3);
-      const upperFirst = Math.random() < 0.5;
-      const show = upperFirst ? L : L.toLowerCase();
+    letters(lv) {
+      if (lv === 2) {
+        const [cat, item] = pick(PICTURED), L = item[0][0].toUpperCase();
+        return {
+          prompt: `<div class="q-text">聽一聽，它是哪個字母開頭？</div><div class="pic">${wordPic(cat, item)}</div>
+            <button class="btn speak-btn" data-say="${item[0]}" aria-label="再聽一次">🔊</button><div class="zh" data-reveal="${item[0]}（${item[1]}）"></div>`,
+          options: shuffle([L, ...others(LETTERS, L, 3)]).map((x) => ({ label: `<span style="${fontKid}">${x} ${x.toLowerCase()}</span>`, value: x, cls: "word" })),
+          answer: L, answerText: `${item[0]} 是 ${L} 開頭`, speak: item[0], autoSpeak: true,
+        };
+      }
+      if (lv === 3) {
+        const [cat, item] = pick(PICTURED), w = item[0], i = rand(0, w.length - 1), L = w[i];
+        const shown = w.split("").map((c, k) => (k === i ? `<span class="miss">_</span>` : c)).join("");
+        const pool = "abcdefghijklmnopqrstuvwxyz".split("").filter((c) => c !== L);
+        return {
+          prompt: `<div class="q-text">缺了哪個字母？</div><div class="pic small">${wordPic(cat, item)}</div>
+            <div class="spell" style="${fontKid}">${shown}</div><button class="btn speak-btn" data-say="${w}" aria-label="聽發音">🔊</button>`,
+          options: shuffle([L, ...shuffle(pool).slice(0, 3)]).map((x) => ({ label: `<span style="${fontKid}">${x}</span>`, value: x })),
+          answer: L, answerText: `${w}（${item[1]}）`, speak: w,
+        };
+      }
+      const L = pick(LETTERS), upperFirst = Math.random() < 0.5;
       return {
         prompt: `<div class="q-text">找出${upperFirst ? "小寫" : "大寫"}的好朋友！</div>
-          <div class="q-big" style="font-family:'Comic Sans MS','Chalkboard SE',Arial,sans-serif">${show}</div>
+          <div class="q-big" style="${fontKid}">${upperFirst ? L : L.toLowerCase()}</div>
           <button class="btn speak-btn" data-say="${L}" aria-label="聽發音">🔊</button>`,
-        options: shuffle([L, ...others]).map((x) => ({
-          label: `<span style="font-family:'Comic Sans MS','Chalkboard SE',Arial,sans-serif">${upperFirst ? x.toLowerCase() : x}</span>`,
-          value: x, speak: x,
-        })),
+        options: shuffle([L, ...others(LETTERS, L, 3)]).map((x) => ({ label: `<span style="${fontKid}">${upperFirst ? x.toLowerCase() : x}</span>`, value: x, speak: x })),
         answer: L, answerText: `${L} ${L.toLowerCase()}`, speak: L,
       };
     },
-    words(cat) {
+    words(cat, lv) {
       const list = WORDS[cat].list, item = pick(list);
-      const choices = shuffle([item, ...shuffle(list.filter((x) => x !== item)).slice(0, 3)]);
+      if (lv === 2) {
+        return {
+          prompt: `<div class="q-text">哪一個拼字是對的？</div><div class="pic">${wordPic(cat, item)}</div><div class="zh" data-reveal="${esc(item[1])}"></div>`,
+          options: shuffle([item[0], ...misspell(item[0])]).map((w) => ({ label: `<span style="${fontKid}">${w}</span>`, value: w, cls: "word" })),
+          answer: item[0], answerText: `${item[0]}（${item[1]}）`, speak: item[0],
+        };
+      }
+      if (lv === 3) {
+        const choices = shuffle([item, ...others(list, item, 3)]);
+        return {
+          prompt: `<div class="q-text">讀讀看，選出這個字的圖！</div><div class="spell" style="${fontKid}">${item[0]}</div><div class="zh" data-reveal="${esc(item[1])}"></div>`,
+          options: choices.map((c) => ({ label: wordPic(cat, c, true), value: c[0], cls: "pic-opt", aria: c[1] })),
+          answer: item[0], answerText: `${item[0]}（${item[1]}）`, speak: item[0],
+        };
+      }
+      const choices = shuffle([item, ...others(list, item, 3)]);
       return {
         prompt: `<div class="q-text">這是哪個英文字？</div><div class="pic">${wordPic(cat, item)}</div><div class="zh" data-reveal="${esc(item[1])}"></div>`,
         options: choices.map((c) => ({ label: c[0], value: c[0], speak: c[0], cls: "word" })),
         answer: item[0], answerText: `${item[0]}（${item[1]}）`, speak: item[0],
       };
     },
-    listen(cat) {
+    listen(cat, lv) {
       const list = WORDS[cat].list, item = pick(list);
-      const choices = shuffle([item, ...shuffle(list.filter((x) => x !== item)).slice(0, 3)]);
+      const head = (t) => `<div class="q-text">${t}</div>
+        <button class="btn speak-btn big-speak" data-say="${esc(item[0])}" aria-label="再聽一次">🔊</button>
+        <div class="zh" data-reveal="${esc(item[0])}（${esc(item[1])}）"></div>`;
+      if (lv === 3) {
+        return {
+          prompt: head("聽一聽，哪一個拼字是對的？"),
+          options: shuffle([item[0], ...misspell(item[0])]).map((w) => ({ label: `<span style="${fontKid}">${w}</span>`, value: w, cls: "word" })),
+          answer: item[0], answerText: `${item[0]}（${item[1]}）`, speak: item[0], autoSpeak: true,
+        };
+      }
+      const n = lv === 2 ? 5 : 3;
       return {
-        prompt: `<div class="q-text">聽一聽，選出正確的圖！</div>
-          <button class="btn speak-btn" data-say="${esc(item[0])}" style="font-size:54px;min-height:110px;min-width:150px" aria-label="再聽一次">🔊</button>
-          <div class="zh" data-reveal="${esc(item[0])}（${esc(item[1])}）"></div>`,
-        options: choices.map((c) => ({ label: wordPic(cat, c, true), value: c[0], cls: "pic-opt", aria: c[1] })),
-        answer: item[0], answerText: `${item[0]}（${item[1]}）`, speak: item[0], autoSpeak: true,
+        prompt: head("聽一聽，選出正確的圖！"),
+        options: shuffle([item, ...others(list, item, n)]).map((c) => ({ label: wordPic(cat, c, true), value: c[0], cls: "pic-opt", aria: c[1] })),
+        answer: item[0], answerText: `${item[0]}（${item[1]}）`, speak: item[0], autoSpeak: true, cols: lv === 2 ? 3 : undefined,
       };
     },
   };
 
-  // ---------- units ----------
+  // ---------- units & levels ----------
+  const LV_TAG = ["", "🌱 第 1 關・基礎", "🚀 第 2 關・進階", "👑 第 3 關・挑戰"];
   const UNITS = {
-    count: { area: "math", name: "數一數", icon: "🔢", gen: () => GEN.count() },
-    add10: { area: "math", name: "10 以內加減", icon: "➕", gen: () => GEN.addsub(10) },
-    add20: { area: "math", name: "20 以內加減", icon: "🧮", gen: () => GEN.addsub(20) },
-    compare: { area: "math", name: "比大小", icon: "⚖️", gen: () => GEN.compare() },
-    shapes: { area: "math", name: "認識形狀", icon: "🔺", gen: () => GEN.shapes() },
-    clock: { area: "math", name: "認識時鐘", icon: "🕒", gen: () => GEN.clock() },
-    letters: { area: "eng", name: "大小寫配對", icon: "🔤", gen: () => GEN.letters() },
+    count: { area: "math", name: "數一數", icon: "🔢", lv: ["1–20 數一數", "十個一數，數到 50", "數到 100、找規律"], gen: (l) => GEN.count(l) },
+    add10: { area: "math", name: "10 以內加減", icon: "➕", lv: ["10 以內加減", "找出缺少的數", "三個數連加連減"], gen: (l) => GEN.add10(l) },
+    add20: { area: "math", name: "20 以內加減", icon: "🧮", lv: ["20 以內加減", "兩位數加減一位數", "兩位數加減、應用題"], gen: (l) => GEN.add20(l) },
+    compare: { area: "math", name: "比大小", icon: "⚖️", lv: ["20 以內比大小", "100 以內比大小", "算式比大小"], gen: (l) => GEN.compare(l) },
+    shapes: { area: "math", name: "認識形狀", icon: "🔺", lv: ["平面形狀", "立體形狀", "數一數邊和角"], gen: (l) => GEN.shapes(l) },
+    clock: { area: "math", name: "認識時鐘", icon: "🕒", lv: ["整點、半點", "幾點幾分", "過了多久"], gen: (l) => GEN.clock(l) },
+    letters: { area: "eng", name: "字母", icon: "🔤", lv: ["大小寫配對", "聽音找開頭字母", "缺了哪個字母"], gen: (l) => GEN.letters(l) },
   };
   for (const [cat, w] of Object.entries(WORDS)) {
-    UNITS[`words-${cat}`] = { area: "eng", group: "words", cat, name: `看圖選字・${w.zh}`, icon: w.icon, gen: () => GEN.words(cat) };
-    UNITS[`listen-${cat}`] = { area: "eng", group: "listen", cat, name: `聽音選圖・${w.zh}`, icon: w.icon, gen: () => GEN.listen(cat) };
+    UNITS[`words-${cat}`] = { area: "eng", group: "words", cat, name: `看圖選字・${w.zh}`, icon: w.icon, lv: ["看圖選字", "拼字找一找", "看字選圖"], gen: (l) => GEN.words(cat, l) };
+    UNITS[`listen-${cat}`] = { area: "eng", group: "listen", cat, name: `聽音選圖・${w.zh}`, icon: w.icon, lv: ["聽音選圖（4 選 1）", "聽音選圖（6 選 1）", "聽音選拼字"], gen: (l) => GEN.listen(cat, l) };
   }
+  const lvBest = (id, n) => ((data.units[id] && data.units[id].lv && data.units[id].lv[n]) || {}).best || 0;
+  const lvOpen = (id, n) => n === 1 || data.unlockAll || lvBest(id, n - 1) >= 2;
 
   // ---------- celebration ----------
-  const PRAISE = ["答對了！", "好棒！", "太厲害了！", "你真聰明！", "Great!", "Good job!", "讚喔！"];
-  function celebrate(text) {
+  const PRAISE = ["答對了！", "好棒！", "太厲害了！", "你真聰明！", "Great!", "Good job!", "讚喔！", "Super!"];
+  function celebrate(text, big = false) {
     celebrateEl.innerHTML = "";
     celebrateEl.hidden = false;
-    celebrateEl.appendChild(h(`<div class="praise">${esc(text || pick(PRAISE))}</div>`));
-    const bits = ["⭐", "🌟", "✨", "🎉", "💖", "🎈"];
-    for (let i = 0; i < 14; i++) {
+    celebrateEl.appendChild(h(`<div class="praise ${big ? "big" : ""}">${esc(text || pick(PRAISE))}</div>`));
+    const bits = big ? ["🔥", "⭐", "🌟", "💥", "👑", "✨"] : theme().bits;
+    for (let i = 0; i < (big ? 24 : 14); i++) {
       const b = document.createElement("span");
       b.className = "bit"; b.textContent = pick(bits);
-      const ang = Math.random() * Math.PI * 2, dist = 120 + Math.random() * 180;
+      const ang = Math.random() * Math.PI * 2, dist = 120 + Math.random() * (big ? 260 : 180);
       b.style.left = "50%"; b.style.top = "40%";
       b.style.setProperty("--dx", `${Math.cos(ang) * dist}px`);
       b.style.setProperty("--dy", `${Math.sin(ang) * dist}px`);
@@ -317,12 +587,11 @@
   let timerHandle = null;
   const stopTimer = () => { clearInterval(timerHandle); timerHandle = null; };
   const fmtTime = (ms) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-  const starText = (n) => "⭐".repeat(n);
 
   function render(html) {
     stopTimer();
     if ("speechSynthesis" in window) speechSynthesis.cancel();
-    { clearTimeout(celebrate.t); celebrateEl.hidden = true; celebrateEl.innerHTML = ""; }
+    clearTimeout(celebrate.t); celebrateEl.hidden = true; celebrateEl.innerHTML = "";
     app.innerHTML = "";
     app.appendChild(h(html));
     window.scrollTo(0, 0);
@@ -336,17 +605,37 @@
     </div>`;
   }
 
-  const mascotHtml = () => `<img class="mascot" src="assets/mascot.png" alt="小貓頭鷹老師" onerror="this.onerror=null;this.src='data:image/svg+xml,${encodeURIComponent(OWL_SVG)}'">`;
-  const OWL_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><ellipse cx="100" cy="118" rx="70" ry="74" fill="#b07a4f"/><ellipse cx="100" cy="135" rx="44" ry="50" fill="#f3d9b1"/><path d="M40 60 L58 92 L74 66Z M160 60 L142 92 L126 66Z" fill="#b07a4f"/><circle cx="72" cy="95" r="27" fill="#fff"/><circle cx="128" cy="95" r="27" fill="#fff"/><circle cx="76" cy="98" r="12" fill="#2b3a55"/><circle cx="124" cy="98" r="12" fill="#2b3a55"/><circle cx="80" cy="93" r="4" fill="#fff"/><circle cx="128" cy="93" r="4" fill="#fff"/><path d="M92 118 L108 118 L100 132Z" fill="#ff922b"/><ellipse cx="56" cy="122" rx="9" ry="5" fill="#ff8fab" opacity=".7"/><ellipse cx="144" cy="122" rx="9" ry="5" fill="#ff8fab" opacity=".7"/><rect x="62" y="30" width="76" height="12" rx="3" fill="#2b3a55"/><polygon points="100,14 146,32 100,48 54,32" fill="#2b3a55"/><line x1="138" y1="33" x2="146" y2="58" stroke="#ffd43b" stroke-width="4"/><circle cx="146" cy="60" r="5" fill="#ffd43b"/></svg>`;
+  const OWL_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><ellipse cx="100" cy="118" rx="70" ry="74" fill="#b07a4f"/><ellipse cx="100" cy="135" rx="44" ry="50" fill="#f3d9b1"/><circle cx="72" cy="95" r="27" fill="#fff"/><circle cx="128" cy="95" r="27" fill="#fff"/><circle cx="76" cy="98" r="12" fill="#2b3a55"/><circle cx="124" cy="98" r="12" fill="#2b3a55"/><path d="M92 118 L108 118 L100 132Z" fill="#ff922b"/></svg>`;
+  const mascotHtml = (cls = "mascot") => `<img class="${cls}" src="assets/mascot.png" alt="小貓頭鷹老師" onerror="this.onerror=null;this.src='data:image/svg+xml,${encodeURIComponent(OWL_SVG)}'">`;
+
+  const buddyOf = () => PRINCESSES.find((p) => p.key === data.buddy && data.stars >= p.stars);
+  const buddyHtml = () => { const b = buddyOf(); return b ? princessImg(b, "buddy-img") : mascotHtml("buddy-img"); };
+  const CHEER = ["加油！你可以的！", "慢慢看，想一想 🤔", "我陪你一起玩！", "你最棒了！", "Let's go! 💪"];
+
+  function princessProgress() {
+    const next = PRINCESSES.find((p) => data.stars < p.stars);
+    if (!next) return `<div class="panel goal"><div class="goal-text">👑 ${PRINCESSES.length} 位好朋友全部都來了！你好厲害！</div></div>`;
+    const prev = PRINCESSES[PRINCESSES.indexOf(next) - 1];
+    const from = prev ? prev.stars : 0, pct = Math.round(((data.stars - from) / (next.stars - from)) * 100);
+    return `<button class="btn panel goal" data-go="collection">
+      <div class="goal-pic silhouette">${princessImg(next, "small")}</div>
+      <div class="goal-body">
+        <div class="goal-text">再 <b>${next.stars - data.stars}</b> 顆 ⭐ 就能見到下一位好朋友！</div>
+        <div class="progress"><i style="width:${pct}%"></i></div>
+      </div></button>`;
+  }
 
   function showHome() {
+    const got = princessesFor(data.stars).length, stickers = Object.keys(data.stickers).length;
     render(`
       <div class="topbar"><div class="title"></div><div class="star-badge" aria-label="星星數">⭐ <span id="starCount">${data.stars}</span></div></div>
       <div class="hero">${mascotHtml()}<div><h1>小貓頭鷹學習樂園</h1><p>一起來玩數學和英文吧！</p></div></div>
+      ${princessProgress()}
       <div class="areas">
         <button class="btn area-btn math" data-go="area:math"><span class="big">🔢</span>數學<small>數數・加減・形狀・時鐘</small></button>
         <button class="btn area-btn eng" data-go="area:eng"><span class="big">🔤</span>英文<small>字母・單字・聽一聽</small></button>
       </div>
+      <button class="btn collect-btn" data-go="collection">📒 收藏冊・夥伴・背景 <small>👑 ${got}/${PRINCESSES.length}　🐾 ${stickers}/${STICKERS.length}</small></button>
       <div class="home-tools">
         <button class="btn small toggle" id="tTimer" aria-pressed="${data.timer}">⏱️ 計時挑戰：${data.timer ? "開" : "關"}</button>
         <button class="btn small toggle" id="tSound" aria-pressed="${data.sound}">🔔 音效：${data.sound ? "開" : "關"}</button>
@@ -360,10 +649,11 @@
   }
 
   function unitCard(id) {
-    const u = UNITS[id], s = data.units[id];
+    const u = UNITS[id];
+    const marks = [1, 2, 3].map((n) => (lvBest(id, n) ? "⭐".repeat(lvBest(id, n)) : lvOpen(id, n) ? "○" : "🔒")).join(" ");
     return `<button class="btn game-btn" data-go="play:${id}" data-unit="${id}">
       <span class="gicon">${u.icon}</span><span class="gname">${u.name.replace(/^.*・/, "")}</span>
-      <span class="gstars">${s && s.stars ? `已得 ⭐×${s.stars}` : "還沒玩過"}</span></button>`;
+      <span class="gstars">${marks}</span></button>`;
   }
 
   function showArea(area) {
@@ -386,12 +676,68 @@
       <div class="games eng">${Object.keys(WORDS).map((c) => unitCard(`${group}-${c}`)).join("")}</div>`);
   }
 
+  function showLevels(id) {
+    const u = UNITS[id], back = u.group ? `cats:${u.group}` : `area:${u.area}`;
+    const btns = [1, 2, 3].map((n) => {
+      const open = lvOpen(id, n), best = lvBest(id, n);
+      return `<button class="btn level-btn lv${n}" ${open ? `data-go="lv:${id}:${n}"` : "disabled"} data-level="${n}">
+        <span class="lv-tag">${LV_TAG[n]}</span>
+        <span class="lv-desc">${u.lv[n - 1]}</span>
+        <span class="lv-stars">${open ? (best ? "⭐".repeat(best) + "☆".repeat(3 - best) : "☆☆☆") : "🔒 上一關拿到 2 顆星就打開"}</span>
+      </button>`;
+    }).join("");
+    render(`${topbar(`${u.icon} ${u.name}`, back)}<div class="levels">${btns}</div>`);
+  }
+
+  function showCollection() {
+    const owl = `<div class="card princess">
+        <div class="card-pic">${mascotHtml("wpic small")}</div>
+        <div class="card-name">小貓頭鷹老師</div>
+        <button class="btn small buddy-pick" data-buddy="owl" aria-pressed="${!buddyOf()}">${!buddyOf() ? "✔ 我的夥伴" : "選牠當夥伴"}</button></div>`;
+    const friends = PRINCESSES.map((p) => {
+      const got = data.stars >= p.stars, mine = buddyOf() === p;
+      return `<div class="card princess ${got ? "" : "locked"}" data-friend="${p.key}">
+        <div class="card-pic ${got ? "" : "silhouette"}">${princessImg(p, "small")}</div>
+        <div class="card-name">${got ? p.name : `⭐ ${p.stars}`}</div>
+        ${got ? `<button class="btn small buddy-pick" data-buddy="${p.key}" aria-pressed="${mine}">${mine ? "✔ 我的夥伴" : "選她當夥伴"}</button>` : ""}</div>`;
+    }).join("");
+    const themes = THEMES.map((t) => {
+      const got = data.stars >= t.stars, mine = theme() === t;
+      return `<button class="btn theme-pick ${got ? "" : "locked"}" ${got ? `data-theme-pick="${t.key}"` : "disabled"} aria-pressed="${mine}">
+        <span class="theme-thumb" style="background-image:url('${t.img}')"></span>
+        <span>${mine ? "✔ " : ""}${t.name}</span>${got ? "" : `<small>🔒 ⭐ ${t.stars}</small>`}</button>`;
+    }).join("");
+    const stickers = STICKERS.map((s) => {
+      const n = data.stickers[s.key] || 0;
+      return `<div class="card sticker ${n ? "" : "locked"}" ${n ? `data-say="${s.item[0]}" role="button" tabindex="0"` : ""}>
+        <div class="card-pic ${n ? "" : "silhouette"}">${wordPic(s.cat, s.item, true)}</div>
+        <div class="card-name">${n ? `${s.item[0]}${n > 1 ? ` ×${n}` : ""}` : "？"}</div></div>`;
+    }).join("");
+    render(`${topbar("📒 我的收藏冊", "home")}
+      <div class="panel">
+        <h2 class="sec-title">👑 公主和偶像好朋友 <small>${princessesFor(data.stars).length}/${PRINCESSES.length}</small></h2>
+        <p class="sec-hint">收集星星，就會有新朋友來找你玩！選一位當夥伴，她會陪你一起答題。</p>
+        <div class="cards princesses">${owl}${friends}</div>
+      </div>
+      <div class="panel">
+        <h2 class="sec-title">🎨 背景主題</h2>
+        <p class="sec-hint">星星越多，可以換的背景越多！</p>
+        <div class="themes">${themes}</div>
+      </div>
+      <div class="panel">
+        <h2 class="sec-title">🐾 動物水果貼紙 <small>${Object.keys(data.stickers).length}/${STICKERS.length}</small></h2>
+        <p class="sec-hint">每玩完一輪打開寶箱得到一張貼紙，全部答對再多一張！點貼紙可以聽英文。</p>
+        <div class="cards">${stickers}</div>
+      </div>`);
+  }
+
   // ---------- game ----------
   let game = null;
 
-  function startGame(id) {
+  function startGame(id, lv) {
     const u = UNITS[id];
-    game = { id, u, i: 0, correct: 0, start: Date.now(), back: u.group ? `cats:${u.group}` : `area:${u.area}`, seen: new Set() };
+    if (!lvOpen(id, lv)) return showLevels(id);
+    game = { id, u, lv, i: 0, correct: 0, streak: 0, maxStreak: 0, start: Date.now(), back: `play:${id}`, seen: new Set() };
     nextQuestion();
   }
 
@@ -399,7 +745,7 @@
     const g = game;
     if (g.i >= ROUND) return finishGame();
     let q, tries = 0;
-    do { q = g.u.gen(); tries++; } while (g.seen.has(String(q.answer) + q.prompt.length) && tries < 8);
+    do { q = g.u.gen(g.lv); tries++; } while (g.seen.has(String(q.answer) + q.prompt.length) && tries < 10);
     g.seen.add(String(q.answer) + q.prompt.length);
     g.q = q; g.answered = false;
 
@@ -407,7 +753,8 @@
     render(`
       <div class="topbar">
         <button class="btn" data-go="${g.back}" aria-label="離開">⬅️</button>
-        <div class="title">${g.u.icon} ${g.u.name}</div>
+        <div class="title">${g.u.icon} ${g.u.name.replace(/^.*・/, "")}<small class="lv-chip lv${g.lv}">第 ${g.lv} 關</small></div>
+        ${g.streak >= 2 ? `<div class="streak" aria-label="連對">🔥 ${g.streak}</div>` : ""}
         ${data.timer ? `<div class="timer" id="timer">⏱️ 0:00</div>` : ""}
         <div class="qcount">${g.i + 1} / ${ROUND}</div>
       </div>
@@ -416,7 +763,7 @@
       <div class="options ${colsCls}" id="opts">
         ${q.options.map((o, k) => `<button class="btn opt ${o.cls || ""}" data-k="${k}" ${o.value === q.answer ? 'data-correct="1"' : ""} ${o.aria ? `aria-label="${esc(o.aria)}"` : ""}>${o.label}</button>`).join("")}
       </div>
-      <div class="feedback" id="fb"></div>
+      <div class="buddy-row"><div class="buddy" id="buddy">${buddyHtml()}</div><div class="feedback idle" id="fb">${pick(CHEER)}</div></div>
       <div class="next-row" id="nextRow"></div>
     `);
     if (data.timer) {
@@ -424,7 +771,7 @@
       timerHandle = setInterval(() => { t.textContent = `⏱️ ${fmtTime(Date.now() - g.start)}`; }, 500);
       t.textContent = `⏱️ ${fmtTime(Date.now() - g.start)}`;
     }
-    if (q.autoSpeak) setTimeout(() => speak(q.speak), 250);
+    if (q.autoSpeak) setTimeout(() => { if (game === g) speak(q.speak); }, 250);
     document.getElementById("opts").addEventListener("click", onAnswer);
   }
 
@@ -441,17 +788,23 @@
     document.querySelectorAll("[data-reveal]").forEach((el) => { el.textContent = el.dataset.reveal; });
     const fb = document.getElementById("fb");
     if (ok) {
-      g.correct++; st.correct++;
+      g.correct++; st.correct++; g.streak++;
+      g.maxStreak = Math.max(g.maxStreak, g.streak);
+      if (g.streak > data.bestStreak) data.bestStreak = g.streak;
       btn.classList.add("correct");
       sfx.correct();
       if (g.q.speak) speak(g.q.speak);
-      const praise = pick(PRAISE);
-      fb.className = "feedback good"; fb.textContent = `🎉 ${praise}`;
-      celebrate(praise);
+      const combo = [3, 5, 7, 10].includes(g.streak);
+      const praise = combo ? `🔥 連對 ${g.streak} 題！` : pick(PRAISE);
+      if (combo) sfx.combo();
+      fb.className = "feedback good"; fb.textContent = combo ? praise : `🎉 ${praise}`;
+      document.getElementById("buddy").className = "buddy jump";
+      celebrate(praise, combo);
       save();
       g.i++;
       setTimeout(() => { if (game === g) nextQuestion(); }, 1300);
     } else {
+      g.streak = 0;
       btn.classList.add("tried");
       const right = document.querySelector('.opt[data-correct="1"]');
       if (right) right.classList.add("answer");
@@ -459,40 +812,69 @@
       if (o.speak) speak(o.speak);
       if (g.q.speak) setTimeout(() => { if (game === g) speak(g.q.speak); }, o.speak ? 1300 : 200);
       fb.className = "feedback hint";
+      document.getElementById("buddy").className = "buddy think";
       fb.textContent = `沒關係！正確答案是「${g.q.answerText}」喔 💡`;
       save();
       g.i++;
-      const nr = document.getElementById("nextRow");
-      nr.appendChild(h(`<button class="btn primary" id="nextBtn">下一題 ➜</button>`));
+      document.getElementById("nextRow").appendChild(h(`<button class="btn primary" id="nextBtn">下一題 ➜</button>`));
       document.getElementById("nextBtn").onclick = () => nextQuestion();
     }
+  }
+
+  function awardSticker() {
+    const missing = STICKERS.filter((s) => !data.stickers[s.key]);
+    const s = pick(missing.length ? missing : STICKERS);
+    const isNew = !data.stickers[s.key];
+    data.stickers[s.key] = (data.stickers[s.key] || 0) + 1;
+    return { s, isNew };
   }
 
   function finishGame() {
     const g = game, st = unitStat(g.id);
     const ms = Date.now() - g.start;
     const earned = 1 + (g.correct >= 6 ? 1 : 0) + (g.correct >= 9 ? 1 : 0);
+    const nextWasOpen = g.lv < 3 && lvOpen(g.id, g.lv + 1);
+    const princessBefore = princessesFor(data.stars).length;
     st.rounds++; st.stars += earned; data.stars += earned;
+    const L = (st.lv[g.lv] = st.lv[g.lv] || { best: 0, rounds: 0 });
+    L.rounds++; L.best = Math.max(L.best, earned);
     let newBest = false;
     if (data.timer && (st.best == null || ms < st.best)) { st.best = ms; newBest = true; }
+    const gifts = [awardSticker()];
+    if (g.correct === ROUND) gifts.push(awardSticker());
+    const unlocked = g.lv < 3 && !nextWasOpen && lvOpen(g.id, g.lv + 1);
+    const newPrincess = princessesFor(data.stars).slice(princessBefore);
     save();
     sfx.fanfare();
+    if (newPrincess.length) sfx.magic();
     const praise = g.correct >= 9 ? "超級厲害！" : g.correct >= 6 ? "做得很好！" : "完成了！繼續加油！";
     render(`
-      ${topbar(`${g.u.icon} ${g.u.name}`, g.back)}
+      ${topbar(`${g.u.icon} ${g.u.name.replace(/^.*・/, "")}・第 ${g.lv} 關`, g.back)}
       <div class="panel result">
         <h2 style="font-size:clamp(32px,8vw,48px)">${praise}</h2>
         <div class="stars" aria-label="得到 ${earned} 顆星">${[1, 2, 3].map((k) => `<span class="${k <= earned ? "" : "dim"}">⭐</span>`).join("")}</div>
         <div class="line">答對 ${g.correct} / ${ROUND} 題，得到 ${earned} 顆星星！</div>
+        ${g.maxStreak >= 3 ? `<div class="line">🔥 最多連對 ${g.maxStreak} 題</div>` : ""}
         ${data.timer ? `<div class="line">⏱️ 用了 ${fmtTime(ms)}${newBest ? "（新紀錄！🏆）" : st.best != null ? `（最快 ${fmtTime(st.best)}）` : ""}</div>` : ""}
+        ${newPrincess.map((p) => `<div class="reward princess-new"><div class="reward-pic">${princessImg(p)}</div><div class="reward-text">👑 ${p.name}來找你玩了！</div></div>`).join("")}
+        <button class="btn chest" id="chest" aria-label="打開寶箱"><img src="assets/pics/chest.png" alt="" onerror="this.replaceWith('🎁')"><span>點我打開寶箱！</span></button>
+        <div class="gifts" id="gifts" hidden>${gifts.map(({ s, isNew }) => `<div class="reward sticker-new" data-say="${s.item[0]}" role="button" tabindex="0"><div class="reward-pic">${wordPic(s.cat, s.item, true)}</div><div class="reward-text">${isNew ? "🎁 新貼紙" : "🎁 貼紙"}：${s.item[0]}</div></div>`).join("")}</div>
+        ${unlocked ? `<div class="unlock">🔓 第 ${g.lv + 1} 關打開了！</div>` : ""}
         <div class="row-btns">
-          <button class="btn primary" data-go="play:${g.id}">🔁 再玩一次</button>
-          <button class="btn" data-go="${g.back}">📚 選別的遊戲</button>
+          ${unlocked ? `<button class="btn primary" data-go="lv:${g.id}:${g.lv + 1}">🚀 挑戰第 ${g.lv + 1} 關</button>` : ""}
+          <button class="btn ${unlocked ? "" : "primary"}" data-go="lv:${g.id}:${g.lv}">🔁 再玩一次</button>
+          <button class="btn" data-go="collection">📒 收藏冊</button>
           <button class="btn" data-go="home">🏠 回首頁</button>
         </div>
       </div>`);
+    document.getElementById("chest").onclick = () => {
+      document.getElementById("chest").remove();
+      document.getElementById("gifts").hidden = false;
+      sfx.magic();
+      celebrate("🎁 打開了！");
+    };
     game = null;
-    celebrate(`+${earned} ⭐`);
+    celebrate(newPrincess.length ? "👑 新公主！" : `+${earned} ⭐`, !!newPrincess.length);
   }
 
   // ---------- parent corner ----------
@@ -500,11 +882,12 @@
     const rows = Object.entries(UNITS).map(([id, u]) => {
       const s = data.units[id];
       const pct = s && s.answered ? Math.round((s.correct / s.answered) * 100) : null;
+      const lvs = [1, 2, 3].map((n) => `第${n}關 ${lvBest(id, n) ? "⭐".repeat(lvBest(id, n)) : lvOpen(id, n) ? "—" : "🔒"}`).join("　");
       return `<div class="stat-row" data-unit="${id}">
         <div class="sname">${u.icon} ${u.name}</div>
         <div class="pct">${pct == null ? "—" : `${pct}%`}</div>
         <div class="bar"><i style="width:${pct || 0}%"></i></div>
-        <div class="smeta">玩過 ${s ? s.rounds : 0} 輪・答對 ${s ? `${s.correct}/${s.answered}` : "0/0"} 題${s && s.best != null ? `・最快 ${fmtTime(s.best)}` : ""}</div>
+        <div class="smeta">玩過 ${s ? s.rounds : 0} 輪・答對 ${s ? `${s.correct}/${s.answered}` : "0/0"} 題${s && s.best != null ? `・最快 ${fmtTime(s.best)}` : ""}<br>${lvs}</div>
       </div>`;
     }).join("");
     render(`
@@ -512,10 +895,15 @@
       <div class="panel parent">
         <h3 style="font-size:24px">各單元答對率</h3>
         <div class="stat-list">${rows}</div>
-        <p>總星星：⭐ ${data.stars}。答對率以每題第一次作答計算；計時挑戰開啟時會記錄最快時間。<br>
-        所有紀錄只存在這台裝置的瀏覽器（localStorage），不會上傳、沒有廣告、沒有追蹤。</p>
+        <p>總星星：⭐ ${data.stars}　最多連對：🔥 ${data.bestStreak} 題。答對率以每題第一次作答計算。<br>
+        每個單元有三關：第 1 關是大班到小一上的程度，第 2、3 關是小一下到小二的「超前」挑戰。上一關拿到 2 顆星，下一關才會打開。</p>
+        <div class="row-btns">
+          <button class="btn small toggle" id="tUnlock" aria-pressed="${data.unlockAll}">🔓 全部關卡直接打開：${data.unlockAll ? "開" : "關"}</button>
+        </div>
+        <p>所有紀錄只存在這台裝置的瀏覽器（localStorage），不會上傳、沒有廣告、沒有追蹤。</p>
         <div class="row-btns"><button class="btn" id="resetBtn" style="color:#c92a2a">🗑️ 重設所有紀錄</button></div>
       </div>`);
+    document.getElementById("tUnlock").onclick = () => { data.unlockAll = !data.unlockAll; save(); showParent(); };
     document.getElementById("resetBtn").onclick = confirmReset;
   }
 
@@ -524,7 +912,7 @@
     back.className = "modal-back";
     back.appendChild(h(`<div class="panel modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
       <h3 id="mTitle">確定要重設嗎？</h3>
-      <p>星星和各單元答對率都會清除，無法復原。</p>
+      <p>星星、關卡、貼紙、好朋友、背景和答對率都會清除，無法復原。</p>
       <div class="row-btns">
         <button class="btn" id="mNo">取消</button>
         <button class="btn" id="mYes" style="background:#c92a2a;color:#fff">確定重設</button>
@@ -533,7 +921,7 @@
     back.querySelector("#mNo").onclick = () => back.remove();
     back.querySelector("#mYes").onclick = () => {
       const keep = { timer: data.timer, sound: data.sound, music: data.music };
-      data = Object.assign(defaults(), keep); save(); back.remove(); showParent();
+      data = Object.assign(defaults(), keep); save(); applyTheme(); back.remove(); showParent();
     };
   }
 
@@ -541,26 +929,29 @@
   function go(dest) {
     if (dest === "home") return showHome();
     if (dest === "parent") return showParent();
-    const [kind, arg] = dest.split(":");
+    if (dest === "collection") return showCollection();
+    const [kind, arg, lv] = dest.split(":");
     if (kind === "area") return showArea(arg);
     if (kind === "cats") return showCats(arg);
-    if (kind === "play" && UNITS[arg]) return startGame(arg);
+    if (kind === "play" && UNITS[arg]) return showLevels(arg);
+    if (kind === "lv" && UNITS[arg]) return startGame(arg, +lv || 1);
     showHome();
   }
 
   document.addEventListener("click", (ev) => {
     ctx(); // unlock audio on first tap (iOS)
     if (data.music && bgm.paused) syncMusic();
+    const bp = ev.target.closest("[data-buddy]");
+    if (bp) { data.buddy = bp.dataset.buddy; save(); sfx.tap(); showCollection(); return; }
+    const tp = ev.target.closest("[data-theme-pick]");
+    if (tp) { data.theme = tp.dataset.themePick; save(); applyTheme(); sfx.tap(); showCollection(); return; }
     const say = ev.target.closest("[data-say]");
     if (say) { speak(say.dataset.say); return; }
     const nav = ev.target.closest("[data-go]");
-    if (nav) { game = null; sfx.tap(); go(nav.dataset.go); }
+    if (nav && !nav.disabled) { game = null; sfx.tap(); go(nav.dataset.go); }
   });
 
-  // Background illustration from Muse, if present.
-  const bg = new Image();
-  bg.onload = () => document.body.classList.add("has-bg");
-  bg.src = "assets/bg.jpg";
+  applyTheme();
 
   showHome();
 })();
