@@ -548,3 +548,19 @@ body.has-bg::before { background: #bfe6ff var(--bg) center / cover no-repeat; }
 .opt.word span { overflow-wrap: anywhere; }
 .opt.word.long { font-size: clamp(20px, 5.6vw, 32px); }
 .opt.word.long span { overflow-wrap: normal; white-space: nowrap; }
+
+/* ---------- read aloud + daily quests ---------- */
+.buddy-row .read-q { flex: 0 0 auto; width: 64px; min-width: 64px; height: 64px; padding: 0; font-size: 30px; margin-left: auto; }
+.intro .read-q { font-size: 20px; }
+.daily { display: flex; flex-direction: column; gap: 8px; }
+.daily-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.daily-head .sec-title { margin: 0; }
+.day-streak { background: #fff4e6; color: #d9480f; font-weight: 900; font-size: 20px; padding: 4px 12px; border-radius: 99px; border: 2px solid #ffa94d; }
+.quest { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 4px 8px; font-size: clamp(18px, 4.6vw, 22px); font-weight: 700; }
+.quest .qi { font-size: 26px; text-align: center; }
+.quest .qn { color: var(--soft); }
+.quest .progress { grid-column: 2 / -1; height: 10px; margin: 0; }
+.quest.done .qt { color: #2b8a3e; }
+.quest-foot { font-size: 20px; font-weight: 900; color: #2b8a3e; text-align: center; }
+.daily-claim { font-size: clamp(20px, 5vw, 26px); animation: pulse 1.4s ease-in-out infinite; }
+.quest-done { background: #fff9db; border-color: #fcc419; }

@@ -1,0 +1,16 @@
+{
+  "name": "小貓頭鷹學習樂園",
+  "short_name": "學習樂園",
+  "description": "給大班升小一小朋友的數學與英文學習遊戲。無廣告、無追蹤。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#bfe6ff",
+  "theme_color": "#7cc7ff",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

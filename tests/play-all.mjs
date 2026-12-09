@@ -5,11 +5,12 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const shots = path.join(root, "tests", "screenshots");
 fs.mkdirSync(shots, { recursive: true });
-const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".mp3": "audio/mpeg" };
+const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".webmanifest": "application/manifest+json", ".json": "application/json", ".jpg": "image/jpeg", ".mp3": "audio/mpeg" };
 const server = http.createServer((req, res) => {
   const p = path.join(root, decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/\/$/, "/index.html"));
   if (!p.startsWith(root) || !fs.existsSync(p)) { res.writeHead(404); return res.end(); }
@@ -122,6 +123,10 @@ async function playMemory(page, vp, where, lv) {
   console.log(`  ✓ ${where}: ${line.trim()}`);
 }
 
+// 離線用的 sw.js 檔案清單要是最新的
+try { execFileSync(process.execPath, [path.join(root, "tools", "build-sw.mjs"), "--check"], { stdio: "pipe" }); console.log("✓ sw.js 是最新的"); }
+catch (e) { problems.push("sw.js 過期：請執行 node tools/build-sw.mjs"); console.log("✗ sw.js 過期"); }
+
 const browser = await chromium.launch();
 for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   console.log(`\n=== ${vp.name} ===`);
@@ -170,6 +175,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
       const dupes = await page.$$eval(".opt", (e) => e.length - new Set(e.map((x) => x.textContent.trim() + (x.getAttribute("aria-label") || "") + x.querySelector("svg")?.outerHTML)).size);
       if (opts.length < 3 || nCorrect !== 1 || dupes) fail(vp.name, `${where} Q${q}`, `選項數 ${opts.length}、正解數 ${nCorrect}、重複 ${dupes}`);
       if (q === 2 || q === 7) await layoutCheck(page, vp.name, `${where} Q${q}`);
+      if (q === 1 && !(await page.$(".buddy-row .read-q"))) fail(vp.name, where, "沒有唸題目按鈕");
       if (q === 2) await page.screenshot({ path: path.join(shots, `${vp.name}-${u.id}-L${lv}.png`), fullPage: true });
       if (q === 4) {
         // 故意答錯一題：應顯示溫和提示 + 下一題按鈕
@@ -205,6 +211,19 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   const stars = +(await page.textContent("#starCount"));
   if (stars !== startStars + ROUNDS * 3) fail(vp.name, "stars", `星星 ${stars}，預期 ${startStars + ROUNDS * 3}`);
   else console.log(`  ✓ 星星 ${stars}（重新整理後保留）`);
+
+  // 每日任務：玩了很多輪，三個任務都完成，可以領每日寶箱（+3 星）
+  const doneQuests = await page.$$eval(".daily .quest.done", (e) => e.length);
+  if (doneQuests !== 3 || !(await page.$("#dailyClaim"))) fail(vp.name, "daily", `完成任務 ${doneQuests}/3，${(await page.$("#dailyClaim")) ? "" : "沒有"}領獎按鈕`);
+  else {
+    await layoutCheck(page, vp.name, "每日任務");
+    await page.click("#dailyClaim", { force: true });
+    await page.waitForSelector(".quest-foot");
+    const after = +(await page.textContent("#starCount"));
+    if (after !== stars + 3 || (await page.$("#dailyClaim"))) fail(vp.name, "daily", `領完星星 ${after}，預期 ${stars + 3}`);
+    else console.log(`  ✓ 每日任務：3/3 完成、領到每日寶箱、${await page.textContent(".day-streak")}`);
+    await page.screenshot({ path: path.join(shots, `${vp.name}-daily.png`), fullPage: true });
+  }
 
   // 收藏冊：公主與貼紙
   await layoutCheck(page, vp.name, "首頁（有進度）");
@@ -290,6 +309,33 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   else console.log("  ✓ 家長小角落：重設、全部解鎖");
 
   await ctx.close();
+}
+
+// 離線：裝好 service worker 之後拔掉網路，還是能選公主、開遊戲、看到圖
+if (!only || only === "desktop") {
+  const octx = await browser.newContext({ viewport: { width: 1024, height: 768 } });
+  const op = await octx.newPage();
+  op.on("pageerror", (e) => fail("offline", "pageerror", e.message));
+  await op.goto(BASE + "?sw=1");
+  await op.waitForSelector(".hero-pick");
+  const want = (fs.readFileSync(path.join(root, "sw.js"), "utf8").match(/const FILES = (\[[\s\S]*?\]);/) || [])[1];
+  const nFiles = want ? JSON.parse(want).length : 0;
+  await op.evaluate(() => navigator.serviceWorker.ready);
+  await op.waitForFunction(async (n) => { const k = await caches.keys(); if (!k.length) return false; return (await (await caches.open(k[0])).keys()).length >= n; }, nFiles, { timeout: 30000 })
+    .catch(() => fail("offline", "cache", "離線檔案沒有全部存好"));
+  await octx.setOffline(true);
+  await op.reload();
+  await op.waitForSelector(".hero-pick", { timeout: 10000 }).catch(() => fail("offline", "reload", "離線時打不開首頁"));
+  await op.click('[data-hero="princess-1"]');
+  await op.click('[data-go="area:eng"]'); await op.click('[data-go="play:wardrobe"]'); await op.click('[data-go="lv:wardrobe:1"]');
+  await op.waitForSelector(".intro img");
+  await op.waitForFunction(() => [...document.querySelectorAll(".intro img")].every((i) => i.complete && i.naturalWidth > 0), undefined, { timeout: 5000 })
+    .catch(() => fail("offline", "images", "離線時圖片沒有出來"));
+  await op.click("#goBtn");
+  await op.waitForSelector(".opt");
+  console.log(`
+✓ 離線也能玩（快取 ${nFiles} 個檔案）`);
+  await octx.close();
 }
 await browser.close();
 server.close();

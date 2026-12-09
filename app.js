@@ -8,7 +8,7 @@
   const celebrateEl = document.getElementById("celebrate");
 
   // ---------- storage ----------
-  const defaults = () => ({ stars: 0, units: {}, stickers: {}, bestStreak: 0, unlockAll: false, hero: null, art: "3d", theme: "meadow", timer: false, sound: true, music: false });
+  const defaults = () => ({ stars: 0, units: {}, stickers: {}, bestStreak: 0, unlockAll: false, hero: null, art: "3d", readAloud: true, daily: null, days: { last: null, streak: 0, total: 0 }, theme: "meadow", timer: false, sound: true, music: false });
   let data;
   try { data = Object.assign(defaults(), JSON.parse(localStorage.getItem(STORE)) || {}); }
   catch (e) { data = defaults(); }
@@ -99,6 +99,30 @@
       vs.find((v) => /en[-_]US/i.test(v.lang)) || vs.find((v) => /^en/i.test(v.lang)) || null;
   }
   if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  let zhVoice = null;
+  function pickZhVoice() {
+    const vs = speechSynthesis.getVoices();
+    zhVoice = vs.find((v) => /zh[-_]TW/i.test(v.lang)) || vs.find((v) => /zh[-_](CN|Hans)/i.test(v.lang)) || vs.find((v) => /^zh/i.test(v.lang) && !/HK/i.test(v.lang)) || null;
+  }
+  if ("speechSynthesis" in window) { pickZhVoice(); speechSynthesis.addEventListener?.("voiceschanged", pickZhVoice); }
+  const readOn = () => data.readAloud !== false;
+  const zhClean = (t) => String(t).replace(/\p{Extended_Pictographic}|\uFE0F/gu, "").replace(/\s*\+\s*/g, " 加 ").replace(/\s*[−-]\s*(?=\d)/g, " 減 ")
+    .replace(/\s*=\s*/g, " 等於 ").replace(/\s*×\s*/g, " 乘 ").replace(/_{2,}|？{2,}/g, "什麼").trim();
+  /** Read Chinese text aloud (when the read-aloud setting is on), then run `then`. */
+  function sayZh(text, then) {
+    if (!readOn() || !("speechSynthesis" in window) || !text) { then?.(); return; }
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(zhClean(text));
+      u.lang = zhVoice ? zhVoice.lang : "zh-TW"; u.rate = 0.95; u.pitch = 1.1;
+      if (zhVoice) u.voice = zhVoice;
+      let done = false;
+      const next = () => { if (!done) { done = true; then?.(); } };
+      u.onend = next; u.onerror = next;
+      speechSynthesis.speak(u);
+    } catch (e) { then?.(); }
+  }
+  const questionText = () => document.querySelector(".question .q-text")?.textContent || document.querySelector(".intro-story")?.textContent || "";
   function speak(text) {
     if (!("speechSynthesis" in window) || !text) return;
     try {
@@ -120,7 +144,7 @@
     img.replaceWith(s);
   };
   const picImg = (key, emoji, alt, size = "") =>
-    `<img class="wpic ${size}" src="assets/pics/${key}.png" alt="${esc(alt)}" data-emoji="${emoji}" data-size="${size}" onerror="kidsPicFail(this)" draggable="false">`;
+    `<img class="wpic ${size}" src="assets/pics/${key}.webp" alt="${esc(alt)}" data-emoji="${emoji}" data-size="${size}" onerror="kidsPicFail(this)" draggable="false">`;
 
   const SHAPES = {
     circle: { zh: "圓形", corners: 0, svg: (c) => `<circle cx="50" cy="50" r="40" fill="${c}"/>` },
@@ -248,7 +272,7 @@
   const ARTS = [{ key: "3d", name: "3D 動畫", dir: "3d/" }, { key: "paint", name: "手繪水彩", dir: "paint/" }];
   const art = () => ARTS.find((a) => a.key === data.art) || ARTS[0];
   const princessImg = (p, size = "") => picImg(art().dir + p.key, p.emoji, p.name, size);
-  const artPicker = () => `<div class="arts">${ARTS.map((a) => `<button class="btn small art-pick" data-art="${a.key}" aria-pressed="${art() === a}">${art() === a ? "✔ " : ""}<img src="assets/pics/${a.dir}princess-1.png" alt="" onerror="this.remove()">${a.name}</button>`).join("")}</div>`;
+  const artPicker = () => `<div class="arts">${ARTS.map((a) => `<button class="btn small art-pick" data-art="${a.key}" aria-pressed="${art() === a}">${art() === a ? "✔ " : ""}<img src="assets/pics/${a.dir}princess-1.webp" alt="" onerror="this.remove()">${a.name}</button>`).join("")}</div>`;
   const princessesFor = (stars) => PRINCESSES.filter((p) => stars >= p.stars);
 
   // ---------- question generators ----------
@@ -817,7 +841,7 @@
   }
 
   const OWL_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><ellipse cx="100" cy="118" rx="70" ry="74" fill="#b07a4f"/><ellipse cx="100" cy="135" rx="44" ry="50" fill="#f3d9b1"/><circle cx="72" cy="95" r="27" fill="#fff"/><circle cx="128" cy="95" r="27" fill="#fff"/><circle cx="76" cy="98" r="12" fill="#2b3a55"/><circle cx="124" cy="98" r="12" fill="#2b3a55"/><path d="M92 118 L108 118 L100 132Z" fill="#ff922b"/></svg>`;
-  const mascotHtml = (cls = "mascot") => `<img class="${cls}" src="assets/mascot.png" alt="小貓頭鷹老師" onerror="this.onerror=null;this.src='data:image/svg+xml,${encodeURIComponent(OWL_SVG)}'">`;
+  const mascotHtml = (cls = "mascot") => `<img class="${cls}" src="assets/mascot.webp" alt="小貓頭鷹老師" onerror="this.onerror=null;this.src='data:image/svg+xml,${encodeURIComponent(OWL_SVG)}'">`;
 
   // The chosen princess is the hero of every game.
   const heroOf = () => PRINCESSES.find((p) => p.key === data.hero && data.stars >= p.stars) || null;
@@ -856,6 +880,52 @@
       </div>`);
   }
 
+  // ---------- daily quests ----------
+  const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  function daily() {
+    const today = dayKey();
+    if (!data.daily || data.daily.day !== today) data.daily = { day: today, rounds: 0, correct: 0, eng: 0, claimed: false };
+    if (!data.days) data.days = { last: null, streak: 0, total: 0 };
+    return data.daily;
+  }
+  const QUESTS = [
+    { icon: "🎮", text: "玩完 3 輪", goal: 3, val: (d) => d.rounds },
+    { icon: "✅", text: "答對 20 題", goal: 20, val: (d) => d.correct },
+    { icon: "🔤", text: "玩 1 輪英文遊戲", goal: 1, val: (d) => d.eng },
+  ];
+  const questsDone = (d = daily()) => QUESTS.every((q) => q.val(d) >= q.goal);
+  function recordDaily(correct, isEng) {
+    const d = daily(), today = d.day;
+    d.rounds++; d.correct += correct; if (isEng) d.eng++;
+    if (data.days.last !== today) {
+      const y = new Date(); y.setDate(y.getDate() - 1);
+      data.days.streak = data.days.last === dayKey(y) ? data.days.streak + 1 : 1;
+      data.days.last = today; data.days.total = (data.days.total || 0) + 1;
+    }
+  }
+  function dailyPanel() {
+    const d = daily(), all = questsDone(d), streak = data.days.last === d.day || data.days.last === dayKey(new Date(Date.now() - 864e5)) ? data.days.streak : 0;
+    const rows = QUESTS.map((q) => {
+      const v = Math.min(q.val(d), q.goal), ok = v >= q.goal;
+      return `<div class="quest ${ok ? "done" : ""}"><span class="qi">${ok ? "✅" : q.icon}</span><span class="qt">${q.text}</span><span class="qn">${v}/${q.goal}</span><div class="progress"><i style="width:${(v / q.goal) * 100}%"></i></div></div>`;
+    }).join("");
+    const foot = d.claimed ? `<div class="quest-foot">🎉 今天的任務都完成了，明天再來喔！</div>`
+      : all ? `<button class="btn primary daily-claim" id="dailyClaim">🎁 領取每日寶箱（+3 ⭐ 和貼紙）</button>` : "";
+    return `<div class="panel daily">
+      <div class="daily-head"><h2 class="sec-title">🌞 今天的任務</h2>${streak ? `<span class="day-streak">🔥 連續 ${streak} 天</span>` : ""}</div>
+      ${rows}${foot}</div>`;
+  }
+  function claimDaily() {
+    const d = daily();
+    if (d.claimed || !questsDone(d)) return;
+    d.claimed = true; data.stars += 3;
+    const { s } = awardSticker();
+    save(); sfx.magic(); sfx.fanfare();
+    showHome();
+    celebrate(`🎁 +3 ⭐ 和 ${s.item[0]} 貼紙！`, true);
+    sayZh("好棒！今天的任務都完成了！");
+  }
+
   function showHome() {
     if (!data.hero) return showHeroPick(true);
     const got = princessesFor(data.stars).length, stickers = Object.keys(data.stickers).length;
@@ -866,6 +936,7 @@
         <div><h1>${heroName()}的<br>魔法學習冒險</h1><p>答對題目，幫${heroName()}走到城堡！</p></div>
       </div>
       ${princessProgress()}
+      ${dailyPanel()}
       <div class="areas">
         <button class="btn area-btn math" data-go="area:math"><span class="big">🔢</span>數學<small>數數・加減・錢幣・時鐘</small></button>
         <button class="btn area-btn eng" data-go="area:eng"><span class="big">🔤</span>英文<small>字母・單字・拼字・翻牌</small></button>
@@ -875,12 +946,16 @@
         <button class="btn small toggle" id="tTimer" aria-pressed="${data.timer}">⏱️ 計時挑戰：${data.timer ? "開" : "關"}</button>
         <button class="btn small toggle" id="tSound" aria-pressed="${data.sound}">🔔 音效：${data.sound ? "開" : "關"}</button>
         <button class="btn small toggle" id="tMusic" aria-pressed="${data.music}">🎵 音樂：${data.music ? "開" : "關"}</button>
+        <button class="btn small toggle" id="tRead" aria-pressed="${readOn()}">🗣️ 唸題目：${readOn() ? "開" : "關"}</button>
       </div>
       <button class="btn small parent-link" data-go="parent">👪 家長小角落</button>
     `);
     document.getElementById("tTimer").onclick = () => { data.timer = !data.timer; save(); showHome(); };
     document.getElementById("tSound").onclick = () => { data.sound = !data.sound; save(); sfx.tap(); showHome(); };
     document.getElementById("tMusic").onclick = () => { data.music = !data.music; save(); syncMusic(); showHome(); };
+    document.getElementById("tRead").onclick = () => { data.readAloud = !readOn(); save(); showHome(); if (readOn()) sayZh("我會把題目唸給你聽喔！"); else speechSynthesis?.cancel?.(); };
+    const dc = document.getElementById("dailyClaim");
+    if (dc) dc.onclick = claimDaily;
   }
 
   function unitCard(id) {
@@ -988,7 +1063,7 @@
       ${data.timer && !g.mem ? `<div class="timer" id="timer">⏱️ 0:00</div>` : ""}
       <div class="qcount">${count}</div>
     </div>`;
-  const heroRow = () => `<div class="buddy-row"><div class="buddy" id="buddy">${heroImg("buddy-img")}</div><div class="feedback idle" id="fb">${pick(CHEER)}</div></div>`;
+  const heroRow = () => `<div class="buddy-row"><div class="buddy" id="buddy">${heroImg("buddy-img")}</div><div class="feedback idle" id="fb">${pick(CHEER)}</div><button class="btn read-q" data-read aria-label="唸題目">🗣️</button></div>`;
 
   function startGame(id, lv) {
     const u = UNITS[id];
@@ -999,10 +1074,12 @@
       <div class="panel intro">
         <div class="intro-pics">${heroImg("intro-img")}<span class="intro-arrow">➜</span>${castleImg("intro-castle")}</div>
         <div class="intro-story">${u.story(heroName())}</div>
+        <button class="btn small read-q" data-read aria-label="唸給我聽">🗣️ 唸給我聽</button>
         <div class="intro-lv">${LV_TAG[lv]}：${u.lv[lv - 1]}</div>
         <button class="btn primary go-btn" id="goBtn">出發！✨</button>
       </div>`);
     document.getElementById("goBtn").onclick = () => { if (game !== g) return; g.start = Date.now(); sfx.tap(); if (u.memory) startMemory(g); else nextQuestion(); };
+    setTimeout(() => { if (game === g && document.querySelector(".intro")) sayZh(u.story(heroName())); }, 300);
   }
 
   function nextQuestion() {
@@ -1032,7 +1109,7 @@
       timerHandle = setInterval(() => { t.textContent = `⏱️ ${fmtTime(Date.now() - g.start)}`; }, 500);
       t.textContent = `⏱️ ${fmtTime(Date.now() - g.start)}`;
     }
-    if (q.autoSpeak) setTimeout(() => { if (game === g) speak(q.speak); }, 250);
+    setTimeout(() => { if (game === g && g.q === q) sayZh(questionText(), () => { if (q.autoSpeak && game === g && g.q === q && !g.answered) speak(q.speak); }); }, 250);
     if (q.type === "spell") document.getElementById("tiles").addEventListener("click", onTile);
     else document.getElementById("opts").addEventListener("click", onAnswer);
   }
@@ -1066,7 +1143,9 @@
     } else {
       g.streak = 0;
       sfx.gentle();
-      if (g.q.speak) setTimeout(() => { if (game === g) speak(g.q.speak); }, speakDelay);
+      const hintSay = () => { if (game === g && g.q.speak) speak(g.q.speak); };
+      if (readOn()) setTimeout(() => { if (game === g) sayZh(`沒關係！正確答案是 ${g.q.answerText}`, hintSay); }, 200);
+      else if (g.q.speak) setTimeout(hintSay, speakDelay);
       fb.className = "feedback hint";
       buddy.className = "buddy think";
       fb.textContent = `沒關係！正確答案是「${g.q.answerText}」喔 💡`;
@@ -1088,7 +1167,7 @@
       btn.classList.add("tried");
       const right = document.querySelector('.opt[data-correct="1"]');
       if (right) right.classList.add("answer");
-      if (o.speak) speak(o.speak);
+      if (o.speak && !readOn()) speak(o.speak);
     }
     resolve(ok, o.speak ? 1300 : 200);
   }
@@ -1132,6 +1211,7 @@
           <span class="mface">${c.kind === "pic" ? wordPic(c.cat, c.item, true) : `<span class="mword ${c.item[0].length >= 8 ? "long" : c.item[0].length >= 6 ? "mid" : ""}">${c.item[0]}</span>`}</span></button>`).join("")}</div>
       ${heroRow()}`);
     document.querySelector(".mgrid").addEventListener("click", onCard);
+    setTimeout(() => { if (game === g) sayZh(questionText()); }, 250);
   }
 
   function onCard(ev) {
@@ -1187,6 +1267,9 @@
       line = `答對 ${g.correct} / ${ROUND} 題，得到 ${earned} 顆星星！`;
       perfect = g.correct === ROUND;
     }
+    const questsBefore = questsDone();
+    recordDaily(m ? m.n : g.correct, g.u.area === "eng");
+    const questsNow = !questsBefore && questsDone() && !daily().claimed;
     const nextWasOpen = g.lv < 3 && lvOpen(g.id, g.lv + 1);
     const princessBefore = princessesFor(data.stars).length;
     st.rounds++; st.stars += earned; data.stars += earned;
@@ -1212,9 +1295,10 @@
         ${g.maxStreak >= 3 ? `<div class="line">🔥 最多連對 ${g.maxStreak} 題</div>` : ""}
         ${data.timer && !m ? `<div class="line">⏱️ 用了 ${fmtTime(ms)}${newBest ? "（新紀錄！🏆）" : st.best != null ? `（最快 ${fmtTime(st.best)}）` : ""}</div>` : ""}
         ${newPrincess.map((p) => `<div class="reward princess-new"><div class="reward-pic">${princessImg(p)}</div><div class="reward-text">👑 ${p.name}加入了！</div></div>`).join("")}
-        <button class="btn chest" id="chest" aria-label="打開寶箱"><img src="assets/pics/chest.png" alt="" onerror="this.replaceWith('🎁')"><span>點我打開寶箱！</span></button>
+        <button class="btn chest" id="chest" aria-label="打開寶箱"><img src="assets/pics/chest.webp" alt="" onerror="this.replaceWith('🎁')"><span>點我打開寶箱！</span></button>
         <div class="gifts" id="gifts" hidden>${gifts.map(({ s, isNew }) => `<div class="reward sticker-new" data-say="${s.item[0]}" role="button" tabindex="0"><div class="reward-pic">${wordPic(s.cat, s.item, true)}</div><div class="reward-text">${isNew ? "🎁 新貼紙" : "🎁 貼紙"}：${s.item[0]}</div></div>`).join("")}</div>
         ${unlocked ? `<div class="unlock">🔓 第 ${g.lv + 1} 關打開了！</div>` : ""}
+        ${questsNow ? `<div class="unlock quest-done">🌞 今天的任務完成了！回首頁領每日寶箱 🎁</div>` : ""}
         <div class="row-btns">
           ${unlocked ? `<button class="btn primary" data-go="lv:${g.id}:${g.lv + 1}">🚀 挑戰第 ${g.lv + 1} 關</button>` : ""}
           <button class="btn ${unlocked ? "" : "primary"}" data-go="lv:${g.id}:${g.lv}">🔁 再玩一次</button>
@@ -1250,7 +1334,7 @@
       <div class="panel parent">
         <h3 style="font-size:24px">各單元答對率</h3>
         <div class="stat-list">${rows}</div>
-        <p>總星星：⭐ ${data.stars}　最多連對：🔥 ${data.bestStreak} 題。答對率以每題第一次作答計算。<br>
+        <p>總星星：⭐ ${data.stars}　最多連對：🔥 ${data.bestStreak} 題。玩過 ${data.days?.total || 0} 天，最長連續 ${data.days?.streak || 0} 天。答對率以每題第一次作答計算。<br>
         每個單元有三關（翻牌記憶的答對率是「配對成功次數 ÷ 翻牌次數」）：第 1 關是大班到小一上的程度，第 2、3 關是小一下到小二的「超前」挑戰。上一關拿到 2 顆星，下一關才會打開。</p>
         <div class="row-btns">
           <button class="btn small toggle" id="tUnlock" aria-pressed="${data.unlockAll}">🔓 全部關卡直接打開：${data.unlockAll ? "開" : "關"}</button>
@@ -1275,7 +1359,7 @@
     document.body.appendChild(back);
     back.querySelector("#mNo").onclick = () => back.remove();
     back.querySelector("#mYes").onclick = () => {
-      const keep = { timer: data.timer, sound: data.sound, music: data.music };
+      const keep = { timer: data.timer, sound: data.sound, music: data.music, readAloud: data.readAloud };
       data = Object.assign(defaults(), keep); save(); applyTheme(); back.remove(); showParent();
     };
   }
@@ -1303,6 +1387,7 @@
     if (ap) { data.art = ap.dataset.art; save(); sfx.tap(); if (document.querySelector(".hero-pick")) showHeroPick(!data.hero); else showCollection(); return; }
     const tp = ev.target.closest("[data-theme-pick]");
     if (tp) { data.theme = tp.dataset.themePick; save(); applyTheme(); sfx.tap(); showCollection(); return; }
+    if (ev.target.closest("[data-read]")) { const t = questionText(); if (readOn()) sayZh(t); else { data.readAloud = true; sayZh(t); data.readAloud = false; } return; }
     const say = ev.target.closest("[data-say]");
     if (say) { speak(say.dataset.say); return; }
     const nav = ev.target.closest("[data-go]");
@@ -1312,4 +1397,9 @@
   applyTheme();
 
   showHome();
+
+  // Offline play and "add to home screen". Automated test browsers skip it unless ?sw=1 asks for it.
+  if ("serviceWorker" in navigator && location.protocol !== "file:" && (!navigator.webdriver || /[?&]sw=1\b/.test(location.search))) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
 })();
