@@ -235,6 +235,29 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
     await page.screenshot({ path: path.join(shots, `${vp.name}-daily.png`), fullPage: true });
   }
 
+  // 錯題複習：每輪故意答錯的題目會收進錯題本（最多 30 題）；複習時答對就移除，答錯的留著
+  {
+    const before = await page.evaluate(() => JSON.parse(localStorage.getItem("kidsLearn.v1")).review.length);
+    if (before !== 30 || !(await page.$('[data-go="lv:review:1"]'))) fail(vp.name, "review", `錯題本 ${before} 題（預期 30）或首頁沒有錯題複習按鈕`);
+    await page.click('[data-go="lv:review:1"]');
+    await page.waitForSelector(".intro #goBtn"); await page.click("#goBtn");
+    for (let q = 1; q <= 10; q++) {
+      await page.waitForSelector(`.qcount:text-is("${q} / 10")`, { timeout: 5000 });
+      if (await page.$$eval('.opt[data-correct="1"]', (e) => e.length) !== 1) fail(vp.name, `review Q${q}`, "正解數不是 1");
+      if (q === 3) { await page.click('.opt:not([data-correct="1"]) >> nth=0'); await page.waitForSelector("#nextBtn"); await page.click("#nextBtn"); }
+      else { await page.click('.opt[data-correct="1"]'); await page.waitForSelector(".celebrate .praise"); await page.clock.runFor(1500); }
+    }
+    await page.waitForSelector(".result", { timeout: 5000 });
+    const after = await page.evaluate(() => JSON.parse(localStorage.getItem("kidsLearn.v1")).review.length);
+    if (after !== 21) fail(vp.name, "review", `複習後錯題本 ${after} 題，預期 21（答對 9 題移除）`);
+    if (await page.$('[data-go="lv:review:2"]')) fail(vp.name, "review", "錯題複習不應該有第 2 關");
+    await layoutCheck(page, vp.name, "錯題複習結果");
+    await page.click('[data-go="parent"]').catch(async () => { await page.click('[data-go="home"]'); await page.click('[data-go="parent"]'); });
+    if (!(await page.$(".parent .tips"))) fail(vp.name, "review", "家長小角落沒有錯題提示");
+    await page.click('[data-go="home"]');
+    console.log(`  ✓ 錯題複習：錯題本 30 題 → 複習答對 9 題後剩 ${after} 題、家長小角落有提示`);
+  }
+
   // 收藏冊：公主與貼紙
   await layoutCheck(page, vp.name, "首頁（有進度）");
   await page.screenshot({ path: path.join(shots, `${vp.name}-home-progress.png`), fullPage: true });

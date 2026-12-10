@@ -8,7 +8,7 @@
   const celebrateEl = document.getElementById("celebrate");
 
   // ---------- storage ----------
-  const defaults = () => ({ stars: 0, units: {}, stickers: {}, bestStreak: 0, unlockAll: false, hero: null, art: "3d", readAloud: true, daily: null, days: { last: null, streak: 0, total: 0 }, theme: "meadow", timer: false, sound: true, music: false });
+  const defaults = () => ({ stars: 0, units: {}, stickers: {}, bestStreak: 0, unlockAll: false, hero: null, art: "3d", readAloud: true, daily: null, days: { last: null, streak: 0, total: 0 }, review: [], theme: "meadow", timer: false, sound: true, music: false });
   let data;
   try { data = Object.assign(defaults(), JSON.parse(localStorage.getItem(STORE)) || {}); }
   catch (e) { data = defaults(); }
@@ -950,9 +950,11 @@
     clock: { area: "math", name: "認識時鐘", icon: "🕒", lv: ["整點、半點", "幾點幾分", "過了多久"], gen: (l) => GEN.clock(l), story: (n) => `${n}要準時參加舞會，幫她看時鐘！` },
     money: { area: "math", name: "公主甜點店", icon: "💰", lv: ["數一數錢幣", "付剛好的錢", "找錢、合起來多少"], gen: (l) => GEN.money(l), story: (n) => `${n}開了一家甜點店，幫她算錢！` },
     pattern: { area: "math", name: "魔法寶石規律", icon: "💎", lv: ["AB 規律", "ABC、AAB 規律", "找出中間掉的寶石"], gen: (l) => GEN.pattern(l), story: (n) => `${n}的魔法項鍊散開了，幫她把寶石照規律排回去！` },
+    review: { area: "special", review: true, name: "錯題複習", icon: "🔁", lv: ["複習之前答錯的題目", "", ""], gen: () => reviewQ(),
+      story: (n) => `${n}把之前答錯的題目收進魔法書了，再挑戰一次，答對就能把它變成星星！` },
     battle: { area: "special", battle: true, name: "魔法對決", icon: "⚔️", isNew: true,
       lv: ["打敗調皮雲朵怪（基礎題）", "打敗搗蛋果凍怪（進階題）", "打敗迷糊影子怪（挑戰題）"],
-      gen: (l) => { const pool = Object.keys(UNITS).filter((k) => UNITS[k].gen && !UNITS[k].battle && k !== "spell"); return UNITS[pick(pool)].gen(l); },
+      gen: (l) => { const pool = Object.keys(UNITS).filter((k) => UNITS[k].gen && !UNITS[k].battle && !UNITS[k].review && k !== "spell"); return UNITS[pick(pool)].gen(l); },
       story: (n) => `${n}變身成魔法少女！每答對一題就發射魔法，打敗搗蛋小怪獸，讓牠變成好朋友！` },
     lineup: { area: "math", name: "城堡排隊", icon: "🏰", lv: ["從門口數第幾位", "從前面或後面數", "前面、後面有幾位"], gen: (l) => GEN.lineup(l), story: (n) => `${n}的城堡要開舞會了，動物客人在門口排隊，幫她看看誰排第幾！` },
     candy: { area: "math", name: "魔法糖果分享", icon: "🍬", lv: ["湊成 10 顆", "平分給公主們", "幾個一數、一共幾顆"], gen: (l) => GEN.candy(l), story: (n) => `${n}做了好多魔法糖果，要分給好朋友，幫她算一算！` },
@@ -1117,6 +1119,7 @@
         <button class="btn area-btn eng" data-go="area:eng"><span class="big">🔤</span>英文<small>字母・單字・拼字・翻牌</small></button>
       </div>
       <button class="btn battle-btn" data-go="play:battle">${picImg("monster-1", "☁️", "搗蛋小怪獸", "mon-mini")}<span class="bb-text">⚔️ 魔法對決<small>變身魔法少女，打敗搗蛋小怪獸！</small></span></button>
+      ${(data.review || []).length >= 3 ? `<button class="btn review-btn" data-go="lv:review:1">🔁 錯題複習<small>有 ${data.review.length} 題答錯過，再練一次！</small></button>` : ""}
       <button class="btn collect-btn" data-go="collection">📒 收藏冊・背景 <small>👑 ${got}/${PRINCESSES.length}　🐾 ${stickers}/${STICKERS.length}</small></button>
       <div class="home-tools">
         <button class="btn small toggle" id="tTimer" aria-pressed="${data.timer}">⏱️ 計時挑戰：${data.timer ? "開" : "關"}</button>
@@ -1233,7 +1236,7 @@
   const battleHtml = (g) => `<div class="battle" aria-hidden="true">
       <div class="b-hero">${heroImg("b-hero-img")}</div>
       <div class="b-beam" id="beam"></div>
-      <div class="b-mon" id="mon">${monImg(g.lv)}<div class="hp"><i style="width:${((ROUND - g.correct) / ROUND) * 100}%"></i></div></div>
+      <div class="b-mon" id="mon">${monImg(g.lv)}<div class="hp"><i style="width:${((g.n - g.correct) / g.n) * 100}%"></i></div></div>
     </div>`;
   function battleHit(g, ok) {
     const mon = document.getElementById("mon"), beam = document.getElementById("beam");
@@ -1241,7 +1244,7 @@
     if (ok) {
       beam.classList.remove("fire"); void beam.offsetWidth; beam.classList.add("fire");
       mon.classList.remove("hit", "dodge"); void mon.offsetWidth; mon.classList.add("hit");
-      mon.querySelector(".hp i").style.width = `${((ROUND - g.correct) / ROUND) * 100}%`;
+      mon.querySelector(".hp i").style.width = `${((g.n - g.correct) / g.n) * 100}%`;
       sfx.sparkle();
     } else { mon.classList.remove("hit", "dodge"); void mon.offsetWidth; mon.classList.add("dodge"); }
   }
@@ -1254,7 +1257,7 @@
   };
   const gameTop = (g, count) => `<div class="topbar">
       <button class="btn" data-go="${g.back}" aria-label="離開">⬅️</button>
-      <div class="title"><span class="tname"><span class="ticon">${g.u.icon} </span>${g.u.name.replace(/^.*・/, "")}</span><small class="lv-chip lv${g.lv}">第 ${g.lv} 關</small></div>
+      <div class="title"><span class="tname"><span class="ticon">${g.u.icon} </span>${g.u.name.replace(/^.*・/, "")}</span>${g.u.review ? "" : `<small class="lv-chip lv${g.lv}">第 ${g.lv} 關</small>`}</div>
       ${g.streak >= 2 ? `<div class="streak" aria-label="連對">🔥 ${g.streak}</div>` : ""}
       ${data.timer && !g.mem ? `<div class="timer" id="timer">⏱️ 0:00</div>` : ""}
       <div class="qcount">${count}</div>
@@ -1264,15 +1267,16 @@
 
   function startGame(id, lv) {
     const u = UNITS[id];
+    if (u.review && !(data.review || []).length) return showHome();
     if (!lvOpen(id, lv)) return showLevels(id);
-    game = { id, u, lv, i: 0, correct: 0, streak: 0, maxStreak: 0, back: `play:${id}`, seen: new Set() };
+    game = { id, u, lv, n: u.review ? Math.min(ROUND, (data.review || []).length) : ROUND, i: 0, correct: 0, streak: 0, maxStreak: 0, back: u.review ? "home" : `play:${id}`, seen: new Set() };
     const g = game;
     render(`${topbar(`${u.icon} ${u.name}`, g.back)}
       <div class="panel intro">
         <div class="intro-pics">${heroImg("intro-img")}<span class="intro-arrow">➜</span>${castleImg("intro-castle")}</div>
         <div class="intro-story">${u.story(heroName())}</div>
         <button class="btn small read-q" data-read aria-label="唸給我聽">🗣️ 唸給我聽</button>
-        <div class="intro-lv">${LV_TAG[lv]}：${u.lv[lv - 1]}</div>
+        <div class="intro-lv">${u.review ? `📒 錯題本裡有 ${data.review.length} 題` : `${LV_TAG[lv]}：${u.lv[lv - 1]}`}</div>
         <button class="btn primary go-btn" id="goBtn">出發！✨</button>
       </div>`);
     document.getElementById("goBtn").onclick = () => { if (game !== g) return; g.start = Date.now(); sfx.tap(); if (u.memory) startMemory(g); else nextQuestion(); };
@@ -1281,7 +1285,7 @@
 
   function nextQuestion() {
     const g = game;
-    if (g.i >= ROUND) return finishGame();
+    if (g.i >= g.n) return finishGame();
     let q, tries = 0;
     do { q = g.u.gen(g.lv); tries++; } while (g.seen.has(String(q.answer) + q.prompt.length) && tries < 10);
     g.seen.add(String(q.answer) + q.prompt.length);
@@ -1295,8 +1299,8 @@
       : `<div class="options ${colsCls}" id="opts">
           ${q.options.map((o, k) => `<button class="btn opt ${o.cls || ""}" data-k="${k}" ${o.value === q.answer ? 'data-correct="1"' : ""} ${o.aria ? `aria-label="${esc(o.aria)}"` : ""}>${o.label}</button>`).join("")}
         </div>`;
-    render(`${gameTop(g, `${g.i + 1} / ${ROUND}`)}
-      ${g.u.battle ? battleHtml(g) : pathHtml(g.i, ROUND)}
+    render(`${gameTop(g, `${g.i + 1} / ${g.n}`)}
+      ${g.u.battle ? battleHtml(g) : pathHtml(g.i, g.n)}
       <div class="panel question">${q.prompt}</div>
       ${body}
       ${heroRow()}
@@ -1312,6 +1316,23 @@
   }
 
   /** Shared outcome of one question: stats, feedback, hero reaction, next step. */
+  // Questions answered wrong are kept (newest first, up to 30) for the review game; a right answer there removes them.
+  const REVIEW_MAX = 30;
+  function addReview(g) {
+    const q = g.q;
+    if (!q || q.type === "spell" || g.u.review) return;
+    const key = `${g.id}|${q.answer}|${q.prompt.length}`;
+    data.review = (data.review || []).filter((r) => r.key !== key);
+    data.review.unshift({ key, q: { prompt: q.prompt, options: q.options, answer: q.answer, answerText: q.answerText, speak: q.speak, autoSpeak: q.autoSpeak, cols: q.cols } });
+    data.review.length = Math.min(data.review.length, REVIEW_MAX);
+  }
+  function reviewQ() {
+    const g = game, used = (g.usedReview = g.usedReview || new Set());
+    const pool = data.review.filter((r) => !used.has(r.key)), r = pool.length ? pool[0] : pick(data.review);
+    used.add(r.key);
+    return { ...r.q, rkey: r.key };
+  }
+
   function resolve(ok, speakDelay = 200) {
     const g = game, st = unitStat(g.id);
     g.answered = true;
@@ -1331,10 +1352,11 @@
       fb.className = "feedback good"; fb.textContent = combo ? praise : `🎉 ${praise}`;
       buddy.className = "buddy jump";
       const walker = document.querySelector(".walker");
-      if (walker) walker.style.left = `calc(${((g.i + 1) / ROUND) * 100}% * .86)`;
+      if (walker) walker.style.left = `calc(${((g.i + 1) / g.n) * 100}% * .86)`;
       const line = document.querySelector(".path-line i");
-      if (line) line.style.width = `${((g.i + 1) / ROUND) * 100}%`;
+      if (line) line.style.width = `${((g.i + 1) / g.n) * 100}%`;
       if (g.u.battle) battleHit(g, true);
+      if (g.u.review && g.q.rkey) data.review = data.review.filter((r) => r.key !== g.q.rkey);
       celebrate(praise, combo);
       save();
       g.i++;
@@ -1343,6 +1365,7 @@
       g.streak = 0;
       sfx.gentle();
       if (g.u.battle) battleHit(g, false);
+      addReview(g);
       const hintSay = () => { if (game === g && g.q.speak) speak(g.q.speak); };
       if (readOn()) setTimeout(() => { if (game === g) sayZh(`沒關係！正確答案是 ${g.q.answerText}`, hintSay); }, 200);
       else if (g.q.speak) setTimeout(hintSay, speakDelay);
@@ -1463,9 +1486,9 @@
       line = `翻了 ${m.tries} 次，找到 ${m.n} 對，得到 ${earned} 顆星星！`;
       perfect = m.tries === m.n;
     } else {
-      earned = 1 + (g.correct >= 6 ? 1 : 0) + (g.correct >= 9 ? 1 : 0);
-      line = `答對 ${g.correct} / ${ROUND} 題，得到 ${earned} 顆星星！`;
-      perfect = g.correct === ROUND;
+      earned = 1 + (g.correct >= Math.ceil(g.n * 0.6) ? 1 : 0) + (g.correct >= Math.ceil(g.n * 0.9) ? 1 : 0);
+      line = `答對 ${g.correct} / ${g.n} 題，得到 ${earned} 顆星星！`;
+      perfect = g.correct === g.n;
     }
     const questsBefore = questsDone();
     recordDaily(m ? m.n : g.correct, g.u.area === "eng");
@@ -1479,14 +1502,14 @@
     if (data.timer && !m && (st.best == null || ms < st.best)) { st.best = ms; newBest = true; }
     const gifts = [awardSticker()];
     if (perfect) gifts.push(awardSticker());
-    const unlocked = g.lv < 3 && !nextWasOpen && lvOpen(g.id, g.lv + 1);
+    const unlocked = !g.u.review && g.lv < 3 && !nextWasOpen && lvOpen(g.id, g.lv + 1);
     const newPrincess = princessesFor(data.stars).slice(princessBefore);
     save();
     sfx.fanfare();
     if (newPrincess.length) sfx.magic();
     const praise = earned === 3 ? "超級厲害！" : earned === 2 ? "做得很好！" : "完成了！繼續加油！";
     render(`
-      ${topbar(`${g.u.icon} ${g.u.name.replace(/^.*・/, "")}・第 ${g.lv} 關`, g.back)}
+      ${topbar(`${g.u.icon} ${g.u.name.replace(/^.*・/, "")}${g.u.review ? "" : `・第 ${g.lv} 關`}`, g.back)}
       <div class="panel result">
         <div class="arrive">${heroImg("arrive-img")}${g.u.battle ? monImg(g.lv, "arrive-castle friend") : castleImg("arrive-castle")}</div>
         <h2 style="font-size:clamp(30px,7.5vw,46px)">${g.u.battle ? `${MONSTERS[g.lv].zh}變成好朋友了！` : `${heroName()}走到城堡了！`}${praise}</h2>
@@ -1501,7 +1524,7 @@
         ${questsNow ? `<div class="unlock quest-done">🌞 今天的任務完成了！回首頁領每日寶箱 🎁</div>` : ""}
         <div class="row-btns">
           ${unlocked ? `<button class="btn primary" data-go="lv:${g.id}:${g.lv + 1}">🚀 挑戰第 ${g.lv + 1} 關</button>` : ""}
-          <button class="btn ${unlocked ? "" : "primary"}" data-go="lv:${g.id}:${g.lv}">🔁 再玩一次</button>
+          ${g.u.review && !data.review.length ? `<div class="unlock">🎉 錯題都複習完了！</div>` : `<button class="btn ${unlocked ? "" : "primary"}" data-go="lv:${g.id}:${g.lv}">🔁 再玩一次</button>`}
           <button class="btn" data-go="collection">📒 收藏冊</button>
           <button class="btn" data-go="home">🏠 回首頁</button>
         </div>
@@ -1517,8 +1540,18 @@
   }
 
   // ---------- parent corner ----------
+  function parentTips() {
+    const weak = Object.entries(UNITS).map(([id, u]) => ({ u, s: data.units[id] })).filter(({ s }) => s && s.answered >= 10 && s.correct / s.answered < 0.75)
+      .sort((a, b) => a.s.correct / a.s.answered - b.s.correct / b.s.answered).slice(0, 4);
+    const n = (data.review || []).length;
+    if (!weak.length && !n) return "";
+    return `<div class="tips">
+      ${weak.length ? `<div>💡 建議多練習：${weak.map(({ u, s }) => `<b>${u.icon} ${u.name}</b>（${Math.round((s.correct / s.answered) * 100)}%）`).join("、")}</div>` : ""}
+      ${n ? `<div>🔁 錯題本裡有 <b>${n}</b> 題，${n >= 3 ? "首頁可以玩「錯題複習」。" : "累積 3 題後首頁會出現「錯題複習」。"}</div>` : ""}
+    </div>`;
+  }
   function showParent() {
-    const rows = Object.entries(UNITS).map(([id, u]) => {
+    const rows = Object.entries(UNITS).filter(([, u]) => !u.review).map(([id, u]) => {
       const s = data.units[id];
       const pct = s && s.answered ? Math.round((s.correct / s.answered) * 100) : null;
       const lvs = [1, 2, 3].map((n) => `第${n}關 ${lvBest(id, n) ? "⭐".repeat(lvBest(id, n)) : lvOpen(id, n) ? "—" : "🔒"}`).join("　");
@@ -1532,6 +1565,7 @@
     render(`
       ${topbar("👪 家長小角落", "home")}
       <div class="panel parent">
+        ${parentTips()}
         <h3 style="font-size:24px">各單元答對率</h3>
         <div class="stat-list">${rows}</div>
         <p>總星星：⭐ ${data.stars}　最多連對：🔥 ${data.bestStreak} 題。玩過 ${data.days?.total || 0} 天，最長連續 ${data.days?.streak || 0} 天。答對率以每題第一次作答計算。<br>
