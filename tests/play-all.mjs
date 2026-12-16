@@ -19,8 +19,8 @@ const server = http.createServer((req, res) => {
 }).listen(0);
 const BASE = `http://127.0.0.1:${server.address().port}/`;
 
-const MATH = ["count", "add10", "add20", "compare", "shapes", "clock", "money", "pattern", "lineup", "candy"];
-const CATS = ["animals", "colors", "fruits", "numbers"];
+const MATH = ["count", "add10", "add20", "compare", "shapes", "clock", "money", "pattern", "lineup", "candy", "storymath"];
+const CATS = ["animals", "colors", "fruits", "numbers", "food", "vehicles", "body", "nature"];
 const UNITS = [
   ...MATH.map((u) => ({ id: u, path: ["area:math", `play:${u}`] })),
   { id: "letters", path: ["area:eng", "play:letters"] },
@@ -266,7 +266,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   const princesses = await page.$$eval("[data-friend]:not(.locked)", (e) => e.length);
   const stickers = await page.$$eval(".card.sticker:not(.locked)", (e) => e.length);
   const fallbacks = await page.$$eval(".card .emoji-pic", (e) => e.length);
-  if (princesses !== 20) fail(vp.name, "collection", `解鎖角色 ${princesses}，預期 20`);
+  if (princesses !== 26) fail(vp.name, "collection", `解鎖角色 ${princesses}，預期 26`);
   // 換主角、換背景
   await page.click('[data-hero="idol-1"]');
   if ((await page.getAttribute('[data-hero="idol-1"]', "aria-pressed")) !== "true") fail(vp.name, "hero", "換主角沒有成功");
@@ -284,14 +284,14 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
     const r = await page.$$eval("[data-friend] img", (imgs) => imgs.map((i) => i.getAttribute("src")));
     const wrong = r.filter((src) => !src.startsWith(`assets/pics/${dir}`));
     const missing = await page.$$eval("[data-friend] .emoji-pic", (e) => e.length);
-    if (r.length !== 20 || wrong.length || missing) fail(vp.name, "art", `畫風 ${a}：${r.length} 張、路徑不對 ${wrong.length}、沒載入 ${missing}`);
+    if (r.length !== 26 || wrong.length || missing) fail(vp.name, "art", `畫風 ${a}：${r.length} 張、路徑不對 ${wrong.length}、沒載入 ${missing}`);
     await page.screenshot({ path: path.join(shots, `${vp.name}-art-${a}.png`), fullPage: true });
   }
   if (stickers < 15) fail(vp.name, "collection", `貼紙只有 ${stickers} 張`);
   if (fallbacks) fail(vp.name, "collection", `${fallbacks} 張圖沒有載入（改用 emoji）`);
   await layoutCheck(page, vp.name, "收藏冊");
   await page.screenshot({ path: path.join(shots, `${vp.name}-collection.png`), fullPage: true });
-  console.log(`  ✓ 收藏冊：角色 ${princesses}/20、貼紙 ${stickers}/20、換主角與背景主題`);
+  console.log(`  ✓ 收藏冊：角色 ${princesses}/26、貼紙 ${stickers}/40、換主角與背景主題`);
   await page.click('[data-go="home"]');
 
   // 計時挑戰模式

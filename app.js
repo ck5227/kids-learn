@@ -125,7 +125,7 @@
       speechSynthesis.speak(u);
     } catch (e) { then?.(); }
   }
-  const questionText = () => document.querySelector(".question .q-text")?.textContent || document.querySelector(".intro-story")?.textContent || "";
+  const questionText = () => [...document.querySelectorAll(".question .q-text, .question .story, .question .situ")].map((e) => e.textContent).join(" ") || document.querySelector(".intro-story")?.textContent || "";
   function speak(text) {
     if (!("speechSynthesis" in window) || !text) return;
     try {
@@ -227,17 +227,31 @@
     numbers: { zh: "數字", icon: "🔟", list: [
       ["one", "一", 1], ["two", "二", 2], ["three", "三", 3], ["four", "四", 4], ["five", "五", 5],
       ["six", "六", 6], ["seven", "七", 7], ["eight", "八", 8], ["nine", "九", 9], ["ten", "十", 10]] },
+    food: { zh: "食物", icon: "🍕", key: "food", list: [
+      ["bread", "麵包", "🍞"], ["egg", "蛋", "🥚"], ["milk", "牛奶", "🥛"], ["rice", "白飯", "🍚"], ["pizza", "披薩", "🍕"],
+      ["cookie", "餅乾", "🍪"], ["soup", "湯", "🍲"], ["cheese", "起司", "🧀"], ["noodles", "麵", "🍜"], ["sandwich", "三明治", "🥪"]] },
+    vehicles: { zh: "交通工具", icon: "🚗", key: "vehicle", list: [
+      ["car", "汽車", "🚗"], ["bus", "公車", "🚌"], ["train", "火車", "🚂"], ["plane", "飛機", "✈️"], ["boat", "船", "⛵"],
+      ["bike", "腳踏車", "🚲"], ["truck", "卡車", "🚚"], ["rocket", "火箭", "🚀"], ["taxi", "計程車", "🚕"], ["helicopter", "直升機", "🚁"]] },
+    // These two have no drawings, only emoji.
+    body: { zh: "身體", icon: "👀", emoji: true, list: [
+      ["eye", "眼睛", "👁️"], ["ear", "耳朵", "👂"], ["nose", "鼻子", "👃"], ["mouth", "嘴巴", "👄"], ["hand", "手", "✋"],
+      ["foot", "腳", "🦶"], ["leg", "腿", "🦵"], ["arm", "手臂", "💪"], ["tooth", "牙齒", "🦷"], ["finger", "手指", "☝️"]] },
+    nature: { zh: "大自然", icon: "🌳", emoji: true, list: [
+      ["sun", "太陽", "☀️"], ["moon", "月亮", "🌙"], ["star", "星星", "⭐"], ["cloud", "雲", "☁️"], ["rain", "雨", "🌧️"],
+      ["snow", "雪", "❄️"], ["tree", "樹", "🌳"], ["flower", "花", "🌸"], ["rainbow", "彩虹", "🌈"], ["mountain", "山", "⛰️"]] },
   };
   function wordPic(cat, item, inOption = false) {
     if (cat === "colors") return blobSvg(item[2]);
+    if (WORDS[cat].emoji) return `<span class="emoji-pic ${inOption ? "small" : ""}" role="img" aria-label="${esc(item[1])}">${item[2]}</span>`;
     if (cat === "numbers") {
       const n = item[2];
       return `<div class="numpic ${inOption ? "small" : ""}"><span>${n}</span><span class="dots">${"🟠".repeat(n)}</span></div>`;
     }
     return picImg(`${WORDS[cat].key}-${item[0]}`, item[2], item[1], inOption ? "small" : "");
   }
-  // Animals + fruits: pictured words for phonics questions and stickers.
-  const PICTURED = [...WORDS.animals.list.map((i) => ["animals", i]), ...WORDS.fruits.list.map((i) => ["fruits", i])];
+  // Words with drawings: used for phonics, spelling, memory and stickers.
+  const PICTURED = ["animals", "fruits", "food", "vehicles"].flatMap((c) => WORDS[c].list.map((i) => [c, i]));
   const STICKERS = PICTURED.map(([cat, i]) => ({ key: `${WORDS[cat].key}-${i[0]}`, cat, item: i }));
 
   // Original princesses and idols drawn by Muse — friends unlocked by total stars.
@@ -251,17 +265,23 @@
     { key: "magic-2", name: "水滴魔法少女小海", emoji: "💧", stars: 16, magic: true },
     { key: "princess-4", name: "星光偶像英雄", emoji: "⭐", stars: 20 },
     { key: "idol-2", name: "節奏舞者", emoji: "💃", stars: 28 },
+    { key: "princess-13", name: "櫻花和風公主", emoji: "🌸", stars: 32 },
     { key: "princess-5", name: "海洋珍珠公主", emoji: "🐚", stars: 36 },
     { key: "magic-3", name: "星光魔法少女小光", emoji: "🌟", stars: 40, magic: true },
     { key: "princess-10", name: "雲朵天空公主", emoji: "☁️", stars: 45 },
+    { key: "princess-14", name: "蝴蝶花園公主", emoji: "🦋", stars: 50 },
     { key: "idol-3", name: "彩虹守護者", emoji: "🌈", stars: 55 },
     { key: "princess-6", name: "太陽花公主", emoji: "🌻", stars: 66 },
     { key: "magic-4", name: "花草魔法少女小葉", emoji: "🍀", stars: 72, magic: true },
     { key: "princess-11", name: "音樂鋼琴公主", emoji: "🎹", stars: 80 },
+    { key: "princess-15", name: "魔法圖書館公主", emoji: "📚", stars: 88 },
     { key: "princess-7", name: "月亮星星公主", emoji: "🌙", stars: 95 },
     { key: "magic-5", name: "星空魔法少女小夜", emoji: "🔮", stars: 105, magic: true },
     { key: "princess-12", name: "彩虹獨角獸公主", emoji: "🦄", stars: 115 },
+    { key: "princess-16", name: "極光騎士公主", emoji: "🛡️", stars: 125 },
     { key: "princess-8", name: "甜點糖果公主", emoji: "🧁", stars: 140 },
+    { key: "princess-17", name: "楓葉秋天公主", emoji: "🍁", stars: 155 },
+    { key: "princess-18", name: "貓咪公主", emoji: "🐱", stars: 175 },
   ];
   const THEMES = [
     { key: "meadow", name: "彩虹草原", img: "assets/bg.jpg", music: "assets/bgm.mp3", stars: 0, bits: ["⭐", "🌟", "✨", "🎉", "💖", "🎈"] },
@@ -314,11 +334,44 @@
     (a, b) => `小兔有 ${a} 根紅蘿蔔，又採了 ${b} 根，現在有幾根？`,
     (a, b) => `公主的花園開了 ${a} 朵玫瑰，今天又開了 ${b} 朵，一共有幾朵？`,
     (a, b) => `蛋糕店早上賣了 ${a} 個蛋糕，下午賣了 ${b} 個，一共賣了幾個？`,
+    (a, b) => `城堡裡有 ${a} 位客人，又來了 ${b} 位，現在有幾位客人？`,
+    (a, b) => `魔法少女收集了 ${a} 顆星星，又找到 ${b} 顆，一共有幾顆？`,
+    (a, b) => `公主串了 ${a} 顆紅珠子和 ${b} 顆藍珠子，一共串了幾顆？`,
+    (a, b) => `池塘裡有 ${a} 隻鴨子，又游來 ${b} 隻，現在有幾隻？`,
+    (a, b) => `姐姐摺了 ${a} 隻紙鶴，妹妹摺了 ${b} 隻，兩人一共摺了幾隻？`,
+    (a, b) => `盒子裡有 ${a} 片餅乾，媽媽又放進 ${b} 片，現在有幾片？`,
+    (a, b) => `公車上有 ${a} 個人，到站後又上來 ${b} 個人，現在有幾個人？`,
+    (a, b) => `草地上有 ${a} 隻白蝴蝶和 ${b} 隻黃蝴蝶，一共有幾隻蝴蝶？`,
+    (a, b) => `公主昨天讀了 ${a} 頁故事書，今天讀了 ${b} 頁，一共讀了幾頁？`,
   ];
   const STORY_SUB = [
     (a, b) => `樹上有 ${a} 隻小鳥，飛走了 ${b} 隻，還剩幾隻？`,
     (a, b) => `公主有 ${a} 顆珍珠，送給朋友 ${b} 顆，還剩幾顆？`,
     (a, b) => `圖書館有 ${a} 本故事書，借走了 ${b} 本，還剩幾本？`,
+    (a, b) => `盤子裡有 ${a} 顆草莓，吃掉了 ${b} 顆，還剩幾顆？`,
+    (a, b) => `公主有 ${a} 個氣球，飛走了 ${b} 個，還剩幾個？`,
+    (a, b) => `舞會有 ${a} 位客人，${b} 位先回家了，還有幾位？`,
+    (a, b) => `魔法少女要打敗 ${a} 隻小怪獸，已經打敗 ${b} 隻，還剩幾隻？`,
+    (a, b) => `公主有 ${a} 張貼紙，妹妹有 ${b} 張，公主比妹妹多幾張？`,
+    (a, b) => `紅花有 ${a} 朵，黃花有 ${b} 朵，黃花比紅花少幾朵？`,
+    (a, b) => `一本書有 ${a} 頁，公主讀完 ${b} 頁了，還有幾頁沒讀？`,
+    (a, b) => `停車場有 ${a} 輛車，開走了 ${b} 輛，還剩幾輛？`,
+    (a, b) => `公主想收集 ${a} 顆寶石，已經有 ${b} 顆，還差幾顆？`,
+  ];
+  // Two-step stories: [make numbers, text, answer, working]
+  const STORY_TWO = [
+    [() => [rand(10, 40), rand(5, 30), rand(2, 9)], (a, b, c) => `公主有 ${a} 顆糖果，爸爸給她 ${b} 顆，她吃了 ${c} 顆，現在有幾顆？`, (a, b, c) => [a + b - c, `${a} + ${b} − ${c}`]],
+    [() => [rand(30, 60), rand(5, 20), rand(5, 30)], (a, b, c) => `公車上有 ${a} 人，下車 ${b} 人，又上車 ${c} 人，現在有幾人？`, (a, b, c) => [a - b + c, `${a} − ${b} + ${c}`]],
+    [() => [rand(40, 90), rand(5, 18), rand(5, 18)], (a, b, c) => `公主有 ${a} 顆珍珠，送給姐姐 ${b} 顆，又送給妹妹 ${c} 顆，還剩幾顆？`, (a, b, c) => [a - b - c, `${a} − ${b} − ${c}`]],
+    [() => [rand(5, 30), rand(5, 30), rand(5, 30)], (a, b, c) => `花園裡有 ${a} 朵紅花、${b} 朵黃花和 ${c} 朵白花，一共有幾朵？`, (a, b, c) => [a + b + c, `${a} + ${b} + ${c}`]],
+    [() => [rand(10, 40), rand(2, 15)], (a, b) => `姐姐有 ${a} 張貼紙，妹妹比姐姐多 ${b} 張，妹妹有幾張？`, (a, b) => [a + b, `${a} + ${b}`]],
+    [() => [rand(20, 50), rand(2, 15)], (a, b) => `公主撿了 ${a} 個貝殼，王子比公主少 ${b} 個，王子撿了幾個？`, (a, b) => [a - b, `${a} − ${b}`]],
+    [() => [rand(5, 25), rand(2, 10)], (a, b) => `公主做了 ${a} 個蛋糕，姐姐比她多做 ${b} 個，兩人一共做了幾個？`, (a, b) => [a + a + b, `${a} + ${a + b}`]],
+    [() => [rand(2, 9), pick([2, 5])], (a, b) => `有 ${a} 位公主，每位有 ${b} 朵花，一共有幾朵花？`, (a, b) => [a * b, `${a} 個 ${b}`]],
+    [() => [rand(2, 9)], (a) => `一盒有 10 枝魔法蠟筆，${a} 盒一共有幾枝？`, (a) => [a * 10, `${a} 個 10`]],
+    [() => [rand(2, 5), rand(2, 9)], (a, b) => `一串有 10 顆珠子，公主有 ${a} 串，另外還有 ${b} 顆，一共有幾顆？`, (a, b) => [a * 10 + b, `${a * 10} + ${b}`]],
+    [() => [rand(11, 45)], (a) => `一個冰淇淋 ${a} 元，公主付 50 元，要找回幾元？`, (a) => [50 - a, `50 − ${a}`]],
+    [() => [rand(10, 40), rand(10, 40)], (a, b) => `皇冠 ${a} 元，魔法棒 ${b} 元，公主有 100 元，兩樣都買後還剩幾元？`, (a, b) => [100 - a - b, `100 − ${a} − ${b}`]],
   ];
 
   function compareQ(leftHtml, rightHtml, lv, ans, text, dotsL = "", dotsR = "") {
@@ -809,7 +862,9 @@
     if (a > b && a <= 10) NUM_BANK[3].push([a, b, "minus"]);
   }
   // 3) Princess sentences. Sentences in the same group could all fit one situation, so they are never wrong options for each other.
-  const SENT1_GROUPS = [["Hello!", "Good morning!", "Good afternoon!", "How are you?"], ["Goodbye!", "Good night!"],
+  const SENT1_GROUPS = [["Hello!", "Good morning!", "Good afternoon!", "How are you?", "Nice to meet you!"], ["Goodbye!", "Good night!"],
+    ["Hello!", "Come in, please.", "Sit down, please."], ["Are you OK?", "Can I help you?", "Can you help me?", "How are you?"], ["Thank you!", "I love you!"], ["Good job!", "Good luck!"],
+    ["I'm sorry.", "Please say it again.", "Excuse me."], ["Excuse me.", "Wait for me!"],
     ["Happy birthday!", "Happy New Year!", "Merry Christmas!"], ["I'm sorry.", "Are you OK?", "Excuse me."], ["Let's play!", "Let's eat!"]];
   const sent1Clash = (a, b) => SENT1_GROUPS.some((g) => g.includes(a) && g.includes(b));
   const SENT1 = [
@@ -820,6 +875,10 @@
     ["🎈", "想知道朋友幾歲", "How old are you?"], ["🚶", "要從別人旁邊走過去，請他讓一讓", "Excuse me."], ["🧧", "過新年了", "Happy New Year!"],
     ["😢", "朋友跌倒了，關心他", "Are you OK?"], ["👏", "朋友畫得好棒，稱讚他", "Good job!"], ["⚽", "邀請朋友一起玩", "Let's play!"],
     ["🍚", "大家一起開動吃飯", "Let's eat!"], ["🖍️", "想跟朋友借蠟筆，有禮貌地說", "Can I have a crayon, please?"], ["🎄", "聖誕節到了", "Merry Christmas!"],
+    ["🥤", "口渴了，告訴媽媽", "I'm thirsty."], ["🚪", "朋友在門口，請他進來", "Come in, please."], ["🧳", "東西太重，請別人幫忙", "Can you help me?"],
+    ["🤝", "看到同學需要幫忙，問問他", "Can I help you?"], ["🚽", "上課想去廁所，問老師", "May I go to the bathroom?"], ["👂", "沒聽清楚，請老師再說一次", "Please say it again."],
+    ["🤗", "第一次認識新朋友，說很高興認識你", "Nice to meet you!"], ["🤫", "妹妹在睡覺，請大家安靜", "Be quiet, please."], ["⏳", "朋友走太快，請他等你", "Wait for me!"],
+    ["🍀", "朋友要比賽了，祝他好運", "Good luck!"], ["🪑", "請客人坐下", "Sit down, please."], ["❤️", "抱抱媽媽，告訴她我愛你", "I love you!"],
   ];
   const SENT2 = [
     ["🏊", "I can swim.", "我會游泳。"], ["🏃", "I can run.", "我會跑步。"], ["👏", "I can clap.", "我會拍手。"], ["💃", "I can dance.", "我會跳舞。"],
@@ -828,7 +887,16 @@
     ["😴", "I am sleepy.", "我想睡覺。"], ["🥵", "I am hot.", "我好熱。"], ["🥶", "I am cold.", "我好冷。"], ["😠", "I am angry.", "我生氣了。"],
     ["🤒", "I am sick.", "我生病了。"], ["🍎", "I like apples.", "我喜歡蘋果。"], ["🍦", "I like ice cream.", "我喜歡冰淇淋。"], ["🐱", "I like cats.", "我喜歡貓。"],
     ["🌸", "I like flowers.", "我喜歡花。"], ["🎵", "I like music.", "我喜歡音樂。"], ["🐶", "I have a dog.", "我有一隻狗。"], ["🎒", "I have a bag.", "我有一個書包。"],
+    ["🧗", "I can climb.", "我會攀爬。"], ["✍️", "I can write.", "我會寫字。"], ["🍳", "I can cook.", "我會煮東西。"], ["🎹", "I can play the piano.", "我會彈鋼琴。"],
+    ["⚽", "I can play soccer.", "我會踢足球。"], ["🥤", "I am thirsty.", "我口渴了。"], ["😨", "I am scared.", "我很害怕。"], ["🍕", "I like pizza.", "我喜歡披薩。"],
+    ["🍌", "I like bananas.", "我喜歡香蕉。"], ["🐰", "I like rabbits.", "我喜歡兔子。"], ["🌈", "I like rainbows.", "我喜歡彩虹。"], ["🐟", "I have a fish.", "我有一條魚。"],
+    ["🎈", "I have a balloon.", "我有一個氣球。"], ["🧸", "I have a teddy bear.", "我有一隻泰迪熊。"], ["☂️", "I have an umbrella.", "我有一把雨傘。"], ["👑", "I have a crown.", "我有一頂皇冠。"],
   ];
+  // Pictures that could fit more than one of these sentences: never offer them together.
+  const SENT2_GROUPS = [["I like music.", "I can sing.", "I can play the piano.", "I can dance."], ["I can read.", "I can write.", "I can draw."],
+    ["I am hungry.", "I can cook.", "I like pizza.", "I like apples.", "I like bananas.", "I like ice cream.", "I am happy."], ["I am thirsty.", "I am hot."],
+    ["I am sad.", "I am scared.", "I am angry.", "I am sick.", "I am cold."]];
+  const sent2Clash = (a, b) => SENT2_GROUPS.some((g) => g.includes(a) && g.includes(b));
   const BE = ["am", "is", "are"], ART = ["a", "an", "are"], HAVE = ["have", "has", "am"], PRON = ["He", "She", "It"];
   const SENT3 = [
     ["I ___ happy.", "am", BE, "我很開心。"], ["She ___ my sister.", "is", BE, "她是我的姊妹。"], ["They ___ my friends.", "are", BE, "他們是我的朋友。"],
@@ -840,6 +908,11 @@
     ["We ___ a big house.", "have", HAVE, "我們有一間大房子。"], ["👩 ___ is my mom.", "She", PRON, "她是我的媽媽。"], ["👨 ___ is my dad.", "He", PRON, "他是我的爸爸。"],
     ["🐱 Look at the cat. ___ is cute.", "It", PRON, "看那隻貓，牠好可愛。"], ["Are you happy? Yes, I ___.", "am", BE, "你開心嗎？是的，我很開心。"],
     ["Is it a cat? Yes, it ___.", "is", BE, "牠是貓嗎？是的，牠是。"], ["👧 ___ is my friend Mia.", "She", PRON, "她是我的朋友 Mia。"],
+    ["The sky ___ blue.", "is", BE, "天空是藍色的。"], ["My shoes ___ new.", "are", BE, "我的鞋子是新的。"], ["The cats ___ sleeping.", "are", BE, "貓咪們在睡覺。"],
+    ["Mom ___ cooking.", "is", BE, "媽媽在煮飯。"], ["My name ___ Amy.", "is", BE, "我的名字是 Amy。"], ["I ___ a student.", "am", BE, "我是學生。"],
+    ["I want ___ ice cream.", "an", ART, "我想要一個冰淇淋。"], ["That is ___ umbrella.", "an", ART, "那是一把雨傘。"], ["He is ___ boy.", "a", ART, "他是一個男孩。"], ["I eat ___ banana.", "a", ART, "我吃一根香蕉。"],
+    ["They ___ a new car.", "have", HAVE, "他們有一輛新車。"], ["My cat ___ a long tail.", "has", HAVE, "我的貓有一條長尾巴。"], ["You ___ nice hair.", "have", HAVE, "你的頭髮很漂亮。"], ["The dog ___ big ears.", "has", HAVE, "那隻狗有大耳朵。"],
+    ["👦 ___ is my brother.", "He", PRON, "他是我的兄弟。"], ["☀️ Look at the sun. ___ is hot.", "It", PRON, "看太陽，它好熱。"], ["👵 ___ is my grandma.", "She", PRON, "她是我的奶奶。"],
   ];
   // 2) Colours and shapes in English
   const EN_SHAPES = BASIC_SHAPES; // circle, square, triangle, rectangle, star, heart, diamond, oval
@@ -848,7 +921,22 @@
   EN_COLORS.forEach((c, ci) => EN_SHAPES.forEach((s, si) => { if ((ci + si) % 3 === 0) SHAPE_BANK[2].push([c, s]); if ((ci * 2 + si) % 3 === 1) SHAPE_BANK[3].push([c, s]); }));
   const cShape = (s, c) => shapeSvg(s, c[2]).replace(`aria-label="${SHAPES[s].zh}"`, `aria-label="${c[1]}${SHAPES[s].zh}"`);
 
+  const STORY_BANK = [...STORY_ADD.map((f) => [f, "+"]), ...STORY_SUB.map((f) => [f, "−"])];
   Object.assign(GEN, {
+    storymath(lv) {
+      let text, ans, work;
+      const max = lv === 1 ? 10 : lv === 2 ? 20 : 100;
+      if (lv === 3) {
+        const [nums, say, solve] = deal("story3", STORY_TWO), n = nums();
+        text = say(...n); [ans, work] = solve(...n);
+      } else {
+        const [f, op] = deal(`story${lv}`, STORY_BANK), big = rand(lv === 1 ? 3 : 11, max), small = rand(lv === 1 ? 1 : 2, lv === 1 ? big - 1 : 9);
+        const a = op === "+" ? big - small : big, b = small;
+        text = f(a, b); ans = op === "+" ? big : big - small; work = `${a} ${op} ${b}`;
+      }
+      return { prompt: `<div class="q-text">聽故事，算一算！</div><div class="story">${text}</div><div class="zh" data-reveal="${work} = ${ans}"></div>`,
+        options: numOpts(ans, 0, max), answer: ans, answerText: `${work} = ${ans}` };
+    },
     numwords(lv) {
       const it = deal(`numwords${lv}`, NUM_BANK[lv]);
       if (lv === 3) {
@@ -919,7 +1007,7 @@
       if (lv === 2) {
         const [e, en, zh] = deal("sent2", SENT2);
         if (Math.random() < 0.5) {
-          const opts = shuffle([[e, en, zh], ...others(SENT2, SENT2.find((x) => x[1] === en), 3)]);
+          const opts = shuffle([[e, en, zh], ...others(SENT2.filter((x) => x[1] !== en && !sent2Clash(x[1], en)), null, 3)]);
           return {
             prompt: `<div class="q-text">聽一聽，哪一張圖是這句話？</div>${enText(en, "sentence")}${sayBtn(en)}${revealZh(zh)}`,
             options: opts.map((x) => ({ label: `<span class="big-emoji">${x[0]}</span>`, value: x[1], aria: x[2] })), answer: en, answerText: `${en}（${zh}）`, speak: en, autoSpeak: true,
@@ -927,7 +1015,7 @@
         }
         return {
           prompt: `<div class="q-text">看圖，選出正確的句子</div><div class="scene-emoji" aria-hidden="true">${e}</div>`,
-          options: wordOpts(en, SENT2.map((x) => x[1]), 2, "sent"), answer: en, answerText: `${en}（${zh}）`, speak: en, cols: 1,
+          options: wordOpts(en, SENT2.map((x) => x[1]).filter((x) => !sent2Clash(x, en)), 2, "sent"), answer: en, answerText: `${en}（${zh}）`, speak: en, cols: 1,
         };
       }
       const [s, ans, choices, zh] = deal("sent3", SENT3), full = s.replace("___", ans).replace(/^\S+ (?=[A-Z])/u, (m) => (/\p{Extended_Pictographic}/u.test(m) ? "" : m));
@@ -952,24 +1040,26 @@
     pattern: { area: "math", name: "魔法寶石規律", icon: "💎", lv: ["AB 規律", "ABC、AAB 規律", "找出中間掉的寶石"], gen: (l) => GEN.pattern(l), story: (n) => `${n}的魔法項鍊散開了，幫她把寶石照規律排回去！` },
     review: { area: "special", review: true, name: "錯題複習", icon: "🔁", lv: ["複習之前答錯的題目", "", ""], gen: () => reviewQ(),
       story: (n) => `${n}把之前答錯的題目收進魔法書了，再挑戰一次，答對就能把它變成星星！` },
-    battle: { area: "special", battle: true, name: "魔法對決", icon: "⚔️", isNew: true,
+    battle: { area: "special", battle: true, name: "魔法對決", icon: "⚔️",
       lv: ["打敗調皮雲朵怪（基礎題）", "打敗搗蛋果凍怪（進階題）", "打敗迷糊影子怪（挑戰題）"],
       gen: (l) => { const pool = Object.keys(UNITS).filter((k) => UNITS[k].gen && !UNITS[k].battle && !UNITS[k].review && k !== "spell"); return UNITS[pick(pool)].gen(l); },
       story: (n) => `${n}變身成魔法少女！每答對一題就發射魔法，打敗搗蛋小怪獸，讓牠變成好朋友！` },
     lineup: { area: "math", name: "城堡排隊", icon: "🏰", lv: ["從門口數第幾位", "從前面或後面數", "前面、後面有幾位"], gen: (l) => GEN.lineup(l), story: (n) => `${n}的城堡要開舞會了，動物客人在門口排隊，幫她看看誰排第幾！` },
     candy: { area: "math", name: "魔法糖果分享", icon: "🍬", lv: ["湊成 10 顆", "平分給公主們", "幾個一數、一共幾顆"], gen: (l) => GEN.candy(l), story: (n) => `${n}做了好多魔法糖果，要分給好朋友，幫她算一算！` },
-    numwords: { area: "eng", name: "英文數字魔法", icon: "🔟", isNew: true, lv: ["one 到 ten", "eleven 到 twenty", "英文加減法"], gen: (l) => GEN.numwords(l), story: (n) => `${n}的魔法城堡要用英文數字開門，幫她一起數！` },
-    shapeeng: { area: "eng", name: "顏色形狀英文", icon: "🔷", isNew: true, lv: ["形狀的英文", "顏色加形狀", "How many？數一數"], gen: (l) => GEN.shapeeng(l), story: (n) => `${n}要用魔法積木蓋新城堡，用英文幫她找顏色和形狀！` },
-    sentences: { area: "eng", name: "公主說英文", icon: "💬", isNew: true, lv: ["打招呼和禮貌話", "I can / I am / I like", "句子填空"], gen: (l) => GEN.sentences(l), story: (n) => `${n}要去參加國外的舞會，跟她一起學會說英文句子！` },
+    numwords: { area: "eng", name: "英文數字魔法", icon: "🔟", lv: ["one 到 ten", "eleven 到 twenty", "英文加減法"], gen: (l) => GEN.numwords(l), story: (n) => `${n}的魔法城堡要用英文數字開門，幫她一起數！` },
+    shapeeng: { area: "eng", name: "顏色形狀英文", icon: "🔷", lv: ["形狀的英文", "顏色加形狀", "How many？數一數"], gen: (l) => GEN.shapeeng(l), story: (n) => `${n}要用魔法積木蓋新城堡，用英文幫她找顏色和形狀！` },
+    sentences: { area: "eng", name: "公主說英文", icon: "💬", lv: ["打招呼和禮貌話", "I can / I am / I like", "句子填空"], gen: (l) => GEN.sentences(l), story: (n) => `${n}要去參加國外的舞會，跟她一起學會說英文句子！` },
+    storymath: { area: "math", name: "公主故事數學", icon: "📖", isNew: true, lv: ["10 以內的故事", "20 以內的故事", "100 以內、兩步驟故事"], gen: (l) => GEN.storymath(l), story: (n) => `${n}打開魔法故事書，每一頁都有一個數學謎題，幫她算出答案！` },
     letters: { area: "eng", name: "字母", icon: "🔤", lv: ["大小寫配對", "聽音找開頭字母", "缺了哪個字母"], gen: (l) => GEN.letters(l), story: ENG_STORY },
     spell: { area: "eng", name: "拼字魔法", icon: "🪄", lv: ["3–4 個字母", "4–6 個字母", "長單字，還有多的字母"], gen: (l) => GEN.spell(l), story: (n) => `${n}要用字母拼出魔法咒語，才能打開城堡大門！` },
     memory: { area: "eng", name: "翻牌記憶", icon: "🃏", memory: true, lv: ["找出 4 對", "找出 6 對", "找出 8 對"], gen: null, story: (n) => `${n}的魔法卡片翻過去了，幫她把圖和英文配成一對！` },
     wardrobe: { area: "eng", name: "公主衣櫥", icon: "👗", lv: ["看圖選英文", "聽音選衣服", "顏色加衣服"], gen: (l) => GEN.wardrobe(l), story: (n) => `${n}要準備去舞會，用英文幫她挑衣服和配件！` },
     days: { area: "eng", name: "舞會星期幾", icon: "📅", lv: ["星期幾的英文", "前一天、下一天", "Today / Tomorrow 句子"], gen: (l) => GEN.days(l), story: (n) => `${n}這個星期每天都有派對，用英文幫她看日曆！` },
   };
+  const NEW_CATS = ["food", "vehicles", "body", "nature"];
   for (const [cat, w] of Object.entries(WORDS)) {
-    UNITS[`words-${cat}`] = { area: "eng", group: "words", cat, name: `看圖選字・${w.zh}`, icon: w.icon, lv: ["看圖選字", "拼字找一找", "看字選圖"], gen: (l) => GEN.words(cat, l), story: ENG_STORY };
-    UNITS[`listen-${cat}`] = { area: "eng", group: "listen", cat, name: `聽音選圖・${w.zh}`, icon: w.icon, lv: ["聽音選圖（4 選 1）", "聽音選圖（6 選 1）", "聽音選拼字"], gen: (l) => GEN.listen(cat, l), story: ENG_STORY };
+    UNITS[`words-${cat}`] = { area: "eng", group: "words", cat, isNew: NEW_CATS.includes(cat), name: `看圖選字・${w.zh}`, icon: w.icon, lv: ["看圖選字", "拼字找一找", "看字選圖"], gen: (l) => GEN.words(cat, l), story: ENG_STORY };
+    UNITS[`listen-${cat}`] = { area: "eng", group: "listen", cat, isNew: NEW_CATS.includes(cat), name: `聽音選圖・${w.zh}`, icon: w.icon, lv: ["聽音選圖（4 選 1）", "聽音選圖（6 選 1）", "聽音選拼字"], gen: (l) => GEN.listen(cat, l), story: ENG_STORY };
   }
   const lvBest = (id, n) => ((data.units[id] && data.units[id].lv && data.units[id].lv[n]) || {}).best || 0;
   const lvOpen = (id, n) => n === 1 || data.unlockAll || lvBest(id, n - 1) >= 2;
@@ -1153,8 +1243,8 @@
       render(`${topbar("🔤 英文", "home")}
         <div class="games eng">
           ${unitCard("letters")}
-          <button class="btn game-btn" data-go="cats:words"><span class="gicon">🖼️</span><span class="gname">看圖選字</span><span class="gstars">動物・顏色・水果・數字</span></button>
-          <button class="btn game-btn" data-go="cats:listen"><span class="gicon">👂</span><span class="gname">聽音選圖</span><span class="gstars">動物・顏色・水果・數字</span></button>
+          <button class="btn game-btn" data-go="cats:words"><span class="gicon">🖼️</span><span class="gname">看圖選字</span><span class="gstars">動物・食物・身體等 8 類</span></button>
+          <button class="btn game-btn" data-go="cats:listen"><span class="gicon">👂</span><span class="gname">聽音選圖</span><span class="gstars">動物・食物・身體等 8 類</span></button>
           ${unitCard("spell")}
           ${unitCard("memory")}
           ${unitCard("wardrobe")}
@@ -1222,7 +1312,7 @@
         <div class="themes">${themes}</div>
       </div>
       <div class="panel">
-        <h2 class="sec-title">🐾 動物水果貼紙 <small>${Object.keys(data.stickers).length}/${STICKERS.length}</small></h2>
+        <h2 class="sec-title">🐾 單字貼紙 <small>${Object.keys(data.stickers).length}/${STICKERS.length}</small></h2>
         <p class="sec-hint">每玩完一輪打開寶箱得到一張貼紙，全部答對再多一張！點貼紙可以聽英文。</p>
         <div class="cards">${stickers}</div>
       </div>`);
