@@ -660,3 +660,16 @@ body.has-bg::before { background: #bfe6ff var(--bg) center / cover no-repeat; }
 .opt .pos-svg { width: 100%; height: auto; max-height: 110px; }
 .opt.pic-opt .pos-svg { width: 100%; height: auto; max-height: none; }
 .pic.wide .ruler text { font-family: Arial, sans-serif; }
+
+/* ---------- number bonds ---------- */
+.tf { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; width: min(100%, 300px); margin: 10px auto 0; }
+.tf span { aspect-ratio: 1; border: 2px solid #8fa3c7; border-radius: 8px; background: #fff; display: grid; place-items: center; font-size: clamp(22px, 6vw, 32px); }
+.bond { display: flex; justify-content: center; gap: 10px; align-items: center; margin-top: 8px; font-size: clamp(24px, 6.5vw, 34px); font-weight: 800; }
+.bond b { background: #ffd8e4; border-radius: 50%; width: 1.9em; height: 1.9em; display: grid; place-items: center; }
+.bond span { background: #e7f5ff; border-radius: 50%; width: 1.7em; height: 1.7em; display: grid; place-items: center; }
+.tens { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px; margin-top: 10px; }
+.tens .ten { display: grid; grid-template-rows: repeat(10, 1fr); gap: 1px; padding: 2px; background: #c98a4b; border-radius: 4px; }
+.tens .ten i { width: 14px; height: 9px; background: #ffd43b; border-radius: 2px; }
+.tens .ones { display: flex; flex-wrap: wrap; gap: 3px; max-width: 90px; }
+.tens .ones i { width: 14px; height: 14px; background: #ffd43b; border: 1px solid #c98a4b; border-radius: 3px; }
+.sentence.rhyme-word { font-size: clamp(40px, 11vw, 60px); font-weight: 800; letter-spacing: 2px; }

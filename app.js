@@ -300,7 +300,14 @@
     { key: "princess-28", name: "鬱金香花田公主", emoji: "🌷", stars: 270, only3d: true },
     { key: "princess-29", name: "吉他音樂公主", emoji: "🎸", stars: 290, only3d: true },
     { key: "princess-30", name: "小白兔公主", emoji: "🐰", stars: 310, only3d: true },
+    { key: "princess-31", name: "海豚海洋公主", emoji: "🐬", stars: 330, only3d: true },
+    { key: "princess-32", name: "向日葵公主", emoji: "🌻", stars: 350, only3d: true },
+    { key: "princess-33", name: "蛋糕烘焙公主", emoji: "🎂", stars: 370, only3d: true },
+    { key: "princess-34", name: "小熊貓公主", emoji: "🦝", stars: 390, only3d: true },
+    { key: "princess-35", name: "花火祭典公主", emoji: "🎆", stars: 410, only3d: true },
+    { key: "princess-36", name: "恐龍探險公主", emoji: "🦕", stars: 430, only3d: true },
   ];
+  window.__PRINCESS_STARS = PRINCESSES.map((p) => p.stars); // read by tests/play-all.mjs
   const THEMES = [
     { key: "meadow", name: "彩虹草原", img: "assets/bg.jpg", music: "assets/bgm.mp3", stars: 0, bits: ["⭐", "🌟", "✨", "🎉", "💖", "🎈"] },
     { key: "ice", name: "冰雪城堡", img: "assets/bg-ice.jpg", music: "assets/bgm-ice.mp3", stars: 5, bits: ["❄️", "✨", "💎", "⭐", "🌟", "💠"] },
@@ -964,6 +971,24 @@
   const oppLabel = (x) => `<span class="opp"><span class="big-emoji">${x[2]}</span><span class="opp-w" style="${fontKid}">${x[0]}</span></span>`;
   // Picture graphs: which fruits, how many of each
   const CHART_FRUITS = ["apple", "banana", "strawberry", "grapes", "peach", "cherry"].map((k) => WORDS.fruits.list.find((x) => x[0] === k));
+  // ---------- rhymes: [word, Chinese, emoji, rhyme group] ----------
+  const RHYME = [["cat", "貓", "🐱", "at"], ["hat", "帽子", "🎩", "at"], ["bat", "蝙蝠", "🦇", "at"],
+    ["dog", "狗", "🐶", "og"], ["frog", "青蛙", "🐸", "og"], ["log", "木頭", "🪵", "og"],
+    ["bee", "蜜蜂", "🐝", "ee"], ["tree", "樹", "🌳", "ee"], ["key", "鑰匙", "🔑", "ee"],
+    ["cake", "蛋糕", "🎂", "ake"], ["snake", "蛇", "🐍", "ake"], ["star", "星星", "⭐", "ar"], ["car", "汽車", "🚗", "ar"],
+    ["fox", "狐狸", "🦊", "ox"], ["box", "箱子", "📦", "ox"], ["socks", "襪子", "🧦", "ox"],
+    ["boat", "船", "⛵", "oat"], ["goat", "山羊", "🐐", "oat"], ["coat", "外套", "🧥", "oat"],
+    ["mouse", "老鼠", "🐭", "ouse"], ["house", "房子", "🏠", "ouse"], ["moon", "月亮", "🌙", "oon"], ["spoon", "湯匙", "🥄", "oon"],
+    ["fish", "魚", "🐟", "ish"], ["dish", "盤子", "🍽️", "ish"], ["ring", "戒指", "💍", "ing"], ["king", "國王", "🤴", "ing"],
+    ["bear", "熊", "🐻", "air"], ["pear", "西洋梨", "🍐", "air"], ["chair", "椅子", "🪑", "air"],
+    ["rain", "雨", "🌧️", "ain"], ["train", "火車", "🚆", "ain"], ["bed", "床", "🛏️", "ed"], ["red", "紅色", "🟥", "ed"]];
+  // Level 3: picture + "_at"; only words whose ending is spelled the same way
+  const RHYME3 = RHYME.filter((r) => r[0].endsWith(r[3]) && r[0].length - r[3].length === 1);
+  const rhymeLabel = (x) => `<span class="opp"><span class="big-emoji">${x[2]}</span><span class="opp-w" style="${fontKid}">${x[0]}</span></span>`;
+  // ---------- number bonds ----------
+  const tenFrame = (n, total = 10, icon = "🍓") => `<div class="tf" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<span>${i < n ? icon : ""}</span>`).join("")}</div>`;
+  const tensOnes = (t, o) => `<div class="tens" aria-hidden="true">${`<span class="ten">${"<i></i>".repeat(10)}</span>`.repeat(t)}${o ? `<span class="ones">${"<i></i>".repeat(o)}</span>` : ""}</div>`;
+
   // ---------- ruler: lengths in centimetres ----------
   const PENCILS = [["紅色", "#ff6b6b"], ["藍色", "#4dabf7"], ["綠色", "#51cf66"], ["紫色", "#b197fc"]];
   const CM = 26, RX = 14; // pixels per cm, left margin
@@ -997,6 +1022,39 @@
 
   const STORY_BANK = [...STORY_ADD.map((f) => [f, "+"]), ...STORY_SUB.map((f) => [f, "−"])];
   Object.assign(GEN, {
+    rhyme(lv) {
+      if (lv === 3) {
+        const it = deal("rhyme3", RHYME3), end = it[0].slice(1), first = it[0][0];
+        const wrong = shuffle("bcdfghjklmnprstw".split("").filter((c) => c !== first)).slice(0, 2);
+        return {
+          prompt: `<div class="q-text">這是什麼？補上第一個字母</div><div class="scene-emoji" aria-hidden="true">${it[2]}</div><div class="sentence rhyme-word" style="${fontKid}">${BLANK}${end}</div>${revealZh(it[1])}`,
+          options: shuffle([first, ...wrong]).map((c) => ({ label: c, value: c, speak: c, cls: "word" })), answer: first, answerText: `${it[0]}（${it[1]}）`, speak: it[0], cols: 3,
+        };
+      }
+      const it = deal(`rhyme${lv}`, RHYME), same = pick(RHYME.filter((x) => x[3] === it[3] && x !== it));
+      const opts = shuffle([same, ...others(RHYME.filter((x) => x[3] !== it[3]), null, 2)]);
+      if (lv === 1) return {
+        prompt: `<div class="q-text">哪一個字和「${it[0]}」押韻？</div><div class="scene-emoji" aria-hidden="true">${it[2]}</div>${enText(it[0])}${sayBtn(it[0])}${revealZh(`押韻就是後面的聲音一樣：${it[0]}、${same[0]}`)}`,
+        options: opts.map((x) => ({ label: rhymeLabel(x), value: x[0], speak: x[0], aria: x[0], cls: "pic-opt" })), answer: same[0], answerText: `${it[0]} 和 ${same[0]} 押韻`, speak: `${it[0]}, ${same[0]}`, cols: 3,
+      };
+      return {
+        prompt: `<div class="q-text">聽一聽，找出押韻的圖！</div><button class="btn speak-btn big-speak" data-say="${esc(it[0])}" aria-label="再聽一次">🔊</button>${revealZh(`${it[0]}（${it[1]}）`)}`,
+        options: opts.map((x) => ({ label: `<span class="big-emoji">${x[2]}</span>`, value: x[0], speak: x[0], aria: x[1] })), answer: same[0], answerText: `${it[0]} 和 ${same[0]} 押韻`, speak: `${it[0]}, ${same[0]}`, autoSpeak: true, cols: 3,
+      };
+    },
+    bonds(lv) {
+      if (lv === 1) {
+        const n = rand(1, 9);
+        return { prompt: `<div class="q-text">已經有 ${n} 顆草莓，還要幾顆才會湊成 10 顆？</div>${tenFrame(n)}`, options: numOpts(10 - n, 0, 10), answer: 10 - n, answerText: `${n} + ${10 - n} = 10` };
+      }
+      if (lv === 2) {
+        const total = rand(4, 10), a = rand(1, total - 1);
+        return { prompt: `<div class="q-text">${total} 可以分成 ${a} 和幾？</div><div class="bond" aria-hidden="true"><b>${total}</b><span>${a}</span><span>${BLANK}</span></div>${tenFrame(a, total, "🍬")}`, options: numOpts(total - a, 0, 10), answer: total - a, answerText: `${total} = ${a} + ${total - a}` };
+      }
+      const t = rand(1, 9), o = rand(0, 9), n = t * 10 + o;
+      if (Math.random() < 0.5) return { prompt: `<div class="q-text">一捆是 10 根，一共有幾根？</div>${tensOnes(t, o)}`, options: numOpts(n, 10, 99), answer: n, answerText: `${t} 個十和 ${o} 個一是 ${n}` };
+      return { prompt: `<div class="q-text">${n} 裡面有幾個十？</div><div class="bignum">${n}</div>`, options: numOpts(t, 0, 9), answer: t, answerText: `${n} = ${t} 個十和 ${o} 個一` };
+    },
     ruler(lv) {
       if (lv === 1) {
         const lens = shuffle([2, 3, 4, 5, 6, 7, 8, 9, 10]).slice(0, 3), cols = shuffle(PENCILS).slice(0, 3), longest = Math.random() < 0.5;
@@ -1199,10 +1257,12 @@
     candy: { area: "math", name: "魔法糖果分享", icon: "🍬", lv: ["湊成 10 顆", "平分給公主們", "幾個一數、一共幾顆"], gen: (l) => GEN.candy(l), story: (n) => `${n}做了好多魔法糖果，要分給好朋友，幫她算一算！` },
     numwords: { area: "eng", name: "英文數字魔法", icon: "🔟", lv: ["one 到 ten", "eleven 到 twenty", "英文加減法"], gen: (l) => GEN.numwords(l), story: (n) => `${n}的魔法城堡要用英文數字開門，幫她一起數！` },
     shapeeng: { area: "eng", name: "顏色形狀英文", icon: "🔷", lv: ["形狀的英文", "顏色加形狀", "How many？數一數"], gen: (l) => GEN.shapeeng(l), story: (n) => `${n}要用魔法積木蓋新城堡，用英文幫她找顏色和形狀！` },
-    position: { area: "eng", name: "動物在哪裡", icon: "📦", isNew: true, lv: ["看圖選 in / on / under / next to", "讀句子選圖", "看圖選句子"], gen: (l) => GEN.position(l), story: (n) => `${n}的動物朋友在城堡玩捉迷藏，用英文說出牠們躲在哪裡！` },
+    rhyme: { area: "eng", name: "押韻魔法", icon: "🎵", isNew: true, lv: ["看圖找押韻", "聽音找押韻", "補上第一個字母"], gen: (l) => GEN.rhyme(l), story: (n) => `${n}在寫魔法歌，歌詞要押韻才會發光！幫她找押韻的字！` },
+    position: { area: "eng", name: "動物在哪裡", icon: "📦", lv: ["看圖選 in / on / under / next to", "讀句子選圖", "看圖選句子"], gen: (l) => GEN.position(l), story: (n) => `${n}的動物朋友在城堡玩捉迷藏，用英文說出牠們躲在哪裡！` },
     opposites: { area: "eng", name: "相反詞魔法", icon: "🔄", lv: ["看圖找相反", "聽音找相反", "句子填相反詞"], gen: (l) => GEN.opposites(l), story: (n) => `${n}的魔法鏡子會把東西變成相反的樣子，用英文幫她找出來！` },
     sentences: { area: "eng", name: "公主說英文", icon: "💬", lv: ["打招呼和禮貌話", "I can / I am / I like", "句子填空"], gen: (l) => GEN.sentences(l), story: (n) => `${n}要去參加國外的舞會，跟她一起學會說英文句子！` },
-    ruler: { area: "math", name: "魔法尺量一量", icon: "📏", isNew: true, lv: ["比長短", "從 0 開始量", "不是從 0 開始量"], gen: (l) => GEN.ruler(l), story: (n) => `${n}要做魔法棒，用尺幫她量一量鉛筆有多長！` },
+    bonds: { area: "math", name: "數字合體魔法", icon: "🧩", isNew: true, lv: ["湊成 10", "數的分解", "十位和個位"], gen: (l) => GEN.bonds(l), story: (n) => `${n}的魔法數字要合體才能打開寶箱，幫她湊一湊、分一分！` },
+    ruler: { area: "math", name: "魔法尺量一量", icon: "📏", lv: ["比長短", "從 0 開始量", "不是從 0 開始量"], gen: (l) => GEN.ruler(l), story: (n) => `${n}要做魔法棒，用尺幫她量一量鉛筆有多長！` },
     chart: { area: "math", name: "公主的魔法圖表", icon: "📊", lv: ["3 種水果、最多最少", "4 種水果、多幾個", "1 個圖代表 2 個"], gen: (l) => GEN.chart(l), story: (n) => `${n}的果園大豐收！看懂魔法圖表，幫她數一數每種水果有多少！` },
     storymath: { area: "math", name: "公主故事數學", icon: "📖", lv: ["10 以內的故事", "20 以內的故事", "100 以內、兩步驟故事"], gen: (l) => GEN.storymath(l), story: (n) => `${n}打開魔法故事書，每一頁都有一個數學謎題，幫她算出答案！` },
     letters: { area: "eng", name: "字母", icon: "🔤", lv: ["大小寫配對", "聽音找開頭字母", "缺了哪個字母"], gen: (l) => GEN.letters(l), story: ENG_STORY },
@@ -1409,6 +1469,7 @@
           ${unitCard("sentences")}
           ${unitCard("opposites")}
           ${unitCard("position")}
+          ${unitCard("rhyme")}
         </div>`);
     }
   }
