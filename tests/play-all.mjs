@@ -38,7 +38,7 @@ const UNITS = [
   ...CATS.map((c) => ({ id: `words-${c}`, path: ["area:eng", "cats:words", `play:words-${c}`] })),
   ...CATS.map((c) => ({ id: `listen-${c}`, path: ["area:eng", "cats:listen", `play:listen-${c}`] })),
 ];
-const LEVELS = [1, 2, 3];
+const LEVELS = process.env.LV ? process.env.LV.split(",").map(Number) : [1, 2, 3, 4];
 if (process.env.UNIT) UNITS.splice(0, UNITS.length, ...UNITS.filter((u) => process.env.UNIT.split(",").includes(u.id)));
 const ROUNDS = UNITS.length * LEVELS.length;
 
@@ -98,7 +98,7 @@ async function playSpell(page, vp, where, wrong, shot) {
 }
 
 async function playMemory(page, vp, where, lv) {
-  const n = [4, 6, 8][lv - 1];
+  const n = [4, 6, 8, 10][lv - 1];
   await page.waitForSelector(".mgrid");
   const pairs = await page.$$eval(".mcard", (e) => e.map((x) => x.dataset.pair));
   if (pairs.length !== n * 2) fail(vp, where, `卡片 ${pairs.length} 張，預期 ${n * 2}`);
@@ -109,7 +109,7 @@ async function playMemory(page, vp, where, lv) {
   await page.click(`.mcard >> nth=${other}`);
   await page.waitForTimeout(450); // 等翻牌動畫結束再量大小
   await layoutCheck(page, vp, `${where} 翻開`);
-  if (lv === 3) await page.screenshot({ path: path.join(shots, `${vp}-memory-L3.png`), fullPage: true });
+  if (lv >= 3) await page.screenshot({ path: path.join(shots, `${vp}-memory-L${lv}.png`), fullPage: true });
   await page.clock.runFor(1000);
   if (await page.$$eval(".mcard.flipped", (e) => e.length)) fail(vp, where, "翻錯後卡片沒有蓋回去");
   const done = new Set();
@@ -126,7 +126,7 @@ async function playMemory(page, vp, where, lv) {
   if (!line.includes(`翻了 ${n + 1} 次`) || !line.includes("3 顆")) fail(vp, where, `結果不符: ${line}`);
   await page.click("#chest");
   await page.waitForSelector(".reward.sticker-new", { state: "visible", timeout: 3000 }).catch(() => fail(vp, where, "打開寶箱後沒有貼紙"));
-  if (lv < 3 && !(await page.$(`[data-go="lv:memory:${lv + 1}"]`))) fail(vp, where, "沒有解鎖下一關");
+  if (lv < 4 && !(await page.$(`[data-go="lv:memory:${lv + 1}"]`))) fail(vp, where, "沒有解鎖下一關");
   await layoutCheck(page, vp, `${where} 結果`);
   console.log(`  ✓ ${where}: ${line.trim()}`);
 }
@@ -157,6 +157,10 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   if (!(await page.$('.hero-main img[src*="princess-2"]'))) fail(vp.name, "hero", "首頁沒有顯示選的公主");
   await layoutCheck(page, vp.name, "home");
   await page.screenshot({ path: path.join(shots, `${vp.name}-home.png`), fullPage: true });
+  if (process.env.LV) { // LV=4: test one level only, with every level unlocked
+    await page.evaluate(() => { const d = JSON.parse(localStorage.getItem("kidsLearn.v1")); d.unlockAll = true; localStorage.setItem("kidsLearn.v1", JSON.stringify(d)); });
+    await page.reload(); await page.waitForSelector(".area-btn");
+  }
   const startStars = +(await page.textContent("#starCount"));
 
   for (const u of UNITS) for (const lv of LEVELS) {
@@ -211,13 +215,13 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
     if (await page.$eval("#gifts", (g) => getComputedStyle(g).display !== "none")) fail(vp.name, where, "寶箱還沒打開就看到貼紙");
     await page.click("#chest");
     await page.waitForSelector(".reward.sticker-new", { state: "visible", timeout: 3000 }).catch(() => fail(vp.name, where, "打開寶箱後沒有貼紙"));
-    if (lv < 3 && !(await page.$(`[data-go="lv:${u.id}:${lv + 1}"]`))) fail(vp.name, where, "沒有解鎖下一關");
+    if (lv < 4 && !(await page.$(`[data-go="lv:${u.id}:${lv + 1}"]`))) fail(vp.name, where, "沒有解鎖下一關");
     await layoutCheck(page, vp.name, `${where} 結果`);
     if (await page.$(".princess-new")) await page.screenshot({ path: path.join(shots, `${vp.name}-result-princess.png`), fullPage: true });
     console.log(`  ✓ ${where}: ${line.trim()}`);
   }
 
-  if (process.env.UNIT) { await ctx.close(); continue; } // 只測單一遊戲時跳過後面的整體檢查
+  if (process.env.UNIT || process.env.LV) { await ctx.close(); continue; } // 只測單一遊戲時跳過後面的整體檢查
   // 星星有存進 localStorage、重新整理後還在
   await page.reload();
   await page.waitForSelector("#starCount");
@@ -345,7 +349,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   await page.click('[data-hero="princess-1"]');
   await page.click('[data-go="area:math"]');
   await page.click('[data-go="play:clock"]');
-  if (!(await page.$('[data-go="lv:clock:3"]'))) fail(vp.name, "unlockAll", "全部解鎖後第 3 關沒有打開");
+  if (!(await page.$('[data-go="lv:clock:4"]'))) fail(vp.name, "unlockAll", "全部解鎖後第 4 關沒有打開");
   else console.log("  ✓ 家長小角落：重設、全部解鎖");
 
   await ctx.close();

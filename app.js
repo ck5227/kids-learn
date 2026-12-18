@@ -402,10 +402,10 @@
   function compareQ(leftHtml, rightHtml, lv, ans, text, dotsL = "", dotsR = "") {
     return {
       prompt: `<div class="q-text">比一比，中間要放哪個符號？</div>
-        <div class="compare-row">
-          <div class="compare-side"><div class="${lv === 3 ? "q-mid" : "q-big"}">${leftHtml}</div>${dotsL}</div>
+        <div class="compare-row ${lv === 4 ? "both" : ""}">
+          <div class="compare-side"><div class="${lv >= 3 ? "q-mid" : "q-big"}">${leftHtml}</div>${dotsL}</div>
           <div class="compare-box">?</div>
-          <div class="compare-side"><div class="q-big">${rightHtml}</div>${dotsR}</div>
+          <div class="compare-side"><div class="${lv === 4 ? "q-mid" : "q-big"}">${rightHtml}</div>${dotsR}</div>
         </div>`,
       options: [
         { label: `＞<small style="font-size:.5em">大於</small>`, value: ">" },
@@ -1004,8 +1004,8 @@
   const POS_ZH = { in: "裡面", on: "上面", under: "下面", "next to": "旁邊" };
   const POS_OBJ = { box: { zh: "箱子", pos: ["in", "on", "next to"] }, table: { zh: "桌子", pos: ["on", "under", "next to"] } };
   const POS_BANK = POS_ANIMALS.flatMap((a) => Object.keys(POS_OBJ).flatMap((o) => POS_OBJ[o].pos.map((p) => [a, o, p])));
-  function posSvg(a, obj, pos) {
-    const e = (x, y, size = 42) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle">${a[2]}</text>`;
+  function posSvg(a, obj, pos, second) {
+    const at = (w) => (x, y, size = 42) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle">${w[2]}</text>`, e = at(a);
     const floor = `<line x1="4" y1="124" x2="216" y2="124" stroke="#adb5bd" stroke-width="3"/>`;
     let out;
     if (obj === "box") {
@@ -1015,6 +1015,11 @@
     } else {
       const table = `<rect x="44" y="70" width="112" height="9" rx="2" fill="#a0673a" stroke="#2b3a55" stroke-width="2"/><rect x="52" y="79" width="8" height="45" fill="#a0673a" stroke="#2b3a55" stroke-width="2"/><rect x="140" y="79" width="8" height="45" fill="#a0673a" stroke="#2b3a55" stroke-width="2"/>`;
       out = table + (pos === "on" ? e(100, 66) : pos === "under" ? e(100, 120, 38) : e(190, 120));
+    }
+    if (second) { // a second animal: the caller never combines in + on the box
+      const [b, p2] = second, e2 = at(b);
+      if (p2 === "in") out = `<rect x="66" y="70" width="68" height="54" fill="#c98a4b" stroke="#2b3a55" stroke-width="2"/>${e2(100, 104)}<rect x="66" y="84" width="68" height="40" fill="#e0a868" stroke="#2b3a55" stroke-width="2"/>${e(182, 120)}`;
+      else out += p2 === "on" ? e2(100, obj === "box" ? 78 : 66) : p2 === "under" ? e2(100, 120, 38) : e2(obj === "box" ? 182 : 190, 120);
     }
     return `<svg class="pos-svg" viewBox="0 24 220 106" role="img" aria-label="${a[1]}在${POS_OBJ[obj].zh}${POS_ZH[pos]}">${floor}${out}</svg>`;
   }
@@ -1111,7 +1116,7 @@
       };
     },
     chart(lv) {
-      const n = lv === 1 ? 3 : 4, per = lv === 3 ? 2 : 1, max = lv === 1 ? 6 : lv === 2 ? 9 : 8;
+      const n = lv === 1 ? 3 : 4, per = lv === 4 ? 5 : lv === 3 ? 2 : 1, max = lv === 1 || lv === 4 ? 6 : lv === 2 ? 9 : 8;
       let kinds, counts;
       do { kinds = shuffle(CHART_FRUITS).slice(0, n); counts = kinds.map(() => rand(1, max)); }
       while (new Set(counts).size < n); // every row differs, so "most" and "fewest" have one answer
@@ -1120,17 +1125,18 @@
       const key = per > 1 ? `<div class="ckey">💡 每 1 個圖代表 <b>${per}</b> 個水果</div>` : "";
       const graph = `<div class="chart" aria-hidden="true">${rows}</div>${key}`;
       const fruitOpts = (ans) => kinds.map((k, i) => ({ label: `<span class="big-emoji">${k[2]}</span>`, value: i, aria: k[1] }));
-      const t = pick(lv === 1 ? ["most", "least", "count"] : lv === 2 ? ["diff", "sum", "most", "count"] : ["count", "diff", "sum"]);
+      const t = pick(lv === 1 ? ["most", "least", "count"] : lv === 2 ? ["diff", "sum", "most", "count"] : lv === 3 ? ["count", "diff", "sum"] : ["diff", "sum", "all"]);
       const hi = real.indexOf(Math.max(...real)), lo = real.indexOf(Math.min(...real));
       if (t === "most" || t === "least") {
         const ans = t === "most" ? hi : lo;
         return { prompt: `<div class="q-text">看圖表：哪一種水果${t === "most" ? "最多" : "最少"}？</div>${graph}`, options: fruitOpts(ans), answer: ans, answerText: `${name(ans)}${t === "most" ? "最多" : "最少"}，有 ${real[ans]} 個` };
       }
+      if (t === "all") { const all = real.reduce((x, y) => x + y, 0); return { prompt: `<div class="q-text">看圖表：全部的水果一共有幾個？</div>${graph}`, options: numOpts(all, 0, 100), answer: all, answerText: `${real.join(" + ")} = ${all}` }; }
       const [a, b] = shuffle(kinds.map((_, i) => i)).slice(0, 2);
       if (t === "count") return { prompt: `<div class="q-text">看圖表：${name(a)}有幾個？</div>${graph}`, options: numOpts(real[a], 0, max * per + 2), answer: real[a], answerText: per > 1 ? `${counts[a]} 個圖 × ${per} = ${real[a]} 個` : `${name(a)}有 ${real[a]} 個` };
-      if (t === "sum") return { prompt: `<div class="q-text">看圖表：${name(a)}和${name(b)}一共有幾個？</div>${graph}`, options: numOpts(real[a] + real[b], 0, 40), answer: real[a] + real[b], answerText: `${real[a]} + ${real[b]} = ${real[a] + real[b]}` };
+      if (t === "sum") return { prompt: `<div class="q-text">看圖表：${name(a)}和${name(b)}一共有幾個？</div>${graph}`, options: numOpts(real[a] + real[b], 0, 60), answer: real[a] + real[b], answerText: `${real[a]} + ${real[b]} = ${real[a] + real[b]}` };
       const [big, small] = real[a] > real[b] ? [a, b] : [b, a], d = real[big] - real[small];
-      return { prompt: `<div class="q-text">看圖表：${name(big)}比${name(small)}多幾個？</div>${graph}`, options: numOpts(d, 0, 20), answer: d, answerText: `${real[big]} − ${real[small]} = ${d}` };
+      return { prompt: `<div class="q-text">看圖表：${name(big)}比${name(small)}多幾個？</div>${graph}`, options: numOpts(d, 0, 30), answer: d, answerText: `${real[big]} − ${real[small]} = ${d}` };
     },
     storymath(lv) {
       let text, ans, work;
@@ -1236,7 +1242,7 @@
   });
 
   // ---------- units & levels ----------
-  const LV_TAG = ["", "🌱 第 1 關・基礎", "🚀 第 2 關・進階", "👑 第 3 關・挑戰"];
+  const LV_TAG = ["", "🌱 第 1 關・基礎", "🚀 第 2 關・進階", "👑 第 3 關・挑戰", "🔮 第 4 關・大師"];
   const ENG_STORY = (n) => `${n}要學會英文魔法咒語，幫她找出正確的字！`;
   const UNITS = {
     count: { area: "math", name: "數一數", icon: "🔢", lv: ["1–20 數一數", "十個一數，數到 50", "數到 100、找規律"], gen: (l) => GEN.count(l), story: (n) => `${n}的魔法花園長出好多東西，幫她數一數！` },
@@ -1276,6 +1282,209 @@
     UNITS[`words-${cat}`] = { area: "eng", group: "words", cat, isNew: NEW_CATS.includes(cat), name: `看圖選字・${w.zh}`, icon: w.icon, lv: ["看圖選字", "拼字找一找", "看字選圖"], gen: (l) => GEN.words(cat, l), story: ENG_STORY };
     UNITS[`listen-${cat}`] = { area: "eng", group: "listen", cat, isNew: NEW_CATS.includes(cat), name: `聽音選圖・${w.zh}`, icon: w.icon, lv: ["聽音選圖（4 選 1）", "聽音選圖（6 選 1）", "聽音選拼字"], gen: (l) => GEN.listen(cat, l), story: ENG_STORY };
   }
+
+  // ---------- level 4 (master): a harder kind of thinking for every game, kept apart from levels 1-3 ----------
+  // Three-step stories, some with a number that is not needed: [make numbers, text, solve -> [answer, working]]
+  const STORY_HARD = [
+    [() => [rand(20, 50), rand(5, 20), rand(5, 15), rand(2, 9)], (a, b, c, d) => `公主有 ${a} 顆寶石，撿到 ${b} 顆，送給朋友 ${c} 顆，又弄丟 ${d} 顆，現在有幾顆？`, (a, b, c, d) => [a + b - c - d, `${a} + ${b} − ${c} − ${d}`]],
+    [() => [rand(12, 40), rand(3, 9), rand(6, 10)], (a, b, c) => `公主今年 ${c} 歲，她有 ${a} 張貼紙，用掉了 ${b} 張，還剩幾張貼紙？`, (a, b) => [a - b, `${a} − ${b}（年齡用不到）`]],
+    [() => [rand(2, 6), rand(3, 9), rand(2, 9)], (a, b, c) => `每個籃子有 ${b} 顆蘋果，公主有 ${a} 籃，另外還有 ${c} 顆，一共有幾顆？`, (a, b, c) => [a * b + c, `${a} × ${b} + ${c}`]],
+    [() => [rand(3, 6), rand(4, 9), rand(2, 9)], (a, b, c) => `一盒有 ${b} 塊餅乾，公主買了 ${a} 盒，吃掉 ${c} 塊，還剩幾塊？`, (a, b, c) => [a * b - c, `${a} × ${b} − ${c}`]],
+    [() => [rand(15, 40), rand(3, 12), rand(3, 12)], (a, b, c) => `姐姐有 ${a} 朵花，妹妹比姐姐少 ${b} 朵，公主比妹妹多 ${c} 朵，公主有幾朵？`, (a, b, c) => [a - b + c, `${a} − ${b} + ${c}`]],
+    [() => [rand(12, 30), rand(12, 30)], (a, b) => `蛋糕 ${a} 元，果汁 ${b} 元。公主兩樣都買，付了 100 元，要找回幾元？`, (a, b) => [100 - a - b, `100 − ${a} − ${b}`]],
+    [() => [rand(2, 5), rand(5, 18)], (a, b) => `鉛筆一枝 ${b} 元，公主買 ${a} 枝，付了 100 元，要找回幾元？`, (a, b) => [100 - a * b, `100 − ${a} × ${b}`]],
+    [() => [rand(20, 60), rand(5, 30)], (a, b) => `公主送給妹妹 ${b} 顆糖果以後，還剩 ${a} 顆。她原來有幾顆？`, (a, b) => [a + b, `${a} + ${b}`]],
+    [() => [rand(10, 40), rand(15, 50)], (a, b) => `公主撿到 ${a} 個貝殼以後，一共有 ${a + b} 個。她原來有幾個？`, (a, b) => [b, `${a + b} − ${a}`]],
+    [() => [rand(2, 5), rand(3, 9)], (a, b) => `${a * b} 顆草莓平分給 ${a} 位公主，每位吃掉 1 顆後，每位還剩幾顆？`, (a, b) => [b - 1, `${a * b} ÷ ${a} − 1`]],
+    [() => [rand(10, 25), rand(3, 10)], (a, b) => `公主做了 ${a} 張卡片，王子比她多做 ${b} 張，他們一共做了幾張？`, (a, b) => [a + a + b, `${a} + ${a + b}`]],
+    [() => [rand(4, 12), rand(4, 12)], (a, b) => `公主排隊看表演，她前面有 ${a} 人，後面有 ${b} 人，這一排一共有幾人？`, (a, b) => [a + b + 1, `${a} + 1 + ${b}`]],
+  ];
+  // Word order: [sentence, Chinese]. The last two words never make sense swapped.
+  const ORDER = [["I like my red bag.", "我喜歡我的紅色包包。"], ["She has a small dog.", "她有一隻小狗。"], ["The cat is very happy.", "這隻貓很開心。"], ["We can play soccer.", "我們會踢足球。"],
+    ["I want to eat pizza.", "我想吃披薩。"], ["He is my good friend.", "他是我的好朋友。"], ["The princess has a crown.", "公主有一頂皇冠。"], ["I can see the moon.", "我看得到月亮。"],
+    ["They are in the castle.", "他們在城堡裡。"], ["My mom likes blue flowers.", "我媽媽喜歡藍色的花。"], ["The bird is on the tree.", "小鳥在樹上。"], ["I go to school today.", "我今天去上學。"],
+    ["We are at the party.", "我們在派對上。"], ["She is reading a book.", "她正在讀一本書。"], ["The bear is under the table.", "熊在桌子下面。"], ["I drink milk every day.", "我每天喝牛奶。"],
+    ["This is my new dress.", "這是我的新洋裝。"], ["He can ride a bike.", "他會騎腳踏車。"], ["I have two big eyes.", "我有兩個大眼睛。"], ["The sun is very hot.", "太陽很熱。"]];
+  const TENSW = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+  const bigNum = (n) => (n <= 20 ? NUMW[n] : `${TENSW[Math.floor(n / 10)]}${n % 10 ? `-${NUMW[n % 10]}` : ""}`);
+  const RHYME_BIG = ["at", "og", "ee", "ox", "oat", "air"]; // groups with three words
+  const scramble = (w) => { let t; do { t = shuffle(w.split("")).join(""); } while (t === w); return t; };
+  const capFirst = (words) => { const t = words.map((w, i) => (i === 0 ? w[0].toUpperCase() + w.slice(1) : w)).join(" "); return `${t}.`; };
+  const txt = (w) => `<span style="${fontKid}">${w}</span>`;
+
+  const GEN4 = {
+    count() {
+      const step = pick([2, 3, 4, 5, 10]), up = Math.random() < 0.5, lo = rand(0, 40), seq = Array.from({ length: 6 }, (_, i) => lo + i * step);
+      if (!up) seq.reverse();
+      const k = rand(1, 4), ans = seq[k];
+      return { prompt: `<div class="q-text">數列中間少了一個數，是多少？</div><div class="q-equation seq">${seq.map((v, i) => (i === k ? BLANK : v)).join(", ")}</div>`, options: numOpts(ans, 0, 100), answer: ans, answerText: `每次${up ? "多" : "少"} ${step}，是 ${ans}` };
+    },
+    add10() {
+      let a, b, c, o1, o2, ans;
+      do { a = rand(2, 12); b = rand(1, 9); c = rand(1, 9); o1 = pick(["+", "−"]); o2 = pick(["+", "−"]); ans = o1 === "+" ? a + b : a - b; if (ans < 0 || ans > 20) { ans = -1; continue; } ans = o2 === "+" ? ans + c : ans - c; } while (ans < 0 || ans > 20);
+      const hideB = Math.random() < 0.5, hid = hideB ? b : c, line = (x, y) => `${a} ${o1} ${x} ${o2} ${y} = ${ans}`;
+      return { prompt: `<div class="q-text">? 要填多少？</div><div class="q-equation long">${hideB ? line(BLANK, c) : line(b, BLANK)}</div>`, options: numOpts(hid, 0, 12), answer: hid, answerText: line(b, c) };
+    },
+    add20() {
+      const b = rand(11, 49), c = rand(11, 49), sum = b + c, t = rand(0, 3);
+      const [html, ans] = t === 0 ? [`${b} + ${BLANK} = ${sum}`, c] : t === 1 ? [`${BLANK} − ${b} = ${c}`, sum] : t === 2 ? [`${sum} − ${BLANK} = ${b}`, c] : [`${BLANK} + ${c} = ${sum}`, b];
+      return { prompt: `<div class="q-text">兩位數偵探：? 是多少？</div>${eq(html)}`, options: numOpts(ans, 0, 100), answer: ans, answerText: html.replace(BLANK, ans) };
+    },
+    compare() {
+      const side = () => { const plus = Math.random() < 0.5, a = plus ? rand(10, 60) : rand(30, 90), b = rand(3, 25); return [plus ? a + b : a - b, `${a} ${plus ? "+" : "−"} ${b}`]; };
+      const [va, ta] = side(); let vb, tb;
+      if (Math.random() < 0.3) { const d = rand(2, 9); [vb, tb] = [va, `${va - d} + ${d}`]; } else do { [vb, tb] = side(); } while (Math.abs(va - vb) > 12);
+      return compareQ(ta, tb, 4, sym(va, vb), `${ta} = ${va}，${tb} = ${vb}，所以 ${va} ${fullSym[sym(va, vb)]} ${vb}`);
+    },
+    shapes() {
+      const pool = Object.keys(SHAPES).filter((k) => SHAPES[k].corners > 0 && SHAPES[k].corners <= 6);
+      const list = Array.from({ length: pick([2, 3]) }, () => pick(pool)), ans = list.reduce((n, k) => n + SHAPES[k].corners, 0), sides = Math.random() < 0.5;
+      return { prompt: `<div class="q-text">這些圖形一共有幾${sides ? "條邊" : "個角"}？</div><div class="shape-scene few">${list.map((k) => shapeSvg(k, pick(SHAPE_COLORS))).join("")}</div>`, options: numOpts(ans, 3, 20), answer: ans, answerText: `${list.map((k) => SHAPES[k].corners).join(" + ")} = ${ans}` };
+    },
+    clock() {
+      const hr = rand(1, 12), min = rand(0, 11) * 5, d = rand(2, 10) * 5, later = Math.random() < 0.6;
+      const at = (m) => { const x = ((m % 720) + 720) % 720; return [Math.floor(x / 60) || 12, x % 60]; };
+      const now = (hr % 12) * 60 + min, end = now + (later ? d : -d), key = ([H, M]) => `${H}:${M}`, ans = at(end);
+      const set = new Map([[key(ans), ans]]);
+      for (const m of shuffle([end + 60, end - 60, end + 5, end - 5, now + (later ? -d : d), end + 10])) if (set.size < 4) set.set(key(at(m)), at(m));
+      return { prompt: `<div class="q-text">現在是 ${minName(hr, min)}，${d} 分鐘${later ? "後" : "前"}是幾點幾分？</div><div class="pic">${clockSvg(hr, min)}</div>`,
+        options: shuffle([...set.values()]).map((t) => ({ label: minName(...t), value: key(t), cls: "word" })), answer: key(ans), answerText: minName(...ans) };
+    },
+    money() {
+      if (Math.random() < 0.5) {
+        const [a, b] = shuffle(SHOP).slice(0, 2), pa = rand(12, 48), pb = rand(12, 48), ans = 100 - pa - pb;
+        return { prompt: `<div class="q-text">買${a.zh}和${b.zh}，付 100 元，要找回多少錢？</div><div class="shop-row">${shopItem(a, pa)}${shopItem(b, pb)}</div>`, options: numOpts(ans, 0, 100), answer: ans, answerText: `100 − ${pa} − ${pb} = ${ans} 元` };
+      }
+      const it = pick(SHOP), n = rand(2, 5), price = rand(3, 19), ans = n * price;
+      return { prompt: `<div class="q-text">${it.zh}一個 ${price} 元，買 ${n} 個要幾元？</div>${shopItem(it, price)}`, options: numOpts(ans, 0, 100), answer: ans, answerText: `${Array(n).fill(price).join(" + ")} = ${ans} 元` };
+    },
+    pattern() {
+      const t = rand(0, 2); let seq, why;
+      if (t === 0) { const a = rand(1, 12), d = rand(1, 3); seq = [a]; for (let i = 0; i < 5; i++) seq.push(seq[i] + d + i); why = `每次多加 1：+${d}、+${d + 1}、+${d + 2}…`; }
+      else if (t === 1) { const a = rand(1, 3); seq = [0, 1, 2, 3, 4].map((i) => a * 2 ** i); why = "每次變成 2 倍"; }
+      else { const a = rand(3, 20), x = rand(4, 9), y = rand(1, 3); seq = [a]; for (let i = 0; i < 5; i++) seq.push(seq[i] + (i % 2 ? -y : x)); why = `先 +${x}，再 −${y}，一直重複`; }
+      const ans = seq.pop();
+      return { prompt: `<div class="q-text">祕密規律！下一個數是多少？</div><div class="q-equation seq">${seq.join(", ")}, ${BLANK}</div>`, options: numOpts(ans, 0, 80), answer: ans, answerText: `${why}，是 ${ans}` };
+    },
+    lineup() {
+      const who = pick(WORDS.animals.list), pic = `<div class="pic small">${guestPic(who)}</div>`;
+      if (Math.random() < 0.5) {
+        const f = rand(2, 9), b = rand(2, 9), ans = f + b + 1;
+        return { prompt: `<div class="q-text">${who[1]}的前面有 ${f} 位、後面有 ${b} 位，這一排一共有幾位？</div>${pic}`, options: numOpts(ans, 1, 25), answer: ans, answerText: `${f} + 1 + ${b} = ${ans} 位（要把${who[1]}也算進去）` };
+      }
+      const n = rand(7, 15), k = rand(2, n - 1), ans = n - k + 1;
+      return { prompt: `<div class="q-text">一排有 ${n} 位，${who[1]}從前面數是第 ${k} 位，從後面數是第幾位？</div>${pic}`, options: numOpts(ans, 1, 16), answer: ans, answerText: `後面有 ${n - k} 位，所以是第 ${ans} 位` };
+    },
+    candy() {
+      if (Math.random() < 0.5) {
+        const kids = rand(2, 5), each = rand(2, 5), left = rand(1, kids - 1), total = kids * each + left, askLeft = Math.random() < 0.5, ans = askLeft ? left : each;
+        return { prompt: `<div class="q-text">${total} 顆糖平分給 ${kids} 位公主，每位要一樣多，${askLeft ? "最後會剩下幾顆" : "每位最多拿幾顆"}？</div>${candyRow(total)}`, options: numOpts(ans, 0, 10), answer: ans, answerText: `每位 ${each} 顆，剩下 ${left} 顆` };
+      }
+      const a = rand(3, 9), b = rand(3, 9), ans = a * b;
+      return { prompt: `<div class="q-text">${a} 個罐子，每罐 ${b} 顆糖，一共有幾顆？</div><div class="bignum">${a} × ${b}</div>`, options: numOpts(ans, 0, 99), answer: ans, answerText: `${Array(a).fill(b).join(" + ")} = ${ans}` };
+    },
+    bonds() {
+      if (Math.random() < 0.5) {
+        const t = rand(1, 7), o = rand(11, 19), ans = t * 10 + o;
+        return { prompt: `<div class="q-text">${t} 個十和 ${o} 個一，合起來是多少？</div>${tensOnes(t, o)}`, options: numOpts(ans, 10, 99), answer: ans, answerText: `${t * 10} + ${o} = ${ans}` };
+      }
+      const a = rand(1, 19) * 5, ans = 100 - a;
+      return { prompt: `<div class="q-text">100 可以分成 ${a} 和多少？</div><div class="bond" aria-hidden="true"><b>100</b><span>${a}</span><span>${BLANK}</span></div>`, options: shuffle([ans, ...shuffle([ans + 10, ans - 10, ans + 5, ans - 5].filter((v) => v > 0 && v < 100)).slice(0, 3)]).map((v) => ({ label: v, value: v })), answer: ans, answerText: `${a} + ${ans} = 100` };
+    },
+    ruler() {
+      const [c1, c2] = shuffle(PENCILS), sum = Math.random() < 0.5; let s1, l1, s2, l2;
+      do { s1 = rand(0, 4); l1 = rand(2, RULER_MAX - s1); s2 = rand(0, 4); l2 = rand(2, RULER_MAX - s2); } while (l1 === l2);
+      const ans = sum ? l1 + l2 : Math.abs(l1 - l2);
+      return { prompt: `<div class="q-text">${sum ? "兩枝鉛筆接起來，一共有幾公分？" : "長的鉛筆比短的多幾公分？"}</div><div class="pic wide two-rulers">${measureSvg(s1, l1, c1[1])}${measureSvg(s2, l2, c2[1])}</div>`,
+        options: numOpts(ans, 0, 20), answer: ans, answerText: sum ? `${l1} + ${l2} = ${ans} 公分` : `${Math.max(l1, l2)} − ${Math.min(l1, l2)} = ${ans} 公分` };
+    },
+    storymath() {
+      const [nums, say, solve] = deal("story4", STORY_HARD), n = nums(), [ans, work] = solve(...n);
+      return { prompt: `<div class="q-text">故事偵探：想清楚再算！</div><div class="story">${say(...n)}</div><div class="zh" data-reveal="${work} = ${ans}"></div>`, options: numOpts(ans, 0, 100), answer: ans, answerText: `${work} = ${ans}` };
+    },
+    letters() {
+      const [cat, item] = pick(PICTURED.filter(([, i]) => i[0].length >= 4)), w = item[0], [i, j] = shuffle(w.split("").map((_, k) => k)).slice(0, 2).sort((a, b) => a - b), ans = `${w[i]} ${w[j]}`;
+      const set = new Set([ans]); if (w[i] !== w[j]) set.add(`${w[j]} ${w[i]}`);
+      while (set.size < 4) { const r = pick(LETTERS).toLowerCase(); set.add(Math.random() < 0.5 ? `${w[i]} ${r}` : `${r} ${w[j]}`); }
+      return { prompt: `<div class="q-text">缺了兩個字母，是哪兩個？</div><div class="pic small">${wordPic(cat, item)}</div><div class="spell" style="${fontKid}">${w.split("").map((c, k) => (k === i || k === j ? `<span class="miss">_</span>` : c)).join("")}</div>${sayBtn(w)}`,
+        options: shuffle([...set]).map((x) => ({ label: txt(x.replace(" ", "、")), value: x, cls: "word" })), answer: ans, answerText: `${w}（${item[1]}）`, speak: w };
+    },
+    words(cat) {
+      const list = WORDS[cat].list, item = pick(list);
+      // wrong options are the words closest in length, so counting letters is not enough
+      const near = shuffle(list.filter((x) => x !== item)).sort((x, y) => Math.abs(x[0].length - item[0].length) - Math.abs(y[0].length - item[0].length)).slice(0, 3);
+      return { prompt: `<div class="q-text">字母被魔法打亂了，原來是哪個字？</div>${enText(scramble(item[0]))}<div class="zh" data-reveal="${esc(item[1])}"></div>`,
+        options: shuffle([item, ...near]).map((c) => ({ label: txt(c[0]), value: c[0], cls: c[0].length >= 9 ? "word long" : "word" })), answer: item[0], answerText: `${item[0]}（${item[1]}）`, speak: item[0] };
+    },
+    listen(cat) {
+      const [a, b, c] = shuffle(WORDS[cat].list), say = `${a[0]}, ${b[0]}`;
+      return { prompt: `<div class="q-text">聽兩個字，選出順序正確的圖！</div><button class="btn speak-btn big-speak" data-say="${esc(say)}" aria-label="再聽一次">🔊</button><div class="zh" data-reveal="${esc(`${a[0]}（${a[1]}）→ ${b[0]}（${b[1]}）`)}"></div>`,
+        options: shuffle([[a, b], [b, a], [a, c], [c, b]]).map(([x, y]) => ({ label: `<span class="duo">${wordPic(cat, x, true)}${wordPic(cat, y, true)}</span>`, value: `${x[0]}+${y[0]}`, cls: "pic-opt", aria: `${x[1]}、${y[1]}` })),
+        answer: `${a[0]}+${b[0]}`, answerText: `${a[0]}、${b[0]}`, speak: say, autoSpeak: true };
+    },
+    spell() {
+      const [, item] = pick(PICTURED.filter(([, i]) => i[0].length >= 5)), w = item[0];
+      const extra = shuffle("abcdefghijklmnopqrstuvwxyz".split("").filter((c) => !w.includes(c))).slice(0, 4);
+      return { type: "spell", word: w, tiles: shuffle([...w.split(""), ...extra]), options: [], prompt: `<div class="q-text">沒有圖了！聽聲音、看中文拼出來</div><div class="situ">${esc(item[1])}</div>${sayBtn(w)}`, answer: w, answerText: `${w}（${item[1]}）`, speak: w, autoSpeak: true };
+    },
+    wardrobe() {
+      const [x, y] = shuffle(CLOTHES), [c, d, e] = shuffle(CLOTH_COLORS), name = (p, q) => `${p[0]} ${x[0]} and ${q[0]} ${y[0]}`, ans = name(c, d);
+      return { prompt: `<div class="q-text">讀一讀，哪一組是${heroName()}要的？</div>${enText(ans, "sentence")}${sayBtn(ans)}${revealZh(`${c[1]}的${x[1]}和${d[1]}的${y[1]}`)}`,
+        options: shuffle([[c, d], [d, c], [c, e], [e, d]]).map(([p, q]) => ({ label: `<span class="duo">${clothSvg(x, p[2])}${clothSvg(y, q[2])}</span>`, value: name(p, q), cls: "pic-opt", aria: `${p[1]}${x[1]}、${q[1]}${y[1]}` })), answer: ans, answerText: ans, speak: ans };
+    },
+    days() {
+      const k = rand(0, 6), n = rand(2, 3), later = Math.random() < 0.5, d = DAYS[k], ans = DAYS[(k + (later ? n : 7 - n)) % 7], en = later ? `Today is ${d[0]}. In ${NUMW[n]} days it is ___.` : `Today is ${d[0]}. ${n === 2 ? "Two" : "Three"} days ago it was ___.`;
+      return { prompt: `<div class="q-text">想一想，是星期幾？</div><div class="sentence" style="${fontKid}">${en.replace("___", BLANK)}</div>${sayBtn(en.replace("___", "what day"))}${revealZh(`今天是${d[1]}，${n} 天${later ? "後" : "前"}是${ans[1]}`)}`, options: dayOpts(ans), answer: ans[0], answerText: `${ans[0]}（${ans[1]}）`, speak: en.replace("___", ans[0]) };
+    },
+    numwords() {
+      const n = rand(2, 9) * 10 + rand(1, 9), flip = (n % 10) * 10 + Math.floor(n / 10), set = new Set([n]);
+      for (const v of shuffle([flip, n + 10, n - 10, n + 1, n - 1])) if (set.size < 4 && v > 20 && v < 100) set.add(v);
+      while (set.size < 4) set.add(rand(21, 99));
+      const opts = shuffle([...set]);
+      if (Math.random() < 0.5) return { prompt: `<div class="q-text">這個英文是數字幾？</div>${enText(bigNum(n), "sentence")}${sayBtn(bigNum(n))}`, options: opts.map((v) => ({ label: v, value: v })), answer: n, answerText: `${bigNum(n)} 是 ${n}`, speak: bigNum(n), autoSpeak: true };
+      return { prompt: `<div class="q-text">這個數字的英文怎麼說？</div><div class="bignum">${n}</div>`, options: opts.map((v) => ({ label: bigNum(v), value: v, speak: bigNum(v), cls: "sent" })), answer: n, answerText: `${n} 是 ${bigNum(n)}`, speak: bigNum(n), cols: 1 };
+    },
+    shapeeng() {
+      const [s1, s2] = shuffle(EN_SHAPES), [c, c2, c3] = shuffle(EN_COLORS), items = Array.from({ length: 9 }, () => [pick([c, c, c2, c3]), pick([s1, s1, s2])]);
+      const not = Math.random() < 0.5, ans = items.filter(([cc, ss]) => (not ? ss === s1 && cc !== c : cc === c)).length;
+      const q = not ? `How many ${s1}s are not ${c[0]}?` : `How many shapes are ${c[0]}?`, zh = not ? `有幾個${SHAPES[s1].zh}不是${c[1]}？` : `有幾個形狀是${c[1]}？`;
+      return { prompt: `<div class="q-text">讀清楚，再數一數</div>${enText(q, "sentence")}${sayBtn(q)}<div class="shape-scene">${items.map(([cc, ss]) => cShape(ss, cc)).join("")}</div>${revealZh(zh)}`, options: numOpts(ans, 0, 9), answer: ans, answerText: `${ans} 個（${zh}）`, speak: NUMW[ans] };
+    },
+    sentences() {
+      const [en, zh] = deal("order", ORDER), w = en.slice(0, -1).split(" "), low = [w[0] === "I" ? "I" : w[0].toLowerCase(), ...w.slice(1)], n = low.length;
+      const wrong = [[...low.slice(1), low[0]], [...low.slice(0, n - 2), low[n - 1], low[n - 2]]].map(capFirst);
+      let mix; do { mix = shuffle(low); } while (mix.join() === low.join());
+      return { prompt: `<div class="q-text">哪一句的順序是對的？</div><div class="chips" aria-hidden="true">${mix.map((x) => `<span>${x}</span>`).join("")}</div><div class="situ">${esc(zh)}</div>`, options: shuffle([en, ...wrong]).map((x) => ({ label: esc(x), value: x, speak: x, cls: "sent" })), answer: en, answerText: en, speak: en, cols: 1 };
+    },
+    opposites() {
+      const pairs = shuffle(OPP.filter((_, i) => i % 2 === 0)), real = pairs.slice(0, 3).map((x) => [x[0], x[3]]), odd = [pairs[3][0], pairs[4][3]];
+      return { prompt: `<div class="q-text">找出搗蛋鬼：哪一組<b>不是</b>相反詞？</div><div class="scene-emoji" aria-hidden="true">🕵️‍♀️</div>`, options: shuffle([odd, ...real]).map((x) => ({ label: `${x[0]} – ${x[1]}`, value: x.join("-"), speak: x.join(", "), cls: "sent" })), answer: odd.join("-"), answerText: `${odd[0]} 的相反是 ${pairs[3][3]}，不是 ${odd[1]}`, speak: `${odd[0]}, ${pairs[3][3]}` };
+    },
+    position() {
+      const obj = pick(["box", "table"]), [p1, p2] = shuffle(obj === "box" ? pick([["in", "next to"], ["on", "next to"]]) : pick([["on", "under"], ["on", "next to"], ["under", "next to"]])), [a, b, c] = shuffle(POS_ANIMALS), svg = `<div class="pic wide">${posSvg(a, obj, p1, [b, p2])}</div>`;
+      if (Math.random() < 0.5) {
+        const q = `Where is the ${a[0]}?`, say = (x) => `It is ${x} the ${obj}.`;
+        return { prompt: `<div class="q-text">看圖回答問題</div>${svg}${enText(q, "sentence")}${sayBtn(q)}${revealZh(`${a[1]}在${POS_OBJ[obj].zh}${POS_ZH[p1]}`)}`, options: shuffle([p1, p2, pick(["in", "on", "under", "next to"].filter((x) => x !== p1 && x !== p2))]).map((x) => ({ label: say(x), value: x, speak: say(x), cls: "sent" })), answer: p1, answerText: say(p1), speak: say(p1), cols: 1 };
+      }
+      const q = `Who is ${p1} the ${obj}?`;
+      return { prompt: `<div class="q-text">看圖回答問題</div>${svg}${enText(q, "sentence")}${sayBtn(q)}${revealZh(`誰在${POS_OBJ[obj].zh}${POS_ZH[p1]}？`)}`, options: shuffle([a, b, c]).map((x) => ({ label: `The ${x[0]}.`, value: x[0], speak: `The ${x[0]}.`, cls: "sent" })), answer: a[0], answerText: `The ${a[0]}.（${a[1]}）`, speak: `The ${a[0]}.`, cols: 1 };
+    },
+    rhyme() {
+      const g = pick(RHYME_BIG), same = RHYME.filter((x) => x[3] === g), odd = deal("rhyme4", RHYME.filter((x) => !RHYME_BIG.includes(x[3])));
+      return { prompt: `<div class="q-text">找出搗蛋鬼：哪一個字<b>沒有</b>押韻？</div><div class="scene-emoji" aria-hidden="true">🕵️‍♀️</div>${revealZh(`${same.map((x) => x[0]).join("、")} 押韻`)}`, options: shuffle([odd, ...same]).map((x) => ({ label: txt(x[0]), value: x[0], speak: x[0], cls: "word" })), answer: odd[0], answerText: `${odd[0]}（${odd[1]}）沒有押韻`, speak: odd[0] };
+    },
+  };
+  const LV4_TEXT = { count: "缺數偵探、倒著數", add10: "三個數，找出缺的數", add20: "兩位數，找出缺的數", compare: "兩邊都是算式", shapes: "好幾個圖形合起來算", clock: "幾分鐘後、幾分鐘前", money: "買兩樣找錢、買好幾個",
+    pattern: "祕密數字規律", lineup: "不看圖，想一想", candy: "分不完剩幾顆、乘法", bonds: "超過 10 個一、湊成 100", ruler: "兩枝鉛筆比一比、加起來", chart: "1 個圖代表 5 個", storymath: "三步驟、找出沒用的數字",
+    letters: "缺了兩個字母", spell: "沒有圖，多 4 個字母", memory: "找出 10 對", wardrobe: "兩件衣服、兩種顏色", days: "兩天後、三天前", numwords: "二十一到九十九", shapeeng: "not 和全部一起數", sentences: "排出正確的順序",
+    opposites: "找出不是相反詞的", position: "兩隻動物，回答問題", rhyme: "找出沒押韻的", words: "打亂的字母", listen: "聽兩個字，記順序", battle: "打敗愛睡小火龍（大師題）" };
+  for (const [id, u] of Object.entries(UNITS)) {
+    if (u.review) { u.lv = u.lv.slice(0, 1); continue; }
+    const kind = u.group || id, old = u.gen;
+    u.lv.push(LV4_TEXT[kind]);
+    if (GEN4[kind]) u.gen = (l) => (l === 4 ? GEN4[kind](u.cat) : old(l));
+  }
+  const maxLv = (id) => UNITS[id].lv.length;
   const lvBest = (id, n) => ((data.units[id] && data.units[id].lv && data.units[id].lv[n]) || {}).best || 0;
   const lvOpen = (id, n) => n === 1 || data.unlockAll || lvBest(id, n - 1) >= 2;
 
@@ -1444,7 +1653,7 @@
 
   function unitCard(id) {
     const u = UNITS[id];
-    const marks = [1, 2, 3].map((n) => (lvBest(id, n) ? "⭐".repeat(lvBest(id, n)) : lvOpen(id, n) ? "○" : "🔒")).join(" ");
+    const marks = UNITS[id].lv.map((_, i) => i + 1).map((n) => (lvBest(id, n) ? `⭐${lvBest(id, n)}` : lvOpen(id, n) ? "○" : "🔒")).join(" ");
     return `<button class="btn game-btn ${u.isNew ? "is-new" : ""}" data-go="play:${id}" data-unit="${id}">
       <span class="gicon">${u.icon}</span><span class="gname">${u.name.replace(/^.*・/, "")}</span>
       <span class="gstars">${marks}</span></button>`;
@@ -1482,7 +1691,7 @@
 
   function showLevels(id) {
     const u = UNITS[id], back = u.group ? `cats:${u.group}` : u.area === "special" ? "home" : `area:${u.area}`;
-    const btns = [1, 2, 3].map((n) => {
+    const btns = u.lv.map((_, i) => i + 1).map((n) => {
       const open = lvOpen(id, n), best = lvBest(id, n);
       return `<button class="btn level-btn lv${n}" ${open ? `data-go="lv:${id}:${n}"` : "disabled"} data-level="${n}">
         ${u.battle ? monImg(n, "lv-mon") : ""}<span class="lv-tag">${LV_TAG[n]}</span>
@@ -1539,7 +1748,7 @@
   // ---------- game ----------
   let game = null;
 
-  const MONSTERS = [null, { k: "monster-1", e: "☁️", zh: "調皮雲朵怪" }, { k: "monster-2", e: "🟣", zh: "搗蛋果凍怪" }, { k: "monster-3", e: "👻", zh: "迷糊影子怪" }];
+  const MONSTERS = [null, { k: "monster-1", e: "☁️", zh: "調皮雲朵怪" }, { k: "monster-2", e: "🟣", zh: "搗蛋果凍怪" }, { k: "monster-3", e: "👻", zh: "迷糊影子怪" }, { k: "monster-4", e: "🐲", zh: "愛睡小火龍" }];
   const monImg = (lv, cls = "mon-img") => picImg(MONSTERS[lv].k, MONSTERS[lv].e, MONSTERS[lv].zh, cls);
   const battleHtml = (g) => `<div class="battle" aria-hidden="true">
       <div class="b-hero">${heroImg("b-hero-img")}</div>
@@ -1730,7 +1939,7 @@
 
   // Memory: flip two cards, match each picture with its English word.
   function startMemory(g) {
-    const n = [4, 6, 8][g.lv - 1], seen = new Set();
+    const n = [4, 6, 8, 10][g.lv - 1], seen = new Set();
     const pool = shuffle([...PICTURED, ...WORDS.colors.list.map((i) => ["colors", i])]).filter(([, i]) => !seen.has(i[0]) && seen.add(i[0])).slice(0, n);
     const cards = shuffle(pool.flatMap(([cat, item]) => [{ cat, item, kind: "pic" }, { cat, item, kind: "word" }]));
     g.mem = { n, cards, open: [], matched: 0, tries: 0, lock: false };
@@ -1801,7 +2010,7 @@
     const questsBefore = questsDone();
     recordDaily(m ? m.n : g.correct, g.u.area === "eng");
     const questsNow = !questsBefore && questsDone() && !daily().claimed;
-    const nextWasOpen = g.lv < 3 && lvOpen(g.id, g.lv + 1);
+    const nextWasOpen = g.lv < maxLv(g.id) && lvOpen(g.id, g.lv + 1);
     const princessBefore = princessesFor(data.stars).length;
     st.rounds++; st.stars += earned; data.stars += earned;
     const L = (st.lv[g.lv] = st.lv[g.lv] || { best: 0, rounds: 0 });
@@ -1810,7 +2019,7 @@
     if (data.timer && !m && (st.best == null || ms < st.best)) { st.best = ms; newBest = true; }
     const gifts = [awardSticker()];
     if (perfect) gifts.push(awardSticker());
-    const unlocked = !g.u.review && g.lv < 3 && !nextWasOpen && lvOpen(g.id, g.lv + 1);
+    const unlocked = !g.u.review && g.lv < maxLv(g.id) && !nextWasOpen && lvOpen(g.id, g.lv + 1);
     const newPrincess = princessesFor(data.stars).slice(princessBefore);
     save();
     sfx.fanfare();
@@ -1862,7 +2071,7 @@
     const rows = Object.entries(UNITS).filter(([, u]) => !u.review).map(([id, u]) => {
       const s = data.units[id];
       const pct = s && s.answered ? Math.round((s.correct / s.answered) * 100) : null;
-      const lvs = [1, 2, 3].map((n) => `第${n}關 ${lvBest(id, n) ? "⭐".repeat(lvBest(id, n)) : lvOpen(id, n) ? "—" : "🔒"}`).join("　");
+      const lvs = UNITS[id].lv.map((_, i) => i + 1).map((n) => `第${n}關 ${lvBest(id, n) ? "⭐".repeat(lvBest(id, n)) : lvOpen(id, n) ? "—" : "🔒"}`).join("　");
       return `<div class="stat-row" data-unit="${id}">
         <div class="sname">${u.icon} ${u.name}</div>
         <div class="pct">${pct == null ? "—" : `${pct}%`}</div>
