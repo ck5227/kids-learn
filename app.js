@@ -285,15 +285,21 @@
     { key: "princess-20", name: "星空天文公主", emoji: "🔭", stars: 92, only3d: true },
     { key: "princess-7", name: "月亮星星公主", emoji: "🌙", stars: 95 },
     { key: "magic-5", name: "星空魔法少女小夜", emoji: "🔮", stars: 105, magic: true },
+    { key: "princess-25", name: "檸檬夏日公主", emoji: "🍋", stars: 110, only3d: true },
     { key: "princess-12", name: "彩虹獨角獸公主", emoji: "🦄", stars: 115 },
     { key: "princess-16", name: "極光騎士公主", emoji: "🛡️", stars: 125 },
     { key: "princess-21", name: "芭蕾舞蹈公主", emoji: "🩰", stars: 135, only3d: true },
     { key: "princess-8", name: "甜點糖果公主", emoji: "🧁", stars: 140 },
     { key: "princess-17", name: "楓葉秋天公主", emoji: "🍁", stars: 155 },
+    { key: "princess-26", name: "薰衣草公主", emoji: "💜", stars: 165, only3d: true },
     { key: "princess-18", name: "貓咪公主", emoji: "🐱", stars: 175 },
     { key: "princess-22", name: "蘑菇森林公主", emoji: "🍄", stars: 190, only3d: true },
     { key: "princess-23", name: "冬日禮物公主", emoji: "🎁", stars: 210, only3d: true },
     { key: "princess-24", name: "彩虹雨天公主", emoji: "☔", stars: 230, only3d: true },
+    { key: "princess-27", name: "熱氣球冒險公主", emoji: "🎈", stars: 250, only3d: true },
+    { key: "princess-28", name: "鬱金香花田公主", emoji: "🌷", stars: 270, only3d: true },
+    { key: "princess-29", name: "吉他音樂公主", emoji: "🎸", stars: 290, only3d: true },
+    { key: "princess-30", name: "小白兔公主", emoji: "🐰", stars: 310, only3d: true },
   ];
   const THEMES = [
     { key: "meadow", name: "彩虹草原", img: "assets/bg.jpg", music: "assets/bgm.mp3", stars: 0, bits: ["⭐", "🌟", "✨", "🎉", "💖", "🎈"] },
@@ -958,8 +964,72 @@
   const oppLabel = (x) => `<span class="opp"><span class="big-emoji">${x[2]}</span><span class="opp-w" style="${fontKid}">${x[0]}</span></span>`;
   // Picture graphs: which fruits, how many of each
   const CHART_FRUITS = ["apple", "banana", "strawberry", "grapes", "peach", "cherry"].map((k) => WORDS.fruits.list.find((x) => x[0] === k));
+  // ---------- ruler: lengths in centimetres ----------
+  const PENCILS = [["紅色", "#ff6b6b"], ["藍色", "#4dabf7"], ["綠色", "#51cf66"], ["紫色", "#b197fc"]];
+  const CM = 26, RX = 14; // pixels per cm, left margin
+  const pencil = (x0, len, col, y) => { const x1 = x0 + len * CM; return `<g><rect x="${x0}" y="${y}" width="${Math.max(4, len * CM - 14)}" height="16" rx="3" fill="${col}" stroke="#2b3a55" stroke-width="2"/><polygon points="${x1 - 14},${y} ${x1},${y + 8} ${x1 - 14},${y + 16}" fill="#ffe8cc" stroke="#2b3a55" stroke-width="2"/><polygon points="${x1 - 5},${y + 5} ${x1},${y + 8} ${x1 - 5},${y + 11}" fill="#2b3a55"/></g>`; };
+  const rulerSvg = (max) => `<rect x="${RX - 8}" y="40" width="${max * CM + 16}" height="40" rx="6" fill="#fff3bf" stroke="#c99a1d" stroke-width="2"/>` +
+    Array.from({ length: max * 2 + 1 }, (_, i) => { const x = RX + (i * CM) / 2, whole = i % 2 === 0; return `<line x1="${x}" y1="40" x2="${x}" y2="${whole ? 56 : 49}" stroke="#2b3a55" stroke-width="${whole ? 2 : 1}"/>${whole ? `<text x="${x}" y="74" font-size="16" font-weight="800" text-anchor="middle" fill="#2b3a55">${i / 2}</text>` : ""}`; }).join("");
+  const RULER_MAX = 10;
+  const measureSvg = (start, len, col) => `<svg class="ruler" viewBox="0 0 ${RULER_MAX * CM + 28} 86" role="img" aria-label="尺">${pencil(RX + start * CM, len, col, 12)}<line x1="${RX + start * CM}" y1="28" x2="${RX + start * CM}" y2="40" stroke="#e8590c" stroke-width="2" stroke-dasharray="3 2"/><line x1="${RX + (start + len) * CM}" y1="28" x2="${RX + (start + len) * CM}" y2="40" stroke="#e8590c" stroke-width="2" stroke-dasharray="3 2"/>${rulerSvg(RULER_MAX)}</svg>`;
+
+  // ---------- positions: in / on / under / next to ----------
+  const POS_ANIMALS = [["cat", "貓", "🐱"], ["dog", "狗", "🐶"], ["rabbit", "兔子", "🐰"], ["bear", "熊", "🐻"], ["frog", "青蛙", "🐸"],
+    ["duck", "鴨子", "🦆"], ["pig", "豬", "🐷"], ["mouse", "老鼠", "🐭"], ["fox", "狐狸", "🦊"], ["panda", "熊貓", "🐼"]];
+  const POS_ZH = { in: "裡面", on: "上面", under: "下面", "next to": "旁邊" };
+  const POS_OBJ = { box: { zh: "箱子", pos: ["in", "on", "next to"] }, table: { zh: "桌子", pos: ["on", "under", "next to"] } };
+  const POS_BANK = POS_ANIMALS.flatMap((a) => Object.keys(POS_OBJ).flatMap((o) => POS_OBJ[o].pos.map((p) => [a, o, p])));
+  function posSvg(a, obj, pos) {
+    const e = (x, y, size = 42) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle">${a[2]}</text>`;
+    const floor = `<line x1="4" y1="124" x2="216" y2="124" stroke="#adb5bd" stroke-width="3"/>`;
+    let out;
+    if (obj === "box") {
+      const back = `<rect x="66" y="70" width="68" height="54" fill="#c98a4b" stroke="#2b3a55" stroke-width="2"/>`;
+      const front = `<rect x="66" y="84" width="68" height="40" fill="#e0a868" stroke="#2b3a55" stroke-width="2"/><path d="M66 84 L54 70 M134 84 L146 70" stroke="#2b3a55" stroke-width="2"/>`;
+      out = pos === "in" ? back + e(100, 104) + front : back + front + (pos === "on" ? e(100, 78) : e(182, 120));
+    } else {
+      const table = `<rect x="44" y="70" width="112" height="9" rx="2" fill="#a0673a" stroke="#2b3a55" stroke-width="2"/><rect x="52" y="79" width="8" height="45" fill="#a0673a" stroke="#2b3a55" stroke-width="2"/><rect x="140" y="79" width="8" height="45" fill="#a0673a" stroke="#2b3a55" stroke-width="2"/>`;
+      out = table + (pos === "on" ? e(100, 66) : pos === "under" ? e(100, 120, 38) : e(190, 120));
+    }
+    return `<svg class="pos-svg" viewBox="0 24 220 106" role="img" aria-label="${a[1]}在${POS_OBJ[obj].zh}${POS_ZH[pos]}">${floor}${out}</svg>`;
+  }
+  const posSentence = (a, obj, pos) => `The ${a[0]} is ${pos} the ${obj}.`;
+
   const STORY_BANK = [...STORY_ADD.map((f) => [f, "+"]), ...STORY_SUB.map((f) => [f, "−"])];
   Object.assign(GEN, {
+    ruler(lv) {
+      if (lv === 1) {
+        const lens = shuffle([2, 3, 4, 5, 6, 7, 8, 9, 10]).slice(0, 3), cols = shuffle(PENCILS).slice(0, 3), longest = Math.random() < 0.5;
+        const ans = lens.indexOf(longest ? Math.max(...lens) : Math.min(...lens));
+        const svg = `<svg class="ruler" viewBox="0 0 ${10 * CM + 28} 96" role="img" aria-label="三枝鉛筆">${lens.map((l, i) => pencil(RX, l, cols[i][1], 8 + i * 30)).join("")}</svg>`;
+        return { prompt: `<div class="q-text">哪一枝鉛筆最${longest ? "長" : "短"}？</div><div class="pic wide">${svg}</div>`,
+          options: cols.map((c, i) => ({ label: `<span class="dot" style="background:${c[1]}"></span>${c[0]}`, value: i, cls: "word" })), answer: ans, answerText: `${cols[ans][0]}的鉛筆最${longest ? "長" : "短"}，有 ${lens[ans]} 公分` };
+      }
+      if (lv === 2) {
+        const len = rand(2, 10), c = pick(PENCILS);
+        return { prompt: `<div class="q-text">從 0 開始量，鉛筆有幾公分？</div><div class="pic wide">${measureSvg(0, len, c[1])}</div>`, options: numOpts(len, 1, 10), answer: len, answerText: `${len} 公分` };
+      }
+      const start = rand(1, 4), len = rand(2, RULER_MAX - start), c = pick(PENCILS);
+      return { prompt: `<div class="q-text">鉛筆不是從 0 開始喔！它有幾公分？</div><div class="pic wide">${measureSvg(start, len, c[1])}</div><div class="zh" data-reveal="${start + len} − ${start} = ${len}"></div>`,
+        options: numOpts(len, 1, 10), answer: len, answerText: `${start + len} − ${start} = ${len} 公分` };
+    },
+    position(lv) {
+      const [a, obj, pos] = deal(`pos${lv}`, POS_BANK), sent = posSentence(a, obj, pos), zh = `${a[1]}在${POS_OBJ[obj].zh}${POS_ZH[pos]}。`;
+      if (lv === 1) return {
+        prompt: `<div class="q-text">${a[1]}在${POS_OBJ[obj].zh}的哪裡？選英文</div><div class="pic wide">${posSvg(a, obj, pos)}</div>`,
+        options: ["in", "on", "under", "next to"].map((x) => ({ label: x, value: x, speak: x, cls: "word" })), answer: pos, answerText: `${pos}（${POS_ZH[pos]}）`, speak: sent,
+      };
+      if (lv === 2) return {
+        prompt: `<div class="q-text">讀一讀，選出對的圖</div>${enText(sent, "sentence")}${sayBtn(sent)}${revealZh(zh)}`,
+        options: shuffle(POS_OBJ[obj].pos).map((x) => ({ label: posSvg(a, obj, x), value: x, cls: "pic-opt", aria: `${a[1]}在${POS_OBJ[obj].zh}${POS_ZH[x]}` })), answer: pos, answerText: `${sent}（${zh}）`, speak: sent, autoSpeak: true,
+      };
+      const otherPos = pick(POS_OBJ[obj].pos.filter((x) => x !== pos)), otherA = pick(POS_ANIMALS.filter((x) => x !== a));
+      const opts = shuffle([sent, posSentence(a, obj, otherPos), posSentence(otherA, obj, pos)]);
+      return {
+        prompt: `<div class="q-text">看圖，選出正確的句子</div><div class="pic wide">${posSvg(a, obj, pos)}</div>`,
+        options: opts.map((x) => ({ label: esc(x), value: x, speak: x, cls: "sent" })), answer: sent, answerText: `${sent}（${zh}）`, speak: sent, cols: 1,
+      };
+    },
     opposites(lv) {
       if (lv === 3) {
         const [sent, ans, zh] = deal("opp3", OPP3), w = ans.toLowerCase(), o = oppOf(w)[3];
@@ -1129,9 +1199,11 @@
     candy: { area: "math", name: "魔法糖果分享", icon: "🍬", lv: ["湊成 10 顆", "平分給公主們", "幾個一數、一共幾顆"], gen: (l) => GEN.candy(l), story: (n) => `${n}做了好多魔法糖果，要分給好朋友，幫她算一算！` },
     numwords: { area: "eng", name: "英文數字魔法", icon: "🔟", lv: ["one 到 ten", "eleven 到 twenty", "英文加減法"], gen: (l) => GEN.numwords(l), story: (n) => `${n}的魔法城堡要用英文數字開門，幫她一起數！` },
     shapeeng: { area: "eng", name: "顏色形狀英文", icon: "🔷", lv: ["形狀的英文", "顏色加形狀", "How many？數一數"], gen: (l) => GEN.shapeeng(l), story: (n) => `${n}要用魔法積木蓋新城堡，用英文幫她找顏色和形狀！` },
-    opposites: { area: "eng", name: "相反詞魔法", icon: "🔄", isNew: true, lv: ["看圖找相反", "聽音找相反", "句子填相反詞"], gen: (l) => GEN.opposites(l), story: (n) => `${n}的魔法鏡子會把東西變成相反的樣子，用英文幫她找出來！` },
+    position: { area: "eng", name: "動物在哪裡", icon: "📦", isNew: true, lv: ["看圖選 in / on / under / next to", "讀句子選圖", "看圖選句子"], gen: (l) => GEN.position(l), story: (n) => `${n}的動物朋友在城堡玩捉迷藏，用英文說出牠們躲在哪裡！` },
+    opposites: { area: "eng", name: "相反詞魔法", icon: "🔄", lv: ["看圖找相反", "聽音找相反", "句子填相反詞"], gen: (l) => GEN.opposites(l), story: (n) => `${n}的魔法鏡子會把東西變成相反的樣子，用英文幫她找出來！` },
     sentences: { area: "eng", name: "公主說英文", icon: "💬", lv: ["打招呼和禮貌話", "I can / I am / I like", "句子填空"], gen: (l) => GEN.sentences(l), story: (n) => `${n}要去參加國外的舞會，跟她一起學會說英文句子！` },
-    chart: { area: "math", name: "公主的魔法圖表", icon: "📊", isNew: true, lv: ["3 種水果、最多最少", "4 種水果、多幾個", "1 個圖代表 2 個"], gen: (l) => GEN.chart(l), story: (n) => `${n}的果園大豐收！看懂魔法圖表，幫她數一數每種水果有多少！` },
+    ruler: { area: "math", name: "魔法尺量一量", icon: "📏", isNew: true, lv: ["比長短", "從 0 開始量", "不是從 0 開始量"], gen: (l) => GEN.ruler(l), story: (n) => `${n}要做魔法棒，用尺幫她量一量鉛筆有多長！` },
+    chart: { area: "math", name: "公主的魔法圖表", icon: "📊", lv: ["3 種水果、最多最少", "4 種水果、多幾個", "1 個圖代表 2 個"], gen: (l) => GEN.chart(l), story: (n) => `${n}的果園大豐收！看懂魔法圖表，幫她數一數每種水果有多少！` },
     storymath: { area: "math", name: "公主故事數學", icon: "📖", lv: ["10 以內的故事", "20 以內的故事", "100 以內、兩步驟故事"], gen: (l) => GEN.storymath(l), story: (n) => `${n}打開魔法故事書，每一頁都有一個數學謎題，幫她算出答案！` },
     letters: { area: "eng", name: "字母", icon: "🔤", lv: ["大小寫配對", "聽音找開頭字母", "缺了哪個字母"], gen: (l) => GEN.letters(l), story: ENG_STORY },
     spell: { area: "eng", name: "拼字魔法", icon: "🪄", lv: ["3–4 個字母", "4–6 個字母", "長單字，還有多的字母"], gen: (l) => GEN.spell(l), story: (n) => `${n}要用字母拼出魔法咒語，才能打開城堡大門！` },
@@ -1139,7 +1211,7 @@
     wardrobe: { area: "eng", name: "公主衣櫥", icon: "👗", lv: ["看圖選英文", "聽音選衣服", "顏色加衣服"], gen: (l) => GEN.wardrobe(l), story: (n) => `${n}要準備去舞會，用英文幫她挑衣服和配件！` },
     days: { area: "eng", name: "舞會星期幾", icon: "📅", lv: ["星期幾的英文", "前一天、下一天", "Today / Tomorrow 句子"], gen: (l) => GEN.days(l), story: (n) => `${n}這個星期每天都有派對，用英文幫她看日曆！` },
   };
-  const NEW_CATS = ["home", "jobs"];
+  const NEW_CATS = [];
   for (const [cat, w] of Object.entries(WORDS)) {
     UNITS[`words-${cat}`] = { area: "eng", group: "words", cat, isNew: NEW_CATS.includes(cat), name: `看圖選字・${w.zh}`, icon: w.icon, lv: ["看圖選字", "拼字找一找", "看字選圖"], gen: (l) => GEN.words(cat, l), story: ENG_STORY };
     UNITS[`listen-${cat}`] = { area: "eng", group: "listen", cat, isNew: NEW_CATS.includes(cat), name: `聽音選圖・${w.zh}`, icon: w.icon, lv: ["聽音選圖（4 選 1）", "聽音選圖（6 選 1）", "聽音選拼字"], gen: (l) => GEN.listen(cat, l), story: ENG_STORY };
@@ -1336,6 +1408,7 @@
           ${unitCard("shapeeng")}
           ${unitCard("sentences")}
           ${unitCard("opposites")}
+          ${unitCard("position")}
         </div>`);
     }
   }
