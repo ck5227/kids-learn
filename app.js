@@ -233,7 +233,13 @@
     vehicles: { zh: "交通工具", icon: "🚗", key: "vehicle", list: [
       ["car", "汽車", "🚗"], ["bus", "公車", "🚌"], ["train", "火車", "🚂"], ["plane", "飛機", "✈️"], ["boat", "船", "⛵"],
       ["bike", "腳踏車", "🚲"], ["truck", "卡車", "🚚"], ["rocket", "火箭", "🚀"], ["taxi", "計程車", "🚕"], ["helicopter", "直升機", "🚁"]] },
-    // These two have no drawings, only emoji.
+    home: { zh: "家裡的東西", icon: "🛋️", key: "home", list: [
+      ["bed", "床", "🛏️"], ["chair", "椅子", "🪑"], ["table", "桌子", "🍽️"], ["door", "門", "🚪"], ["lamp", "檯燈", "💡"],
+      ["cup", "杯子", "☕"], ["clock", "時鐘", "🕰️"], ["sofa", "沙發", "🛋️"], ["spoon", "湯匙", "🥄"], ["toothbrush", "牙刷", "🪥"]] },
+    // These have no drawings, only emoji.
+    jobs: { zh: "職業", icon: "🧑‍🚒", emoji: true, list: [
+      ["doctor", "醫生", "🧑‍⚕️"], ["teacher", "老師", "🧑‍🏫"], ["cook", "廚師", "🧑‍🍳"], ["farmer", "農夫", "🧑‍🌾"], ["police", "警察", "👮"],
+      ["firefighter", "消防員", "🧑‍🚒"], ["pilot", "機師", "🧑‍✈️"], ["singer", "歌手", "🧑‍🎤"], ["artist", "畫家", "🧑‍🎨"], ["astronaut", "太空人", "🧑‍🚀"]] },
     body: { zh: "身體", icon: "👀", emoji: true, list: [
       ["eye", "眼睛", "👁️"], ["ear", "耳朵", "👂"], ["nose", "鼻子", "👃"], ["mouth", "嘴巴", "👄"], ["hand", "手", "✋"],
       ["foot", "腳", "🦶"], ["leg", "腿", "🦵"], ["arm", "手臂", "💪"], ["tooth", "牙齒", "🦷"], ["finger", "手指", "☝️"]] },
@@ -251,7 +257,7 @@
     return picImg(`${WORDS[cat].key}-${item[0]}`, item[2], item[1], inOption ? "small" : "");
   }
   // Words with drawings: used for phonics, spelling, memory and stickers.
-  const PICTURED = ["animals", "fruits", "food", "vehicles"].flatMap((c) => WORDS[c].list.map((i) => [c, i]));
+  const PICTURED = ["animals", "fruits", "food", "vehicles", "home"].flatMap((c) => WORDS[c].list.map((i) => [c, i]));
   const STICKERS = PICTURED.map(([cat, i]) => ({ key: `${WORDS[cat].key}-${i[0]}`, cat, item: i }));
 
   // Original princesses and idols drawn by Muse — friends unlocked by total stars.
@@ -273,15 +279,21 @@
     { key: "idol-3", name: "彩虹守護者", emoji: "🌈", stars: 55 },
     { key: "princess-6", name: "太陽花公主", emoji: "🌻", stars: 66 },
     { key: "magic-4", name: "花草魔法少女小葉", emoji: "🍀", stars: 72, magic: true },
+    { key: "princess-19", name: "草莓甜心公主", emoji: "🍓", stars: 76, only3d: true },
     { key: "princess-11", name: "音樂鋼琴公主", emoji: "🎹", stars: 80 },
     { key: "princess-15", name: "魔法圖書館公主", emoji: "📚", stars: 88 },
+    { key: "princess-20", name: "星空天文公主", emoji: "🔭", stars: 92, only3d: true },
     { key: "princess-7", name: "月亮星星公主", emoji: "🌙", stars: 95 },
     { key: "magic-5", name: "星空魔法少女小夜", emoji: "🔮", stars: 105, magic: true },
     { key: "princess-12", name: "彩虹獨角獸公主", emoji: "🦄", stars: 115 },
     { key: "princess-16", name: "極光騎士公主", emoji: "🛡️", stars: 125 },
+    { key: "princess-21", name: "芭蕾舞蹈公主", emoji: "🩰", stars: 135, only3d: true },
     { key: "princess-8", name: "甜點糖果公主", emoji: "🧁", stars: 140 },
     { key: "princess-17", name: "楓葉秋天公主", emoji: "🍁", stars: 155 },
     { key: "princess-18", name: "貓咪公主", emoji: "🐱", stars: 175 },
+    { key: "princess-22", name: "蘑菇森林公主", emoji: "🍄", stars: 190, only3d: true },
+    { key: "princess-23", name: "冬日禮物公主", emoji: "🎁", stars: 210, only3d: true },
+    { key: "princess-24", name: "彩虹雨天公主", emoji: "☔", stars: 230, only3d: true },
   ];
   const THEMES = [
     { key: "meadow", name: "彩虹草原", img: "assets/bg.jpg", music: "assets/bgm.mp3", stars: 0, bits: ["⭐", "🌟", "✨", "🎉", "💖", "🎈"] },
@@ -301,7 +313,7 @@
   // Princess art styles: 3D movie or hand-painted.
   const ARTS = [{ key: "3d", name: "3D 動畫", dir: "3d/" }, { key: "paint", name: "手繪水彩", dir: "paint/" }];
   const art = () => ARTS.find((a) => a.key === data.art) || ARTS[0];
-  const princessImg = (p, size = "") => picImg(art().dir + p.key, p.emoji, p.name, size);
+  const princessImg = (p, size = "") => picImg((p.only3d ? "3d/" : art().dir) + p.key, p.emoji, p.name, size); // newer princesses are drawn in 3D only
   const artPicker = () => `<div class="arts">${ARTS.map((a) => `<button class="btn small art-pick" data-art="${a.key}" aria-pressed="${art() === a}">${art() === a ? "✔ " : ""}<img src="assets/pics/${a.dir}princess-1.webp" alt="" onerror="this.remove()">${a.name}</button>`).join("")}</div>`;
   const princessesFor = (stars) => PRINCESSES.filter((p) => stars >= p.stars);
 
@@ -921,8 +933,77 @@
   EN_COLORS.forEach((c, ci) => EN_SHAPES.forEach((s, si) => { if ((ci + si) % 3 === 0) SHAPE_BANK[2].push([c, s]); if ((ci * 2 + si) % 3 === 1) SHAPE_BANK[3].push([c, s]); }));
   const cShape = (s, c) => shapeSvg(s, c[2]).replace(`aria-label="${SHAPES[s].zh}"`, `aria-label="${c[1]}${SHAPES[s].zh}"`);
 
+  // Opposites: [word, Chinese, emoji, opposite]
+  const OPP = [["big", "大", "🐘", "small"], ["small", "小", "🐭", "big"], ["hot", "熱", "🔥", "cold"], ["cold", "冷", "🧊", "hot"],
+    ["happy", "開心", "😊", "sad"], ["sad", "難過", "😢", "happy"], ["up", "上", "⬆️", "down"], ["down", "下", "⬇️", "up"],
+    ["fast", "快", "🐇", "slow"], ["slow", "慢", "🐢", "fast"], ["day", "白天", "☀️", "night"], ["night", "晚上", "🌙", "day"],
+    ["young", "年輕", "👶", "old"], ["old", "老", "👵", "young"], ["left", "左", "⬅️", "right"], ["right", "右", "➡️", "left"],
+    ["loud", "大聲", "📢", "quiet"], ["quiet", "安靜", "🤫", "loud"], ["heavy", "重", "🏋️", "light"], ["light", "輕", "🪶", "heavy"],
+    ["good", "好", "👍", "bad"], ["bad", "不好", "👎", "good"], ["yes", "是", "✅", "no"], ["no", "不是", "❌", "yes"]];
+  const oppOf = (w) => OPP.find((x) => x[0] === w);
+  const OPP3 = [
+    ["The elephant is big. The mouse is ___.", "small", "大象很大，老鼠很小。"], ["Fire is hot. Ice is ___.", "cold", "火很熱，冰很冷。"],
+    ["The rabbit is fast. The turtle is ___.", "slow", "兔子很快，烏龜很慢。"], ["We play in the day. We sleep at ___.", "night", "我們白天玩，晚上睡覺。"],
+    ["The baby is young. Grandpa is ___.", "old", "小嬰兒很年輕，爺爺很老。"], ["The lion is loud. The mouse is ___.", "quiet", "獅子很大聲，老鼠很安靜。"],
+    ["The rock is heavy. The feather is ___.", "light", "石頭很重，羽毛很輕。"], ["I lost my toy. I am ___.", "sad", "我的玩具不見了，我很難過。"],
+    ["The bird goes up. The ball goes ___.", "down", "小鳥往上飛，球往下掉。"], ["This is my right hand. This is my ___ hand.", "left", "這是我的右手，這是我的左手。"],
+    ["Thumbs up is good. Thumbs down is ___.", "bad", "比讚是好，倒讚是不好。"], ["Is it a dog? ___, it is a cat.", "No", "牠是狗嗎？不是，牠是貓。"],
+    ["Is it a cat? ___, it is a cat.", "Yes", "牠是貓嗎？是的，牠是貓。"], ["Summer is hot. Winter is ___.", "cold", "夏天很熱，冬天很冷。"],
+    ["The car is fast. The snail is ___.", "slow", "汽車很快，蝸牛很慢。"], ["Mom is big. The baby is ___.", "small", "媽媽很大，小嬰兒很小。"],
+    ["Go up the stairs, then come ___.", "down", "走上樓梯，再走下來。"], ["The drum is loud. A whisper is ___.", "quiet", "鼓聲很大聲，悄悄話很安靜。"],
+    ["I got a gift. I am ___.", "happy", "我收到禮物，我很開心。"], ["The bag is light. The box is ___.", "heavy", "袋子很輕，箱子很重。"],
+    ["The soup is hot. The ice cream is ___.", "cold", "湯很熱，冰淇淋很冷。"], ["Grandma is old. The kitten is ___.", "young", "奶奶很老，小貓很年輕。"],
+    ["Turn left, then turn ___.", "right", "先左轉，再右轉。"], ["The sun is out. It is ___.", "day", "太陽出來了，是白天。"],
+  ];
+  const oppLabel = (x) => `<span class="opp"><span class="big-emoji">${x[2]}</span><span class="opp-w" style="${fontKid}">${x[0]}</span></span>`;
+  // Picture graphs: which fruits, how many of each
+  const CHART_FRUITS = ["apple", "banana", "strawberry", "grapes", "peach", "cherry"].map((k) => WORDS.fruits.list.find((x) => x[0] === k));
   const STORY_BANK = [...STORY_ADD.map((f) => [f, "+"]), ...STORY_SUB.map((f) => [f, "−"])];
   Object.assign(GEN, {
+    opposites(lv) {
+      if (lv === 3) {
+        const [sent, ans, zh] = deal("opp3", OPP3), w = ans.toLowerCase(), o = oppOf(w)[3];
+        const third = pick(OPP.filter((x) => x[0] !== w && x[0] !== o))[0];
+        const fix = (x) => (sent.startsWith("___") || /\? ___/.test(sent) ? x[0].toUpperCase() + x.slice(1) : x);
+        const opts = shuffle([w, o, third]);
+        return {
+          prompt: `<div class="q-text">讀一讀，填上相反的字</div><div class="sentence" style="${fontKid}">${esc(sent).replace("___", BLANK)}</div>${sayBtn(sent.replace("___", "blank"))}${revealZh(zh)}`,
+          options: opts.map((x) => ({ label: fix(x), value: x, speak: x, cls: x.length >= 5 ? "word long" : "word" })), answer: w, answerText: `${sent.replace("___", ans)}（${zh}）`, speak: sent.replace("___", ans), cols: 3,
+        };
+      }
+      const it = deal(`opp${lv}`, OPP), o = oppOf(it[3]);
+      const opts = shuffle([o, it, ...others(OPP.filter((x) => x !== o && x !== it), null, 2)]);
+      if (lv === 1) return {
+        prompt: `<div class="q-text">「${it[0]}」的相反是什麼？</div><div class="scene-emoji" aria-hidden="true">${it[2]}</div>${enText(it[0])}${sayBtn(it[0])}${revealZh(`${it[0]} 是「${it[1]}」`)}`,
+        options: opts.map((x) => ({ label: oppLabel(x), value: x[0], speak: x[0], aria: x[0], cls: "pic-opt" })), answer: o[0], answerText: `${it[0]}（${it[1]}）↔ ${o[0]}（${o[1]}）`, speak: `${it[0]}, ${o[0]}`,
+      };
+      return {
+        prompt: `<div class="q-text">聽一聽，找出相反的圖！</div><button class="btn speak-btn big-speak" data-say="${esc(it[0])}" aria-label="再聽一次">🔊</button>${revealZh(`${it[0]}（${it[1]}）`)}`,
+        options: opts.map((x) => ({ label: `<span class="big-emoji">${x[2]}</span>`, value: x[0], aria: x[1] })), answer: o[0], answerText: `${it[0]}（${it[1]}）↔ ${o[0]}（${o[1]}）`, speak: `${it[0]}, ${o[0]}`, autoSpeak: true,
+      };
+    },
+    chart(lv) {
+      const n = lv === 1 ? 3 : 4, per = lv === 3 ? 2 : 1, max = lv === 1 ? 6 : lv === 2 ? 9 : 8;
+      let kinds, counts;
+      do { kinds = shuffle(CHART_FRUITS).slice(0, n); counts = kinds.map(() => rand(1, max)); }
+      while (new Set(counts).size < n); // every row differs, so "most" and "fewest" have one answer
+      const real = counts.map((c) => c * per), name = (i) => kinds[i][1];
+      const rows = kinds.map((k, i) => `<div class="crow"><span class="clabel">${k[1]}</span><span class="cicons">${`<i>${k[2]}</i>`.repeat(counts[i])}</span></div>`).join("");
+      const key = per > 1 ? `<div class="ckey">💡 每 1 個圖代表 <b>${per}</b> 個水果</div>` : "";
+      const graph = `<div class="chart" aria-hidden="true">${rows}</div>${key}`;
+      const fruitOpts = (ans) => kinds.map((k, i) => ({ label: `<span class="big-emoji">${k[2]}</span>`, value: i, aria: k[1] }));
+      const t = pick(lv === 1 ? ["most", "least", "count"] : lv === 2 ? ["diff", "sum", "most", "count"] : ["count", "diff", "sum"]);
+      const hi = real.indexOf(Math.max(...real)), lo = real.indexOf(Math.min(...real));
+      if (t === "most" || t === "least") {
+        const ans = t === "most" ? hi : lo;
+        return { prompt: `<div class="q-text">看圖表：哪一種水果${t === "most" ? "最多" : "最少"}？</div>${graph}`, options: fruitOpts(ans), answer: ans, answerText: `${name(ans)}${t === "most" ? "最多" : "最少"}，有 ${real[ans]} 個` };
+      }
+      const [a, b] = shuffle(kinds.map((_, i) => i)).slice(0, 2);
+      if (t === "count") return { prompt: `<div class="q-text">看圖表：${name(a)}有幾個？</div>${graph}`, options: numOpts(real[a], 0, max * per + 2), answer: real[a], answerText: per > 1 ? `${counts[a]} 個圖 × ${per} = ${real[a]} 個` : `${name(a)}有 ${real[a]} 個` };
+      if (t === "sum") return { prompt: `<div class="q-text">看圖表：${name(a)}和${name(b)}一共有幾個？</div>${graph}`, options: numOpts(real[a] + real[b], 0, 40), answer: real[a] + real[b], answerText: `${real[a]} + ${real[b]} = ${real[a] + real[b]}` };
+      const [big, small] = real[a] > real[b] ? [a, b] : [b, a], d = real[big] - real[small];
+      return { prompt: `<div class="q-text">看圖表：${name(big)}比${name(small)}多幾個？</div>${graph}`, options: numOpts(d, 0, 20), answer: d, answerText: `${real[big]} − ${real[small]} = ${d}` };
+    },
     storymath(lv) {
       let text, ans, work;
       const max = lv === 1 ? 10 : lv === 2 ? 20 : 100;
@@ -1048,15 +1129,17 @@
     candy: { area: "math", name: "魔法糖果分享", icon: "🍬", lv: ["湊成 10 顆", "平分給公主們", "幾個一數、一共幾顆"], gen: (l) => GEN.candy(l), story: (n) => `${n}做了好多魔法糖果，要分給好朋友，幫她算一算！` },
     numwords: { area: "eng", name: "英文數字魔法", icon: "🔟", lv: ["one 到 ten", "eleven 到 twenty", "英文加減法"], gen: (l) => GEN.numwords(l), story: (n) => `${n}的魔法城堡要用英文數字開門，幫她一起數！` },
     shapeeng: { area: "eng", name: "顏色形狀英文", icon: "🔷", lv: ["形狀的英文", "顏色加形狀", "How many？數一數"], gen: (l) => GEN.shapeeng(l), story: (n) => `${n}要用魔法積木蓋新城堡，用英文幫她找顏色和形狀！` },
+    opposites: { area: "eng", name: "相反詞魔法", icon: "🔄", isNew: true, lv: ["看圖找相反", "聽音找相反", "句子填相反詞"], gen: (l) => GEN.opposites(l), story: (n) => `${n}的魔法鏡子會把東西變成相反的樣子，用英文幫她找出來！` },
     sentences: { area: "eng", name: "公主說英文", icon: "💬", lv: ["打招呼和禮貌話", "I can / I am / I like", "句子填空"], gen: (l) => GEN.sentences(l), story: (n) => `${n}要去參加國外的舞會，跟她一起學會說英文句子！` },
-    storymath: { area: "math", name: "公主故事數學", icon: "📖", isNew: true, lv: ["10 以內的故事", "20 以內的故事", "100 以內、兩步驟故事"], gen: (l) => GEN.storymath(l), story: (n) => `${n}打開魔法故事書，每一頁都有一個數學謎題，幫她算出答案！` },
+    chart: { area: "math", name: "公主的魔法圖表", icon: "📊", isNew: true, lv: ["3 種水果、最多最少", "4 種水果、多幾個", "1 個圖代表 2 個"], gen: (l) => GEN.chart(l), story: (n) => `${n}的果園大豐收！看懂魔法圖表，幫她數一數每種水果有多少！` },
+    storymath: { area: "math", name: "公主故事數學", icon: "📖", lv: ["10 以內的故事", "20 以內的故事", "100 以內、兩步驟故事"], gen: (l) => GEN.storymath(l), story: (n) => `${n}打開魔法故事書，每一頁都有一個數學謎題，幫她算出答案！` },
     letters: { area: "eng", name: "字母", icon: "🔤", lv: ["大小寫配對", "聽音找開頭字母", "缺了哪個字母"], gen: (l) => GEN.letters(l), story: ENG_STORY },
     spell: { area: "eng", name: "拼字魔法", icon: "🪄", lv: ["3–4 個字母", "4–6 個字母", "長單字，還有多的字母"], gen: (l) => GEN.spell(l), story: (n) => `${n}要用字母拼出魔法咒語，才能打開城堡大門！` },
     memory: { area: "eng", name: "翻牌記憶", icon: "🃏", memory: true, lv: ["找出 4 對", "找出 6 對", "找出 8 對"], gen: null, story: (n) => `${n}的魔法卡片翻過去了，幫她把圖和英文配成一對！` },
     wardrobe: { area: "eng", name: "公主衣櫥", icon: "👗", lv: ["看圖選英文", "聽音選衣服", "顏色加衣服"], gen: (l) => GEN.wardrobe(l), story: (n) => `${n}要準備去舞會，用英文幫她挑衣服和配件！` },
     days: { area: "eng", name: "舞會星期幾", icon: "📅", lv: ["星期幾的英文", "前一天、下一天", "Today / Tomorrow 句子"], gen: (l) => GEN.days(l), story: (n) => `${n}這個星期每天都有派對，用英文幫她看日曆！` },
   };
-  const NEW_CATS = ["food", "vehicles", "body", "nature"];
+  const NEW_CATS = ["home", "jobs"];
   for (const [cat, w] of Object.entries(WORDS)) {
     UNITS[`words-${cat}`] = { area: "eng", group: "words", cat, isNew: NEW_CATS.includes(cat), name: `看圖選字・${w.zh}`, icon: w.icon, lv: ["看圖選字", "拼字找一找", "看字選圖"], gen: (l) => GEN.words(cat, l), story: ENG_STORY };
     UNITS[`listen-${cat}`] = { area: "eng", group: "listen", cat, isNew: NEW_CATS.includes(cat), name: `聽音選圖・${w.zh}`, icon: w.icon, lv: ["聽音選圖（4 選 1）", "聽音選圖（6 選 1）", "聽音選拼字"], gen: (l) => GEN.listen(cat, l), story: ENG_STORY };
@@ -1243,8 +1326,8 @@
       render(`${topbar("🔤 英文", "home")}
         <div class="games eng">
           ${unitCard("letters")}
-          <button class="btn game-btn" data-go="cats:words"><span class="gicon">🖼️</span><span class="gname">看圖選字</span><span class="gstars">動物・食物・身體等 8 類</span></button>
-          <button class="btn game-btn" data-go="cats:listen"><span class="gicon">👂</span><span class="gname">聽音選圖</span><span class="gstars">動物・食物・身體等 8 類</span></button>
+          <button class="btn game-btn" data-go="cats:words"><span class="gicon">🖼️</span><span class="gname">看圖選字</span><span class="gstars">動物・食物・職業等 10 類</span></button>
+          <button class="btn game-btn" data-go="cats:listen"><span class="gicon">👂</span><span class="gname">聽音選圖</span><span class="gstars">動物・食物・職業等 10 類</span></button>
           ${unitCard("spell")}
           ${unitCard("memory")}
           ${unitCard("wardrobe")}
@@ -1252,6 +1335,7 @@
           ${unitCard("numwords")}
           ${unitCard("shapeeng")}
           ${unitCard("sentences")}
+          ${unitCard("opposites")}
         </div>`);
     }
   }
@@ -1303,7 +1387,7 @@
       </div>
       <div class="panel">
         <h2 class="sec-title">🖌️ 公主畫風</h2>
-        <p class="sec-hint">喜歡哪一種畫法？點一下，所有公主都會換成那種畫風。</p>
+        <p class="sec-hint">喜歡哪一種畫法？點一下就會換畫風（比較新的公主只有 3D 畫風）。</p>
         ${artPicker()}
       </div>
       <div class="panel">

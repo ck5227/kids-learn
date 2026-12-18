@@ -636,3 +636,19 @@ body.has-bg::before { background: #bfe6ff var(--bg) center / cover no-repeat; }
   background: linear-gradient(135deg, #fff9db, #ffe8cc); border: 3px solid #ffa94d; }
 .review-btn small { font-size: clamp(15px, 4vw, 19px); color: var(--soft); font-weight: 700; }
 .parent .tips { background: #fff9db; border: 2px solid #ffd43b; border-radius: 16px; padding: 12px 14px; margin: 6px 0 14px; font-size: 18px; line-height: 1.6; display: grid; gap: 6px; }
+
+/* ---------- opposites + picture graph ---------- */
+.opp { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.opp .big-emoji { font-size: clamp(40px, 11vw, 64px); }
+.opp-w { font-size: clamp(20px, 5.4vw, 28px); font-weight: 800; }
+.chart { display: grid; gap: 6px; margin: 8px auto 0; max-width: 560px; text-align: left; }
+.crow { display: flex; align-items: center; gap: 8px; background: #f8f9ff; border-radius: 12px; padding: 4px 8px; }
+.clabel { width: 4.5em; flex: none; font-weight: 800; font-size: clamp(17px, 4.6vw, 22px); }
+.cicons { display: flex; flex-wrap: wrap; gap: 2px; font-size: clamp(22px, 6vw, 32px); line-height: 1.1; }
+.cicons i { font-style: normal; }
+.ckey { margin-top: 6px; font-size: 18px; font-weight: 700; color: var(--soft); }
+.cicons { flex-wrap: nowrap; font-size: clamp(17px, 5.2vw, 30px); }
+.options.three .opt.word.long { font-size: clamp(18px, 5vw, 28px); }
+.clabel { width: 3.6em; font-size: clamp(16px, 4.4vw, 22px); }
+.crow { padding: 4px 6px; gap: 6px; min-width: 0; }
+.cicons { flex-wrap: wrap; min-width: 0; gap: 1px; font-size: clamp(15px, 4.4vw, 30px); }
