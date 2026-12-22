@@ -19,7 +19,7 @@ const server = http.createServer((req, res) => {
 }).listen(0);
 const BASE = `http://127.0.0.1:${server.address().port}/`;
 
-const MATH = ["count", "add10", "add20", "compare", "shapes", "clock", "money", "pattern", "lineup", "candy", "storymath", "chart", "ruler", "bonds"];
+const MATH = ["count", "add10", "add20", "compare", "shapes", "clock", "money", "pattern", "lineup", "candy", "storymath", "chart", "ruler", "bonds", "times"];
 const CATS = ["animals", "colors", "fruits", "numbers", "food", "vehicles", "body", "nature", "home", "jobs"];
 const UNITS = [
   ...MATH.map((u) => ({ id: u, path: ["area:math", `play:${u}`] })),
@@ -34,13 +34,18 @@ const UNITS = [
   { id: "sentences", path: ["area:eng", "play:sentences"] },
   { id: "opposites", path: ["area:eng", "play:opposites"] },
   { id: "position", path: ["area:eng", "play:position"] },
+  { id: "reading", path: ["area:eng", "play:reading"] },
   { id: "rhyme", path: ["area:eng", "play:rhyme"] },
   ...CATS.map((c) => ({ id: `words-${c}`, path: ["area:eng", "cats:words", `play:words-${c}`] })),
   ...CATS.map((c) => ({ id: `listen-${c}`, path: ["area:eng", "cats:listen", `play:listen-${c}`] })),
 ];
 const LEVELS = process.env.LV ? process.env.LV.split(",").map(Number) : [1, 2, 3, 4];
 if (process.env.UNIT) UNITS.splice(0, UNITS.length, ...UNITS.filter((u) => process.env.UNIT.split(",").includes(u.id)));
+const ALL_UNITS = UNITS.length;
+// SHARD=1/4: play a quarter of the games, then all the overall checks. Shards together cover every game and can run at the same time.
+if (process.env.SHARD) { const [k, n] = process.env.SHARD.split("/").map(Number); UNITS.splice(0, UNITS.length, ...UNITS.filter((_, i) => i % n === k - 1)); }
 const ROUNDS = UNITS.length * LEVELS.length;
+const STARS = ROUNDS * 3 + (LEVELS.includes(4) ? UNITS.length * 2 : 0); // master levels pay 2 extra
 
 const VIEWPORTS = [
   { name: "desktop", opts: { viewport: { width: 1280, height: 800 } } },
@@ -74,8 +79,18 @@ async function layoutCheck(page, vp, where) {
   if (r.broken) fail(vp, where, `${r.broken} 張圖片壞掉`);
 }
 
+// The praise is on screen for about a second only, so a busy computer can miss it: count every praise instead.
+const countPraise = (page) => page.addInitScript(() => { window.__praise = 0; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.classList?.contains("praise")) window.__praise++; }).observe(document, { childList: true, subtree: true }); });
+async function answerRight(page) {
+  const before = await page.evaluate(() => window.__praise);
+  await page.click('.opt[data-correct="1"]');
+  await page.waitForFunction((n) => window.__praise > n, before, { polling: 50, timeout: 20000 });
+  await page.clock.runFor(1500);
+}
+
 async function playSpell(page, vp, where, wrong, shot) {
   const word = await page.getAttribute("#spell", "data-word");
+  const before = await page.evaluate(() => window.__praise);
   if (shot) { await layoutCheck(page, vp, where); await page.screenshot({ path: path.join(shots, shot), fullPage: true }); }
   if (wrong) {
     // 按錯兩次：會搖一搖、第二次後提示正確字母
@@ -92,7 +107,7 @@ async function playSpell(page, vp, where, wrong, shot) {
     await page.click("#nextBtn");
     return 1;
   }
-  await page.waitForSelector(".celebrate .praise");
+  await page.waitForFunction((n) => window.__praise > n, before, { polling: 50, timeout: 20000 });
   await page.clock.runFor(1500);
   return 0;
 }
@@ -121,11 +136,11 @@ async function playMemory(page, vp, where, lv) {
     done.add(pairs[i]);
   }
   await page.clock.runFor(1000);
-  await page.waitForSelector(".result", { timeout: 5000 });
+  await page.waitForSelector(".result", { timeout: 20000 });
   const line = await page.textContent(".result .line");
   if (!line.includes(`翻了 ${n + 1} 次`) || !line.includes("3 顆")) fail(vp, where, `結果不符: ${line}`);
   await page.click("#chest");
-  await page.waitForSelector(".reward.sticker-new", { state: "visible", timeout: 3000 }).catch(() => fail(vp, where, "打開寶箱後沒有貼紙"));
+  await page.waitForSelector(".reward.sticker-new", { state: "visible", timeout: 15000 }).catch(() => fail(vp, where, "打開寶箱後沒有貼紙"));
   if (lv < 4 && !(await page.$(`[data-go="lv:memory:${lv + 1}"]`))) fail(vp, where, "沒有解鎖下一關");
   await layoutCheck(page, vp, `${where} 結果`);
   console.log(`  ✓ ${where}: ${line.trim()}`);
@@ -141,6 +156,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   console.log(`\n=== ${vp.name} ===`);
   const ctx = await browser.newContext(vp.opts);
   const page = await ctx.newPage();
+  await countPraise(page);
   page.on("pageerror", (e) => fail(vp.name, "pageerror", e.message));
   page.on("request", (r) => { const url = r.url(); if (!url.startsWith(BASE) && !/^(data|blob):/.test(url)) fail(vp.name, "network", `對外連線 ${url}`); });
   page.on("console", (m) => { if (m.type() === "error" && !/404|Failed to load resource/.test(m.text())) fail(vp.name, "console", m.text()); });
@@ -180,7 +196,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
     if (u.memory) { await playMemory(page, vp.name, where, lv); continue; }
     let wrongs = 0;
     for (let q = 1; q <= 10; q++) {
-      await page.waitForSelector(`.qcount:text-is("${q} / 10")`, { timeout: 5000 });
+      await page.waitForSelector(`.qcount:text-is("${q} / 10")`, { timeout: 20000 });
       if (u.battle) {
         const hp = await page.$eval(".battle .hp i", (i) => parseFloat(i.style.width)).catch(() => -1);
         if (!(await page.$(".battle .b-hero img")) || !(await page.$(".battle .b-mon img")) || hp !== (10 - (q - 1 - wrongs)) * 10) fail(vp.name, `${where} Q${q}`, `對決畫面不對（血量 ${hp}%）`);
@@ -204,17 +220,15 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
         await page.click("#nextBtn");
         wrongs++;
       } else {
-        await page.click('.opt[data-correct="1"]');
-        await page.waitForSelector(".celebrate .praise");
-        await page.clock.runFor(1500);
+        await answerRight(page);
       }
     }
-    await page.waitForSelector(".result", { timeout: 5000 });
+    await page.waitForSelector(".result", { timeout: 20000 });
     const line = await page.textContent(".result .line");
     if (!line.includes(`答對 ${10 - wrongs} / 10`)) fail(vp.name, where, `結果不符: ${line}`);
     if (await page.$eval("#gifts", (g) => getComputedStyle(g).display !== "none")) fail(vp.name, where, "寶箱還沒打開就看到貼紙");
     await page.click("#chest");
-    await page.waitForSelector(".reward.sticker-new", { state: "visible", timeout: 3000 }).catch(() => fail(vp.name, where, "打開寶箱後沒有貼紙"));
+    await page.waitForSelector(".reward.sticker-new", { state: "visible", timeout: 15000 }).catch(async () => fail(vp.name, where, `打開寶箱後沒有貼紙（寶箱還在：${!!(await page.$("#chest"))}）`));
     if (lv < 4 && !(await page.$(`[data-go="lv:${u.id}:${lv + 1}"]`))) fail(vp.name, where, "沒有解鎖下一關");
     await layoutCheck(page, vp.name, `${where} 結果`);
     if (await page.$(".princess-new")) await page.screenshot({ path: path.join(shots, `${vp.name}-result-princess.png`), fullPage: true });
@@ -226,7 +240,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   await page.reload();
   await page.waitForSelector("#starCount");
   const stars = +(await page.textContent("#starCount"));
-  if (stars !== startStars + ROUNDS * 3) fail(vp.name, "stars", `星星 ${stars}，預期 ${startStars + ROUNDS * 3}`);
+  if (stars !== startStars + STARS) fail(vp.name, "stars", `星星 ${stars}，預期 ${startStars + STARS}`);
   else console.log(`  ✓ 星星 ${stars}（重新整理後保留）`);
 
   // 每日任務：玩了很多輪，三個任務都完成，可以領每日寶箱（+3 星）
@@ -249,12 +263,12 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
     await page.click('[data-go="lv:review:1"]');
     await page.waitForSelector(".intro #goBtn"); await page.click("#goBtn");
     for (let q = 1; q <= 10; q++) {
-      await page.waitForSelector(`.qcount:text-is("${q} / 10")`, { timeout: 5000 });
+      await page.waitForSelector(`.qcount:text-is("${q} / 10")`, { timeout: 20000 });
       if (await page.$$eval('.opt[data-correct="1"]', (e) => e.length) !== 1) fail(vp.name, `review Q${q}`, "正解數不是 1");
       if (q === 3) { await page.click('.opt:not([data-correct="1"]) >> nth=0'); await page.waitForSelector("#nextBtn"); await page.click("#nextBtn"); }
-      else { await page.click('.opt[data-correct="1"]'); await page.waitForSelector(".celebrate .praise"); await page.clock.runFor(1500); }
+      else { await answerRight(page); }
     }
-    await page.waitForSelector(".result", { timeout: 5000 });
+    await page.waitForSelector(".result", { timeout: 20000 });
     const after = await page.evaluate(() => JSON.parse(localStorage.getItem("kidsLearn.v1")).review.length);
     if (after !== 21) fail(vp.name, "review", `複習後錯題本 ${after} 題，預期 21（答對 9 題移除）`);
     if (await page.$('[data-go="lv:review:2"]')) fail(vp.name, "review", "錯題複習不應該有第 2 關");
@@ -331,9 +345,9 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   await page.click('[data-go="parent"]');
   await page.waitForSelector(".parent .stat-list");
   const rows = await page.$$eval(".stat-row", (r) => r.length);
-  if (rows !== UNITS.length) fail(vp.name, "parent", `單元列數 ${rows}`);
+  if (rows !== ALL_UNITS) fail(vp.name, "parent", `單元列數 ${rows}`);
   const pct = await page.$$eval(".stat-row .pct", (r) => r.map((x) => x.textContent.trim()));
-  if (pct.some((p) => !/%/.test(p))) fail(vp.name, "parent", `有單元沒有答對率: ${pct.join(",")}`);
+  if (pct.filter((p) => /%/.test(p)).length !== UNITS.length + (UNITS.some((u) => u.id === "count") ? 0 : 1)) fail(vp.name, "parent", `有單元沒有答對率: ${pct.join(",")}`);
   await layoutCheck(page, vp.name, "家長小角落");
   await page.screenshot({ path: path.join(shots, `${vp.name}-parent.png`), fullPage: true });
   await page.click("#resetBtn");
@@ -353,10 +367,27 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   else console.log("  ✓ 家長小角落：重設、全部解鎖");
 
   await ctx.close();
+
+  // 跳級：第 1 關全對，第 3 關直接打開，第 4 關還鎖著
+  {
+    const c2 = await browser.newContext(vp.opts), p2 = await c2.newPage();
+    await countPraise(p2);
+    p2.on("pageerror", (e) => fail(vp.name, "pageerror", e.message));
+    await p2.clock.install(); await p2.goto(BASE);
+    await p2.click('[data-hero="princess-1"]'); await p2.click('[data-go="area:math"]'); await p2.click('[data-go="play:times"]'); await p2.click('[data-go="lv:times:1"]'); await p2.click("#goBtn");
+    for (let q = 1; q <= 10; q++) { await p2.waitForSelector(`.qcount:text-is("${q} / 10")`); await answerRight(p2); }
+    await p2.waitForSelector(".result");
+    if (!/直接跳到第 3 關/.test(await p2.textContent(".result"))) fail(vp.name, "jump", "全對後沒有跳級訊息");
+    await layoutCheck(p2, vp.name, "跳級結果");
+    await p2.click('[data-go="home"] >> nth=-1'); await p2.click('[data-go="area:math"]'); await p2.click('[data-go="play:times"]');
+    if (!(await p2.$('[data-go="lv:times:2"]')) || !(await p2.$('[data-go="lv:times:3"]')) || (await p2.$('[data-go="lv:times:4"]'))) fail(vp.name, "jump", "跳級後打開的關卡不對");
+    else console.log("  ✓ 全對跳級：第 3 關直接打開");
+    await c2.close();
+  }
 }
 
 // 離線：裝好 service worker 之後拔掉網路，還是能選公主、開遊戲、看到圖
-if (!process.env.UNIT && (!only || only === "desktop")) {
+if (!process.env.UNIT && (!only || only === "desktop") && (!process.env.SHARD || process.env.SHARD.startsWith("1/"))) {
   const octx = await browser.newContext({ viewport: { width: 1024, height: 768 } });
   const op = await octx.newPage();
   op.on("pageerror", (e) => fail("offline", "pageerror", e.message));
@@ -373,7 +404,7 @@ if (!process.env.UNIT && (!only || only === "desktop")) {
   await op.click('[data-hero="princess-1"]');
   await op.click('[data-go="area:eng"]'); await op.click('[data-go="play:wardrobe"]'); await op.click('[data-go="lv:wardrobe:1"]');
   await op.waitForSelector(".intro img");
-  await op.waitForFunction(() => [...document.querySelectorAll(".intro img")].every((i) => i.complete && i.naturalWidth > 0), undefined, { timeout: 5000 })
+  await op.waitForFunction(() => [...document.querySelectorAll(".intro img")].every((i) => i.complete && i.naturalWidth > 0), undefined, { timeout: 20000 })
     .catch(() => fail("offline", "images", "離線時圖片沒有出來"));
   await op.click("#goBtn");
   await op.waitForSelector(".opt");

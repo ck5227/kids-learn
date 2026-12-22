@@ -1026,7 +1026,83 @@
   const posSentence = (a, obj, pos) => `The ${a[0]} is ${pos} the ${obj}.`;
 
   const STORY_BANK = [...STORY_ADD.map((f) => [f, "+"]), ...STORY_SUB.map((f) => [f, "−"])];
+  // ---------- reading: [emoji, story, Chinese, [[question, right answer, wrong, wrong], ...]] ----------
+  const READ = {
+    1: [
+      ["🐱", "Mimi is a cat. She is white.", "咪咪是一隻貓。牠是白色的。", [["What is Mimi?", "a cat", "a dog", "a bird"], ["What color is Mimi?", "white", "black", "brown"]]],
+      ["🎒", "I have a new bag. It is red.", "我有一個新包包。它是紅色的。", [["What is new?", "the bag", "the hat", "the bike"], ["What color is it?", "red", "blue", "green"]]],
+      ["🐶", "The dog is big. It can run fast.", "這隻狗很大。牠跑得很快。", [["Is the dog small?", "No, it is big.", "Yes, it is small.", "It is a cat."], ["What can the dog do?", "run fast", "fly", "sing"]]],
+      ["🍎", "Ann has three apples. She eats one.", "安有三顆蘋果。她吃了一顆。", [["What does Ann eat?", "an apple", "a banana", "a cake"], ["How many apples does she have first?", "three", "one", "five"]]],
+      ["🐟", "A fish is in the water. It is orange.", "一條魚在水裡。牠是橘色的。", [["Where is the fish?", "in the water", "on the bed", "in a tree"], ["What color is the fish?", "orange", "pink", "black"]]],
+      ["👸", "The princess has a crown. She is happy.", "公主有一頂皇冠。她很開心。", [["What does she have?", "a crown", "a ball", "a kite"], ["How is she?", "happy", "sad", "angry"]]],
+      ["🥛", "Tom is thirsty. He drinks milk.", "湯姆口渴了。他喝牛奶。", [["Who is thirsty?", "Tom", "Ann", "Mom"], ["What does he drink?", "milk", "juice", "soup"]]],
+      ["🐰", "The rabbit is under the table. It is sleeping.", "兔子在桌子下面。牠在睡覺。", [["Where is the rabbit?", "under the table", "on the table", "in the box"], ["What is it doing?", "sleeping", "eating", "jumping"]]],
+      ["🚌", "I go to school by bus. The bus is yellow.", "我搭公車上學。公車是黃色的。", [["How do I go to school?", "by bus", "by bike", "by train"], ["What color is the bus?", "yellow", "white", "blue"]]],
+      ["🎂", "Today is my birthday. I am six.", "今天是我的生日。我六歲。", [["What day is today?", "my birthday", "Sunday", "a school day"], ["How old am I?", "six", "four", "nine"]]],
+    ],
+    2: [
+      ["🌧️", "It is rainy today. Lily has an umbrella. She walks to school with her brother.", "今天下雨。莉莉有一把雨傘。她和哥哥一起走路上學。", [["How is the weather?", "It is rainy.", "It is sunny.", "It is snowy."], ["What does Lily have?", "an umbrella", "a kite", "a ball"], ["Who walks with Lily?", "her brother", "her mom", "her teacher"]]],
+      ["🍪", "Ben makes cookies with Grandma. They make ten cookies. Ben gives two to his sister.", "班和奶奶一起做餅乾。他們做了十塊。班給妹妹兩塊。", [["Who helps Ben?", "Grandma", "Dad", "his friend"], ["How many cookies do they make?", "ten", "two", "eight"], ["Who gets two cookies?", "his sister", "his dog", "his teacher"]]],
+      ["🐸", "A green frog sits on a leaf. It sees a fly. The frog jumps, but the fly goes away.", "一隻綠色青蛙坐在葉子上。牠看到一隻蒼蠅。青蛙跳起來，但是蒼蠅飛走了。", [["Where does the frog sit?", "on a leaf", "on a rock", "in a box"], ["What does the frog see?", "a fly", "a fish", "a duck"], ["Does the frog get the fly?", "No, the fly goes away.", "Yes, it eats the fly.", "Yes, it eats a leaf."]]],
+      ["🏖️", "On Sunday, we go to the beach. I swim and Dad makes a sandcastle. Then we eat ice cream.", "星期天我們去海邊。我游泳，爸爸堆沙堡。然後我們吃冰淇淋。", [["When do we go to the beach?", "on Sunday", "on Monday", "on Friday"], ["Who makes a sandcastle?", "Dad", "Mom", "I do"], ["What do we eat?", "ice cream", "pizza", "noodles"]]],
+      ["🧸", "Emma can't find her teddy bear. She looks under the bed. It is not there. It is in the bag!", "艾瑪找不到她的泰迪熊。她看了床底下，不在那裡。原來在包包裡！", [["What does Emma look for?", "her teddy bear", "her shoes", "her book"], ["Where does she look first?", "under the bed", "in the bag", "on the chair"], ["Where is the bear?", "in the bag", "under the bed", "at school"]]],
+      ["🌻", "Mia plants a seed. She gives it water every day. Now it is a tall yellow flower.", "米雅種了一顆種子。她每天澆水。現在它是一朵高高的黃花。", [["What does Mia plant?", "a seed", "a tree", "a carrot"], ["What does she give it every day?", "water", "milk", "candy"], ["What is it now?", "a yellow flower", "a red apple", "a green frog"]]],
+      ["🎨", "Leo likes to draw. He draws a blue car for Dad and a pink flower for Mom.", "里歐喜歡畫畫。他畫了一輛藍色車子給爸爸，一朵粉紅色的花給媽媽。", [["What does Leo like to do?", "draw", "swim", "cook"], ["Who gets the car picture?", "Dad", "Mom", "Leo's friend"], ["What color is the flower?", "pink", "blue", "yellow"]]],
+      ["🦆", "Five ducks swim in the lake. Two ducks fly away. Three ducks stay and eat bread.", "五隻鴨子在湖裡游泳。兩隻飛走了。三隻留下來吃麵包。", [["Where do the ducks swim?", "in the lake", "in the sea", "in the bath"], ["How many ducks fly away?", "two", "three", "five"], ["What do the ducks eat?", "bread", "fish", "rice"]]],
+    ],
+    3: [
+      ["🐉", "A little dragon lives on a hill. He wants a friend, but everyone is scared of him. One day he helps a girl find her lost kitten. Now the girl visits him every day.", "一隻小龍住在山丘上。他想要朋友，但大家都怕他。有一天，他幫一個女孩找到走失的小貓。現在女孩每天都來看他。", [["What does the dragon want?", "a friend", "some food", "a new house"], ["What does he help the girl find?", "her kitten", "her shoes", "her mom"], ["Why is the dragon alone at first?", "Everyone is scared of him.", "He likes to be alone.", "He is always asleep."]]],
+      ["🎹", "Nina plays the piano every evening. At first she makes many mistakes. She practices for a month. At the party, she plays very well and everyone claps.", "妮娜每天晚上彈鋼琴。一開始她常常彈錯。她練習了一個月。在派對上她彈得很好，大家都拍手。", [["When does Nina play the piano?", "every evening", "every morning", "only on Sunday"], ["How long does she practice?", "a month", "a day", "a year"], ["Why does everyone clap?", "She plays very well.", "She sings a song.", "It is her birthday."]]],
+      ["⛄", "The children make a snowman in the garden. They give him a hat and a carrot nose. The next day is sunny and warm. The snowman is gone, but the hat is still there.", "孩子們在花園堆雪人。他們給他一頂帽子和紅蘿蔔鼻子。隔天又晴朗又溫暖。雪人不見了，但帽子還在。", [["What is the snowman's nose?", "a carrot", "a stone", "a button"], ["How is the weather the next day?", "sunny and warm", "cold and snowy", "rainy"], ["Why is the snowman gone?", "He melted in the sun.", "He walked away.", "A dog took him."]]],
+      ["🚲", "Sam gets a new bike. He falls down two times, but he does not cry. His dad holds the bike for him. In the afternoon, Sam can ride all by himself.", "山姆有了一台新腳踏車。他跌倒兩次，但沒有哭。爸爸幫他扶著車。下午，山姆就能自己騎了。", [["What does Sam get?", "a new bike", "a new ball", "a new dog"], ["How many times does he fall?", "two times", "three times", "one time"], ["Who helps Sam?", "his dad", "his sister", "his teacher"]]],
+      ["🐘", "Ella the elephant is too big for the slide. She feels sad. Then the monkeys get dirty in the mud. Ella washes them with her long nose, and they all laugh.", "大象艾拉太大了，不能玩溜滑梯。她很難過。後來猴子們在泥巴裡弄髒了。艾拉用長鼻子幫牠們沖水，大家都笑了。", [["Why can't Ella use the slide?", "She is too big.", "She is too tired.", "The slide is wet."], ["How do the monkeys get dirty?", "in the mud", "in the paint", "in the sand"], ["What does Ella wash them with?", "her long nose", "a big towel", "her ears"]]],
+      ["🏰", "Princess Ivy hears a noise in the castle at night. She takes a lamp and walks down the stairs. In the kitchen, she finds a mouse eating cheese. She smiles and gives it some bread.", "艾薇公主晚上聽到城堡裡有聲音。她拿著燈走下樓梯。她在廚房發現一隻老鼠在吃起司。她笑了，還給牠一些麵包。", [["What does the princess take?", "a lamp", "a book", "an umbrella"], ["Where is the mouse?", "in the kitchen", "in the garden", "in her bed"], ["Who makes the noise?", "a mouse", "a cat", "the king"]]],
+      ["📚", "Kate goes to the library on Saturday. She wants a book about stars, but it is not there. The librarian finds a book about the moon. Kate reads it and loves it.", "凱特星期六去圖書館。她想找關於星星的書，但是沒有。館員找到一本關於月亮的書。凱特讀了，非常喜歡。", [["When does Kate go to the library?", "on Saturday", "on Sunday", "on Monday"], ["What does Kate want at first?", "a book about stars", "a book about cats", "a book about cars"], ["What book does she read?", "a book about the moon", "a book about stars", "a book about fish"]]],
+      ["🥕", "Grandpa has a garden. He grows carrots and tomatoes. A rabbit comes at night and eats the carrots. Grandpa is not angry. He plants more carrots for the rabbit.", "爺爺有一個菜園。他種紅蘿蔔和番茄。兔子晚上來吃紅蘿蔔。爺爺沒有生氣。他為兔子多種了一些紅蘿蔔。", [["What does Grandpa grow?", "carrots and tomatoes", "apples and pears", "rice and corn"], ["When does the rabbit come?", "at night", "in the morning", "at lunch"], ["What does Grandpa do for the rabbit?", "He plants more carrots.", "He builds a wall.", "He gives it milk."]]],
+    ],
+    4: [
+      ["☂️", "Amy looks out of the window. The sky is dark and people are running. She puts on her boots and takes her umbrella. \"I am ready!\" she says.", "艾咪看向窗外。天空很暗，人們在跑。她穿上靴子、拿了雨傘。「我準備好了！」她說。", [["What is the weather like?", "It is raining.", "It is sunny.", "It is very hot."], ["What will Amy do next?", "go outside", "go to bed", "take a bath"], ["Why does she wear boots?", "to keep her feet dry", "to run in a race", "to dance at a party"]]],
+      ["🎈", "There is a big cake on the table with seven candles. Jack's friends all bring gifts. Everyone sings a song, and Jack closes his eyes and makes a wish.", "桌上有一個大蛋糕，插著七根蠟燭。傑克的朋友都帶了禮物。大家唱歌，傑克閉上眼睛許願。", [["What day is it?", "Jack's birthday", "the first day of school", "a sports day"], ["How old is Jack now?", "seven", "five", "ten"], ["What will Jack do next?", "blow out the candles", "do his homework", "wash the car"]]],
+      ["🐕", "Max waits by the door every afternoon. When he hears the school bus, he wags his tail. Lucy comes in and gives him a big hug. Then they play with a ball.", "麥克斯每天下午在門邊等。他一聽到校車就搖尾巴。露西進門給他一個大擁抱。然後他們一起玩球。", [["What is Max?", "a dog", "a boy", "a bus driver"], ["Where was Lucy?", "at school", "at the beach", "in bed"], ["How does Max feel when Lucy comes home?", "happy", "angry", "scared"]]],
+      ["🌙", "The stars are out. Mom reads the last page and closes the book. Rosie's eyes are almost closed. Mom turns off the lamp and says softly, \"Sweet dreams.\"", "星星出來了。媽媽讀完最後一頁，合上書。蘿西的眼睛快閉上了。媽媽關掉燈，輕輕說：「祝你好夢。」", [["What time of day is it?", "night", "morning", "noon"], ["Where is Rosie?", "in bed", "at school", "in the park"], ["How does Rosie feel?", "sleepy", "hungry", "angry"]]],
+      ["🏃", "Tina and Hugo have a race. Hugo runs very fast, but he stops to play with a cat. Tina is slow, but she never stops. She gets to the finish line first.", "蒂娜和雨果賽跑。雨果跑得很快，但是停下來和貓玩。蒂娜很慢，但是從不停下。她先到終點。", [["Who wins the race?", "Tina", "Hugo", "the cat"], ["Why does Hugo lose?", "He stops to play.", "He runs too slowly.", "He falls down."], ["What can we learn?", "Keep going and don't stop.", "Never play with cats.", "Fast people always win."]]],
+      ["🍲", "Zoe looks at the pot. She takes a small spoon and tries the soup. \"Ouch!\" she says. She waits for five minutes and tries again. \"Yummy!\"", "柔伊看著鍋子。她拿小湯匙試喝湯。「好痛！」她說。她等了五分鐘再試一次。「好喝！」", [["Why does Zoe say \"Ouch\"?", "The soup is too hot.", "The soup is too sweet.", "She drops the spoon."], ["Why does she wait?", "so the soup can cool down", "so her friend can come", "so she can sleep"], ["Does she like the soup?", "Yes, she does.", "No, she doesn't.", "She doesn't try it."]]],
+      ["🎁", "Lena has only one cookie left. Her little brother dropped his on the floor and he is crying. Lena breaks her cookie into two pieces. Soon they are both smiling.", "蓮娜只剩一塊餅乾。弟弟的餅乾掉到地上，他在哭。蓮娜把餅乾分成兩半。很快他們都笑了。", [["Why is her brother crying?", "He dropped his cookie.", "He is sick.", "He lost his toy."], ["What does Lena do with her cookie?", "She shares it.", "She hides it.", "She throws it away."], ["What kind of girl is Lena?", "kind", "lazy", "angry"]]],
+    ],
+  };
+  const READ_BANK = Object.fromEntries(Object.entries(READ).map(([lv, list]) => [lv, list.flatMap(([e, t, zh, qs]) => qs.map((q) => [e, t, zh, ...q]))]));
+  const TIMES = []; for (let a = 2; a <= 9; a++) for (let b = 2; b <= 9; b++) TIMES.push([a, b]);
+  const timesOpts = (a, b) => { // wrong answers are the neighbours in the times table
+    const ans = a * b, set = new Set([ans]);
+    for (const v of shuffle([ans + a, ans - a, ans + b, ans - b, ans + 1, ans - 1])) if (set.size < 4 && v > 0) set.add(v);
+    return shuffle([...set]).map((v) => ({ label: v, value: v }));
+  };
+
   Object.assign(GEN, {
+    reading(lv) {
+      const [e, text, zh, q, ans, ...wrong] = deal(`read${lv}`, READ_BANK[lv]);
+      return {
+        prompt: `<div class="q-text">讀故事，回答問題</div><div class="read-card"><span class="read-pic" aria-hidden="true">${e}</span><p class="read-text" style="${fontKid}">${esc(text)}</p>${sayBtn(text)}</div>${enText(q, "read-q")}${revealZh(zh)}`,
+        options: shuffle([ans, ...wrong]).map((x) => ({ label: esc(x), value: x, speak: x, cls: "sent" })), answer: ans, answerText: ans, speak: ans, cols: 1,
+      };
+    },
+    times(lv) {
+      if (lv === 1) {
+        const n = rand(2, 5), each = pick([2, 3, 5]), e = pick(NUM_EMOJI), ans = n * each;
+        return { prompt: `<div class="q-text">有 ${n} 組，每組 ${each} 個，一共有幾個？</div><div class="groups">${`<span class="group">${e.repeat(each)}</span>`.repeat(n)}</div><div class="q-equation seq">${Array(n).fill(each).join(" + ")} = ${BLANK}</div>`,
+          options: timesOpts(n, each), answer: ans, answerText: `${n} 個 ${each} 是 ${ans}，也可以寫成 ${n} × ${each} = ${ans}` };
+      }
+      if (lv === 2) {
+        const r = rand(2, 5), c = rand(2, 6), e = pick(NUM_EMOJI), ans = r * c;
+        return { prompt: `<div class="q-text">${r} 排，每排 ${c} 個，一共有幾個？</div><div class="array" aria-hidden="true">${`<div>${`<i>${e}</i>`.repeat(c)}</div>`.repeat(r)}</div>${eq(`${r} × ${c} = ${BLANK}`)}`,
+          options: timesOpts(r, c), answer: ans, answerText: `${Array(r).fill(c).join(" + ")} = ${ans}` };
+      }
+      const [a, b] = deal(`times${lv}`, TIMES), ans = a * b;
+      if (lv === 3) return { prompt: `<div class="q-text">九九乘法，等於多少？</div><div class="bignum">${a} × ${b}</div>`, options: timesOpts(a, b), answer: ans, answerText: `${a} × ${b} = ${ans}（${a} × ${b - 1} = ${a * (b - 1)}，再加 ${a}）` };
+      const divide = Math.random() < 0.5;
+      return { prompt: divide ? `<div class="q-text">${ans} 顆寶石平分給 ${a} 位公主，每位有幾顆？</div>${eq(`${ans} ÷ ${a} = ${BLANK}`)}` : `<div class="q-text">? 要填多少？</div>${eq(`${a} × ${BLANK} = ${ans}`)}`,
+        options: numOpts(b, 1, 10), answer: b, answerText: `${a} × ${b} = ${ans}` };
+    },
     rhyme(lv) {
       if (lv === 3) {
         const it = deal("rhyme3", RHYME3), end = it[0].slice(1), first = it[0][0];
@@ -1263,11 +1339,13 @@
     candy: { area: "math", name: "魔法糖果分享", icon: "🍬", lv: ["湊成 10 顆", "平分給公主們", "幾個一數、一共幾顆"], gen: (l) => GEN.candy(l), story: (n) => `${n}做了好多魔法糖果，要分給好朋友，幫她算一算！` },
     numwords: { area: "eng", name: "英文數字魔法", icon: "🔟", lv: ["one 到 ten", "eleven 到 twenty", "英文加減法"], gen: (l) => GEN.numwords(l), story: (n) => `${n}的魔法城堡要用英文數字開門，幫她一起數！` },
     shapeeng: { area: "eng", name: "顏色形狀英文", icon: "🔷", lv: ["形狀的英文", "顏色加形狀", "How many？數一數"], gen: (l) => GEN.shapeeng(l), story: (n) => `${n}要用魔法積木蓋新城堡，用英文幫她找顏色和形狀！` },
-    rhyme: { area: "eng", name: "押韻魔法", icon: "🎵", isNew: true, lv: ["看圖找押韻", "聽音找押韻", "補上第一個字母"], gen: (l) => GEN.rhyme(l), story: (n) => `${n}在寫魔法歌，歌詞要押韻才會發光！幫她找押韻的字！` },
+    reading: { area: "eng", name: "公主讀故事", icon: "📚", isNew: true, lv: ["兩句小故事", "三句故事", "長一點的故事"], gen: (l) => GEN.reading(l), story: (n) => `${n}在圖書館找到一本英文故事書，陪她一起讀，再回答問題！` },
+    rhyme: { area: "eng", name: "押韻魔法", icon: "🎵", lv: ["看圖找押韻", "聽音找押韻", "補上第一個字母"], gen: (l) => GEN.rhyme(l), story: (n) => `${n}在寫魔法歌，歌詞要押韻才會發光！幫她找押韻的字！` },
     position: { area: "eng", name: "動物在哪裡", icon: "📦", lv: ["看圖選 in / on / under / next to", "讀句子選圖", "看圖選句子"], gen: (l) => GEN.position(l), story: (n) => `${n}的動物朋友在城堡玩捉迷藏，用英文說出牠們躲在哪裡！` },
     opposites: { area: "eng", name: "相反詞魔法", icon: "🔄", lv: ["看圖找相反", "聽音找相反", "句子填相反詞"], gen: (l) => GEN.opposites(l), story: (n) => `${n}的魔法鏡子會把東西變成相反的樣子，用英文幫她找出來！` },
     sentences: { area: "eng", name: "公主說英文", icon: "💬", lv: ["打招呼和禮貌話", "I can / I am / I like", "句子填空"], gen: (l) => GEN.sentences(l), story: (n) => `${n}要去參加國外的舞會，跟她一起學會說英文句子！` },
-    bonds: { area: "math", name: "數字合體魔法", icon: "🧩", isNew: true, lv: ["湊成 10", "數的分解", "十位和個位"], gen: (l) => GEN.bonds(l), story: (n) => `${n}的魔法數字要合體才能打開寶箱，幫她湊一湊、分一分！` },
+    times: { area: "math", name: "乘法魔法", icon: "✖️", isNew: true, lv: ["一組一組數", "幾排幾個", "九九乘法"], gen: (l) => GEN.times(l), story: (n) => `${n}學會了複製魔法，東西會一組一組變出來！幫她算算一共有幾個！` },
+    bonds: { area: "math", name: "數字合體魔法", icon: "🧩", lv: ["湊成 10", "數的分解", "十位和個位"], gen: (l) => GEN.bonds(l), story: (n) => `${n}的魔法數字要合體才能打開寶箱，幫她湊一湊、分一分！` },
     ruler: { area: "math", name: "魔法尺量一量", icon: "📏", lv: ["比長短", "從 0 開始量", "不是從 0 開始量"], gen: (l) => GEN.ruler(l), story: (n) => `${n}要做魔法棒，用尺幫她量一量鉛筆有多長！` },
     chart: { area: "math", name: "公主的魔法圖表", icon: "📊", lv: ["3 種水果、最多最少", "4 種水果、多幾個", "1 個圖代表 2 個"], gen: (l) => GEN.chart(l), story: (n) => `${n}的果園大豐收！看懂魔法圖表，幫她數一數每種水果有多少！` },
     storymath: { area: "math", name: "公主故事數學", icon: "📖", lv: ["10 以內的故事", "20 以內的故事", "100 以內、兩步驟故事"], gen: (l) => GEN.storymath(l), story: (n) => `${n}打開魔法故事書，每一頁都有一個數學謎題，幫她算出答案！` },
@@ -1477,7 +1555,7 @@
   const LV4_TEXT = { count: "缺數偵探、倒著數", add10: "三個數，找出缺的數", add20: "兩位數，找出缺的數", compare: "兩邊都是算式", shapes: "好幾個圖形合起來算", clock: "幾分鐘後、幾分鐘前", money: "買兩樣找錢、買好幾個",
     pattern: "祕密數字規律", lineup: "不看圖，想一想", candy: "分不完剩幾顆、乘法", bonds: "超過 10 個一、湊成 100", ruler: "兩枝鉛筆比一比、加起來", chart: "1 個圖代表 5 個", storymath: "三步驟、找出沒用的數字",
     letters: "缺了兩個字母", spell: "沒有圖，多 4 個字母", memory: "找出 10 對", wardrobe: "兩件衣服、兩種顏色", days: "兩天後、三天前", numwords: "二十一到九十九", shapeeng: "not 和全部一起數", sentences: "排出正確的順序",
-    opposites: "找出不是相反詞的", position: "兩隻動物，回答問題", rhyme: "找出沒押韻的", words: "打亂的字母", listen: "聽兩個字，記順序", battle: "打敗愛睡小火龍（大師題）" };
+    opposites: "找出不是相反詞的", position: "兩隻動物，回答問題", rhyme: "找出沒押韻的", words: "打亂的字母", listen: "聽兩個字，記順序", battle: "打敗愛睡小火龍（大師題）", times: "缺了哪個數、除法", reading: "故事偵探：猜猜為什麼" };
   for (const [id, u] of Object.entries(UNITS)) {
     if (u.review) { u.lv = u.lv.slice(0, 1); continue; }
     const kind = u.group || id, old = u.gen;
@@ -1486,7 +1564,10 @@
   }
   const maxLv = (id) => UNITS[id].lv.length;
   const lvBest = (id, n) => ((data.units[id] && data.units[id].lv && data.units[id].lv[n]) || {}).best || 0;
-  const lvOpen = (id, n) => n === 1 || data.unlockAll || lvBest(id, n - 1) >= 2;
+  const lvPerfect = (id, n) => !!((data.units[id] && data.units[id].lv && data.units[id].lv[n]) || {}).perfect;
+  // Two stars open the next level; getting everything right opens the one after it too.
+  const lvOpen = (id, n) => n === 1 || data.unlockAll || lvBest(id, n - 1) >= 2 || lvBest(id, n) > 0 || (n > 2 && lvPerfect(id, n - 2));
+  const topOpen = (id) => { let t = 1; for (let n = 2; n <= maxLv(id); n++) if (lvOpen(id, n)) t = n; return t; };
 
   // ---------- celebration ----------
   const PRAISE = ["答對了！", "好棒！", "太厲害了！", "你真聰明！", "Great!", "Good job!", "讚喔！", "Super!"];
@@ -1667,6 +1748,7 @@
       render(`${topbar("🔤 英文", "home")}
         <div class="games eng">
           ${unitCard("letters")}
+          ${unitCard("reading")}
           <button class="btn game-btn" data-go="cats:words"><span class="gicon">🖼️</span><span class="gname">看圖選字</span><span class="gstars">動物・食物・職業等 10 類</span></button>
           <button class="btn game-btn" data-go="cats:listen"><span class="gicon">👂</span><span class="gname">聽音選圖</span><span class="gstars">動物・食物・職業等 10 類</span></button>
           ${unitCard("spell")}
@@ -1695,7 +1777,7 @@
       const open = lvOpen(id, n), best = lvBest(id, n);
       return `<button class="btn level-btn lv${n}" ${open ? `data-go="lv:${id}:${n}"` : "disabled"} data-level="${n}">
         ${u.battle ? monImg(n, "lv-mon") : ""}<span class="lv-tag">${LV_TAG[n]}</span>
-        <span class="lv-desc">${u.lv[n - 1]}</span>
+        <span class="lv-desc">${u.lv[n - 1]}${n === 4 ? "<br>🎁 拿 2 顆星以上，再多送 2 顆！" : ""}</span>
         <span class="lv-stars">${open ? (best ? "⭐".repeat(best) + "☆".repeat(3 - best) : "☆☆☆") : "🔒 上一關拿到 2 顆星就打開"}</span>
       </button>`;
     }).join("");
@@ -2010,16 +2092,16 @@
     const questsBefore = questsDone();
     recordDaily(m ? m.n : g.correct, g.u.area === "eng");
     const questsNow = !questsBefore && questsDone() && !daily().claimed;
-    const nextWasOpen = g.lv < maxLv(g.id) && lvOpen(g.id, g.lv + 1);
+    const topBefore = g.u.review ? 1 : topOpen(g.id), bonus = g.lv === 4 && earned >= 2 ? 2 : 0; // master levels pay extra
     const princessBefore = princessesFor(data.stars).length;
-    st.rounds++; st.stars += earned; data.stars += earned;
+    st.rounds++; st.stars += earned + bonus; data.stars += earned + bonus;
     const L = (st.lv[g.lv] = st.lv[g.lv] || { best: 0, rounds: 0 });
-    L.rounds++; L.best = Math.max(L.best, earned);
+    L.rounds++; L.best = Math.max(L.best, earned); if (perfect) L.perfect = true;
     let newBest = false;
     if (data.timer && !m && (st.best == null || ms < st.best)) { st.best = ms; newBest = true; }
     const gifts = [awardSticker()];
     if (perfect) gifts.push(awardSticker());
-    const unlocked = !g.u.review && g.lv < maxLv(g.id) && !nextWasOpen && lvOpen(g.id, g.lv + 1);
+    const topNow = g.u.review ? 1 : topOpen(g.id), unlocked = topNow > topBefore && topNow > g.lv, jumped = unlocked && topNow > g.lv + 1;
     const newPrincess = princessesFor(data.stars).slice(princessBefore);
     save();
     sfx.fanfare();
@@ -2037,10 +2119,11 @@
         ${newPrincess.map((p) => `<div class="reward princess-new"><div class="reward-pic">${princessImg(p)}</div><div class="reward-text">👑 ${p.name}加入了！</div></div>`).join("")}
         <button class="btn chest" id="chest" aria-label="打開寶箱"><img src="assets/pics/chest.webp" alt="" onerror="this.replaceWith('🎁')"><span>點我打開寶箱！</span></button>
         <div class="gifts" id="gifts" hidden>${gifts.map(({ s, isNew }) => `<div class="reward sticker-new" data-say="${s.item[0]}" role="button" tabindex="0"><div class="reward-pic">${wordPic(s.cat, s.item, true)}</div><div class="reward-text">${isNew ? "🎁 新貼紙" : "🎁 貼紙"}：${s.item[0]}</div></div>`).join("")}</div>
-        ${unlocked ? `<div class="unlock">🔓 第 ${g.lv + 1} 關打開了！</div>` : ""}
+        ${bonus ? `<div class="unlock">🔮 大師獎勵：多得 ${bonus} 顆星星！</div>` : ""}
+        ${unlocked ? `<div class="unlock">${jumped ? `🚀 全部答對！直接跳到第 ${topNow} 關！` : `🔓 第 ${topNow} 關打開了！`}</div>` : ""}
         ${questsNow ? `<div class="unlock quest-done">🌞 今天的任務完成了！回首頁領每日寶箱 🎁</div>` : ""}
         <div class="row-btns">
-          ${unlocked ? `<button class="btn primary" data-go="lv:${g.id}:${g.lv + 1}">🚀 挑戰第 ${g.lv + 1} 關</button>` : ""}
+          ${unlocked ? `<button class="btn primary" data-go="lv:${g.id}:${topNow}">🚀 挑戰第 ${topNow} 關</button>` : ""}
           ${g.u.review && !data.review.length ? `<div class="unlock">🎉 錯題都複習完了！</div>` : `<button class="btn ${unlocked ? "" : "primary"}" data-go="lv:${g.id}:${g.lv}">🔁 再玩一次</button>`}
           <button class="btn" data-go="collection">📒 收藏冊</button>
           <button class="btn" data-go="home">🏠 回首頁</button>
@@ -2053,7 +2136,7 @@
       celebrate("🎁 打開了！");
     };
     game = null;
-    celebrate(newPrincess.length ? "👑 新公主！" : `+${earned} ⭐`, !!newPrincess.length);
+    celebrate(newPrincess.length ? "👑 新公主！" : `+${earned + bonus} ⭐`, !!newPrincess.length);
   }
 
   // ---------- parent corner ----------

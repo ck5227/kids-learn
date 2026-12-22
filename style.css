@@ -687,3 +687,17 @@ body.has-bg::before { background: #bfe6ff var(--bg) center / cover no-repeat; }
 .opt.pic-opt .duo .emoji-pic { display: grid; place-items: center; font-size: clamp(46px, 13vw, 68px); line-height: 1.15; }
 .shape-scene.few { display: flex; flex-wrap: wrap; justify-content: center; }
 .shape-scene.few svg { width: 84px; }
+
+/* ---------- reading + multiplication ---------- */
+.read-card { display: flex; align-items: center; gap: 12px; background: #fffdf5; border: 3px solid #ffe8a3; border-radius: 20px; padding: 12px 14px; max-width: 680px; width: 100%; text-align: left; }
+.read-pic { font-size: clamp(40px, 11vw, 64px); line-height: 1; flex: none; }
+.read-text { margin: 0; flex: 1; min-width: 0; font-size: clamp(19px, 5vw, 26px); line-height: 1.5; font-weight: 700; }
+.read-q { font-size: clamp(21px, 5.6vw, 30px); font-weight: 800; color: #1c5fb0; margin-top: 10px; }
+@media (max-width: 520px) { .read-card { flex-wrap: wrap; justify-content: space-between; } .read-text { flex-basis: 100%; order: 3; } }
+.array { display: grid; gap: 4px; justify-content: center; margin: 8px 0; font-size: clamp(26px, 7.4vw, 38px); line-height: 1.15; }
+.array div { display: flex; gap: 6px; }
+.array i { font-style: normal; }
+.daily-claim { margin: 2px 4%; } /* room for the pulse animation */
+/* full-width answers grow only a little, so they stay on the screen */
+.options.one .opt.answer, .options.one .opt.correct { animation-name: pulse-soft; }
+@keyframes pulse-soft { 50% { transform: scale(1.015); } }
