@@ -701,3 +701,10 @@ body.has-bg::before { background: #bfe6ff var(--bg) center / cover no-repeat; }
 /* full-width answers grow only a little, so they stay on the screen */
 .options.one .opt.answer, .options.one .opt.correct { animation-name: pulse-soft; }
 @keyframes pulse-soft { 50% { transform: scale(1.015); } }
+
+/* ---------- fractions ---------- */
+.frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; font-size: clamp(28px, 7.5vw, 42px); font-weight: 900; }
+.frac b:first-child { border-bottom: 4px solid currentColor; padding: 0 .3em 2px; }
+.frac b:last-child { padding-top: 2px; }
+.frac-row { display: flex; align-items: center; justify-content: center; gap: 14px; font-size: clamp(28px, 7.5vw, 42px); font-weight: 900; margin: 8px 0; }
+.pic .pizza { width: 100%; height: 100%; }

@@ -236,6 +236,9 @@
     home: { zh: "家裡的東西", icon: "🛋️", key: "home", list: [
       ["bed", "床", "🛏️"], ["chair", "椅子", "🪑"], ["table", "桌子", "🍽️"], ["door", "門", "🚪"], ["lamp", "檯燈", "💡"],
       ["cup", "杯子", "☕"], ["clock", "時鐘", "🕰️"], ["sofa", "沙發", "🛋️"], ["spoon", "湯匙", "🥄"], ["toothbrush", "牙刷", "🪥"]] },
+    school: { zh: "學校用品", icon: "✏️", key: "school", list: [
+      ["pencil", "鉛筆", "✏️"], ["eraser", "橡皮擦", "🧽"], ["ruler", "尺", "📏"], ["book", "書", "📖"], ["scissors", "剪刀", "✂️"],
+      ["crayon", "蠟筆", "🖍️"], ["glue", "膠水", "🧴"], ["desk", "書桌", "🪑"], ["notebook", "筆記本", "📓"], ["backpack", "書包", "🎒"]] },
     // These have no drawings, only emoji.
     jobs: { zh: "職業", icon: "🧑‍🚒", emoji: true, list: [
       ["doctor", "醫生", "🧑‍⚕️"], ["teacher", "老師", "🧑‍🏫"], ["cook", "廚師", "🧑‍🍳"], ["farmer", "農夫", "🧑‍🌾"], ["police", "警察", "👮"],
@@ -257,7 +260,7 @@
     return picImg(`${WORDS[cat].key}-${item[0]}`, item[2], item[1], inOption ? "small" : "");
   }
   // Words with drawings: used for phonics, spelling, memory and stickers.
-  const PICTURED = ["animals", "fruits", "food", "vehicles", "home"].flatMap((c) => WORDS[c].list.map((i) => [c, i]));
+  const PICTURED = ["animals", "fruits", "food", "vehicles", "home", "school"].flatMap((c) => WORDS[c].list.map((i) => [c, i]));
   const STICKERS = PICTURED.map(([cat, i]) => ({ key: `${WORDS[cat].key}-${i[0]}`, cat, item: i }));
 
   // Original princesses and idols drawn by Muse — friends unlocked by total stars.
@@ -306,6 +309,12 @@
     { key: "princess-34", name: "小熊貓公主", emoji: "🦝", stars: 390, only3d: true },
     { key: "princess-35", name: "花火祭典公主", emoji: "🎆", stars: 410, only3d: true },
     { key: "princess-36", name: "恐龍探險公主", emoji: "🦕", stars: 430, only3d: true },
+    { key: "princess-37", name: "蜂蜜蜜蜂公主", emoji: "🐝", stars: 450, only3d: true },
+    { key: "princess-38", name: "航海船長公主", emoji: "⛵", stars: 470, only3d: true },
+    { key: "princess-39", name: "小畫家公主", emoji: "🎨", stars: 490, only3d: true },
+    { key: "princess-40", name: "太空探險公主", emoji: "🚀", stars: 510, only3d: true },
+    { key: "princess-41", name: "南瓜豐收公主", emoji: "🎃", stars: 530, only3d: true },
+    { key: "princess-42", name: "孔雀羽毛公主", emoji: "🦚", stars: 550, only3d: true },
   ];
   window.__PRINCESS_STARS = PRINCESSES.map((p) => p.stars); // read by tests/play-all.mjs
   const THEMES = [
@@ -1078,7 +1087,74 @@
     return shuffle([...set]).map((v) => ({ label: v, value: v }));
   };
 
+  // ---------- fractions ----------
+  const FRZH = (a, b) => `${NUMZH(b)}分之${NUMZH(a)}`;
+  const frac = (a, b) => `<span class="frac"><b>${a}</b><b>${b}</b></span>`;
+  function pizza(k, n) { // k of n equal slices are left on the plate
+    const pt = (i) => { const t = (i / n) * 2 * Math.PI - Math.PI / 2; return `${(50 + 42 * Math.cos(t)).toFixed(1)} ${(50 + 42 * Math.sin(t)).toFixed(1)}`; };
+    const slices = Array.from({ length: n }, (_, i) => {
+      const on = i < k, mid = ((i + 0.5) / n) * 2 * Math.PI - Math.PI / 2, r = n > 5 ? 28 : 25;
+      return `<path d="M50 50 L${pt(i)} A42 42 0 0 1 ${pt(i + 1)} Z" fill="${on ? "#ffc94d" : "#f1f3f5"}" stroke="#a0522d" stroke-width="2.5" stroke-linejoin="round" ${on ? "" : 'stroke-dasharray="3 3"'}/>${on ? `<circle cx="${(50 + r * Math.cos(mid)).toFixed(1)}" cy="${(50 + r * Math.sin(mid)).toFixed(1)}" r="5" fill="#e8463a"/>` : ""}`;
+    }).join("");
+    return `<svg class="pizza" viewBox="0 0 100 100" role="img" aria-label="${n} 等份裡有 ${k} 份">${slices}</svg>`;
+  }
+  const FRACS = []; for (let n = 2; n <= 8; n++) for (let k = 1; k < n; k++) FRACS.push([k, n]);
+  /** Other fractions with different sizes, so 1/2 and 2/4 are never both offered. */
+  const fracOthers = (k, n, pool, count) => {
+    const out = [[k, n]];
+    for (const [a, b] of shuffle(pool)) if (out.length <= count && out.every(([c, d]) => a * d !== c * b)) out.push([a, b]);
+    return out;
+  };
+  // ---------- actions: [base, -ing, -s, rest of the phrase, Chinese, emoji] ----------
+  const ACTS = [["run", "running", "runs", "", "跑步", "🏃‍♀️"], ["swim", "swimming", "swims", "", "游泳", "🏊‍♀️"], ["sleep", "sleeping", "sleeps", "", "睡覺", "😴"], ["read", "reading", "reads", "a book", "看書", "📖"],
+    ["sing", "singing", "sings", "a song", "唱歌", "🎤"], ["dance", "dancing", "dances", "", "跳舞", "💃"], ["paint", "painting", "paints", "a picture", "畫畫", "🎨"], ["cook", "cooking", "cooks", "", "煮東西", "🍳"],
+    ["ride", "riding", "rides", "a bike", "騎腳踏車", "🚴‍♀️"], ["climb", "climbing", "climbs", "", "攀岩", "🧗‍♀️"], ["ski", "skiing", "skis", "", "滑雪", "⛷️"], ["surf", "surfing", "surfs", "", "衝浪", "🏄‍♀️"],
+    ["write", "writing", "writes", "a letter", "寫信", "✍️"], ["cry", "crying", "cries", "", "哭", "😭"], ["laugh", "laughing", "laughs", "", "大笑", "😂"], ["walk", "walking", "walks", "", "走路", "🚶‍♀️"],
+    ["fish", "fishing", "fishes", "", "釣魚", "🎣"], ["play", "playing", "plays", "soccer", "踢足球", "⚽"], ["fly", "flying", "flies", "a kite", "放風箏", "🪁"], ["brush", "brushing", "brushes", "her teeth", "刷牙", "🪥"],
+    ["take", "taking", "takes", "a bath", "洗澡", "🛀"], ["eat", "eating", "eats", "an apple", "吃蘋果", "🍎"], ["drink", "drinking", "drinks", "milk", "喝牛奶", "🥛"], ["ride", "riding", "rides", "a horse", "騎馬", "🏇"]];
+  const act = (form, a) => (a[3] ? `${form} ${a[3]}` : form);
+
   Object.assign(GEN, {
+    fraction(lv) {
+      if (lv === 1) {
+        const [k, n] = pick([[1, 2], [1, 3], [1, 4], [2, 3], [3, 4]]), opts = shuffle(fracOthers(k, n, [[1, 2], [1, 3], [1, 4], [2, 3], [3, 4], [1, 6]], 3));
+        return { prompt: `<div class="q-text">哪一盤披薩剩下「${FRZH(k, n)}」？</div>${frac(k, n)}`, options: opts.map(([a, b]) => ({ label: pizza(a, b), value: `${a}/${b}`, cls: "pic-opt", aria: `${b} 等份裡有 ${a} 份` })), answer: `${k}/${n}`, answerText: `${FRZH(k, n)}：平分成 ${n} 份，拿 ${k} 份` };
+      }
+      if (lv === 2) {
+        const [k, n] = deal("frac2", FRACS), near = FRACS.filter(([a, b]) => a === k || b === n || a + b === n), opts = fracOthers(k, n, near, 3);
+        for (const f of shuffle(FRACS)) if (opts.length < 4 && opts.every(([c, d]) => f[0] * d !== c * f[1])) opts.push(f);
+        return { prompt: `<div class="q-text">披薩剩下幾分之幾？</div><div class="pic">${pizza(k, n)}</div>`, options: shuffle(opts).map(([a, b]) => ({ label: frac(a, b), value: `${a}/${b}`, aria: FRZH(a, b) })), answer: `${k}/${n}`, answerText: `平分成 ${n} 份，剩 ${k} 份，是${FRZH(k, n)}` };
+      }
+      if (lv === 3) {
+        const n = rand(2, 5), each = rand(2, n === 2 ? 8 : 4), total = n * each, e = pick(NUM_EMOJI);
+        return { prompt: `<div class="q-text">${total} 個 ${e} 的${FRZH(1, n)}是幾個？</div>${frac(1, n)}<div class="count-grid many">${`<span>${e}</span>`.repeat(total)}</div>`, options: numOpts(each, 1, 12), answer: each, answerText: `${total} 個平分成 ${n} 份，每份 ${each} 個` };
+      }
+      if (Math.random() < 0.5) {
+        const n = rand(4, 9), a = rand(1, n - 2), b = rand(1, n - 1 - a), add = Math.random() < 0.5, k = add ? a + b : a, left = add ? a : a + b;
+        const set = new Set([k]); for (const v of shuffle(Array.from({ length: n }, (_, i) => i + 1))) if (set.size < 4) set.add(v);
+        return { prompt: `<div class="q-text">分數${add ? "加" : "減"}法：分母一樣，只算上面！</div><div class="frac-row">${frac(left, n)}<span>${add ? "+" : "−"}</span>${frac(b, n)}<span>= ?</span></div>`, options: shuffle([...set]).map((v) => ({ label: frac(v, n), value: v, aria: FRZH(v, n) })), answer: k, answerText: `${left} ${add ? "+" : "−"} ${b} = ${k}，所以是${FRZH(k, n)}` };
+      }
+      const big = Math.random() < 0.6, sameTop = Math.random() < 0.6, fix = sameTop ? rand(1, 2) : rand(5, 9), pool = sameTop ? shuffle([3, 4, 5, 6, 7, 8, 9]).slice(0, 4).map((d) => [fix, d]) : shuffle(Array.from({ length: fix - 1 }, (_, i) => i + 1)).slice(0, 4).map((k) => [k, fix]);
+      const ans = pool.reduce((x, y) => ((big ? y[0] / y[1] > x[0] / x[1] : y[0] / y[1] < x[0] / x[1]) ? y : x));
+      return { prompt: `<div class="q-text">哪一個分數最${big ? "大" : "小"}？</div><div class="scene-emoji" aria-hidden="true">🍕</div>`, options: pool.map(([a, b]) => ({ label: frac(a, b), value: `${a}/${b}`, aria: FRZH(a, b) })), answer: `${ans[0]}/${ans[1]}`, answerText: `${FRZH(...ans)}（${sameTop ? "拿一樣多份時，分得越多份，每份越小" : "分母一樣，比上面的數"}）` };
+    },
+    action(lv) {
+      const a = deal(`act${lv}`, ACTS), doing = `She is ${act(a[1], a)}.`, zh = `她正在${a[4]}。`, picture = `<div class="scene-emoji" aria-hidden="true">${a[5]}</div>`;
+      if (lv === 1) return {
+        prompt: `<div class="q-text">她正在做什麼？</div>${picture}${enText("What is she doing?", "sentence")}${sayBtn("What is she doing?")}${revealZh(zh)}`,
+        options: shuffle([a, ...others(ACTS, a, 3)]).map((x) => ({ label: esc(act(x[1], x)), value: act(x[1], x), speak: act(x[1], x), cls: "sent" })), answer: act(a[1], a), answerText: `${doing}（${zh}）`, speak: doing, cols: 1,
+      };
+      if (lv === 2) return {
+        prompt: `<div class="q-text">聽一聽、讀一讀，選出對的圖</div>${enText(doing, "sentence")}${sayBtn(doing)}${revealZh(zh)}`,
+        options: shuffle([a, ...others(ACTS, a, 3)]).map((x) => ({ label: `<span class="big-emoji">${x[5]}</span>`, value: x[4], aria: x[4] })), answer: a[4], answerText: `${doing}（${zh}）`, speak: doing, autoSpeak: true,
+      };
+      const tail = a[3] ? ` ${a[3]}` : "", kinds = [["now", `Look! She is ___${tail} now.`, a[1], "現在正在做，用 is ＋ -ing"], ["every", `She ___${tail} every day.`, a[2], "每天都做，she 後面的動詞要加 s"], ["can", `She can ___${tail}.`, a[0], "can 後面用原來的動詞"]];
+      const [, sent, ans, why] = lv === 3 ? kinds[0] : pick(kinds);
+      return {
+        prompt: `<div class="q-text">${lv === 3 ? "選出對的字" : "看線索，選出對的動詞"}</div>${picture}<div class="sentence" style="${fontKid}">${sent.replace("___", BLANK)}</div>${revealZh(why)}`,
+        options: shuffle([a[0], a[1], a[2]]).map((x) => ({ label: x, value: x, speak: x, cls: "word long" })), answer: ans, answerText: `${sent.replace("___", ans)}（${why}）`, speak: sent.replace("___", ans), cols: 3,
+      };
+    },
     reading(lv) {
       const [e, text, zh, q, ans, ...wrong] = deal(`read${lv}`, READ_BANK[lv]);
       return {
@@ -1339,12 +1415,14 @@
     candy: { area: "math", name: "魔法糖果分享", icon: "🍬", lv: ["湊成 10 顆", "平分給公主們", "幾個一數、一共幾顆"], gen: (l) => GEN.candy(l), story: (n) => `${n}做了好多魔法糖果，要分給好朋友，幫她算一算！` },
     numwords: { area: "eng", name: "英文數字魔法", icon: "🔟", lv: ["one 到 ten", "eleven 到 twenty", "英文加減法"], gen: (l) => GEN.numwords(l), story: (n) => `${n}的魔法城堡要用英文數字開門，幫她一起數！` },
     shapeeng: { area: "eng", name: "顏色形狀英文", icon: "🔷", lv: ["形狀的英文", "顏色加形狀", "How many？數一數"], gen: (l) => GEN.shapeeng(l), story: (n) => `${n}要用魔法積木蓋新城堡，用英文幫她找顏色和形狀！` },
-    reading: { area: "eng", name: "公主讀故事", icon: "📚", isNew: true, lv: ["兩句小故事", "三句故事", "長一點的故事"], gen: (l) => GEN.reading(l), story: (n) => `${n}在圖書館找到一本英文故事書，陪她一起讀，再回答問題！` },
+    action: { area: "eng", name: "動作英文", icon: "🤸‍♀️", isNew: true, lv: ["看圖選動作", "讀句子選圖", "She is …ing 填空"], gen: (l) => GEN.action(l), story: (n) => `${n}的朋友們正在做好多事情，用英文說說看她們在做什麼！` },
+    reading: { area: "eng", name: "公主讀故事", icon: "📚", lv: ["兩句小故事", "三句故事", "長一點的故事"], gen: (l) => GEN.reading(l), story: (n) => `${n}在圖書館找到一本英文故事書，陪她一起讀，再回答問題！` },
     rhyme: { area: "eng", name: "押韻魔法", icon: "🎵", lv: ["看圖找押韻", "聽音找押韻", "補上第一個字母"], gen: (l) => GEN.rhyme(l), story: (n) => `${n}在寫魔法歌，歌詞要押韻才會發光！幫她找押韻的字！` },
     position: { area: "eng", name: "動物在哪裡", icon: "📦", lv: ["看圖選 in / on / under / next to", "讀句子選圖", "看圖選句子"], gen: (l) => GEN.position(l), story: (n) => `${n}的動物朋友在城堡玩捉迷藏，用英文說出牠們躲在哪裡！` },
     opposites: { area: "eng", name: "相反詞魔法", icon: "🔄", lv: ["看圖找相反", "聽音找相反", "句子填相反詞"], gen: (l) => GEN.opposites(l), story: (n) => `${n}的魔法鏡子會把東西變成相反的樣子，用英文幫她找出來！` },
     sentences: { area: "eng", name: "公主說英文", icon: "💬", lv: ["打招呼和禮貌話", "I can / I am / I like", "句子填空"], gen: (l) => GEN.sentences(l), story: (n) => `${n}要去參加國外的舞會，跟她一起學會說英文句子！` },
-    times: { area: "math", name: "乘法魔法", icon: "✖️", isNew: true, lv: ["一組一組數", "幾排幾個", "九九乘法"], gen: (l) => GEN.times(l), story: (n) => `${n}學會了複製魔法，東西會一組一組變出來！幫她算算一共有幾個！` },
+    fraction: { area: "math", name: "分數披薩", icon: "🍕", isNew: true, lv: ["認識二分之一、四分之一", "看披薩說分數", "一堆東西的幾分之一"], gen: (l) => GEN.fraction(l), story: (n) => `${n}開了披薩派對，要把披薩平分給大家，幫她算算每人幾分之幾！` },
+    times: { area: "math", name: "乘法魔法", icon: "✖️", lv: ["一組一組數", "幾排幾個", "九九乘法"], gen: (l) => GEN.times(l), story: (n) => `${n}學會了複製魔法，東西會一組一組變出來！幫她算算一共有幾個！` },
     bonds: { area: "math", name: "數字合體魔法", icon: "🧩", lv: ["湊成 10", "數的分解", "十位和個位"], gen: (l) => GEN.bonds(l), story: (n) => `${n}的魔法數字要合體才能打開寶箱，幫她湊一湊、分一分！` },
     ruler: { area: "math", name: "魔法尺量一量", icon: "📏", lv: ["比長短", "從 0 開始量", "不是從 0 開始量"], gen: (l) => GEN.ruler(l), story: (n) => `${n}要做魔法棒，用尺幫她量一量鉛筆有多長！` },
     chart: { area: "math", name: "公主的魔法圖表", icon: "📊", lv: ["3 種水果、最多最少", "4 種水果、多幾個", "1 個圖代表 2 個"], gen: (l) => GEN.chart(l), story: (n) => `${n}的果園大豐收！看懂魔法圖表，幫她數一數每種水果有多少！` },
@@ -1355,7 +1433,7 @@
     wardrobe: { area: "eng", name: "公主衣櫥", icon: "👗", lv: ["看圖選英文", "聽音選衣服", "顏色加衣服"], gen: (l) => GEN.wardrobe(l), story: (n) => `${n}要準備去舞會，用英文幫她挑衣服和配件！` },
     days: { area: "eng", name: "舞會星期幾", icon: "📅", lv: ["星期幾的英文", "前一天、下一天", "Today / Tomorrow 句子"], gen: (l) => GEN.days(l), story: (n) => `${n}這個星期每天都有派對，用英文幫她看日曆！` },
   };
-  const NEW_CATS = [];
+  const NEW_CATS = ["school"];
   for (const [cat, w] of Object.entries(WORDS)) {
     UNITS[`words-${cat}`] = { area: "eng", group: "words", cat, isNew: NEW_CATS.includes(cat), name: `看圖選字・${w.zh}`, icon: w.icon, lv: ["看圖選字", "拼字找一找", "看字選圖"], gen: (l) => GEN.words(cat, l), story: ENG_STORY };
     UNITS[`listen-${cat}`] = { area: "eng", group: "listen", cat, isNew: NEW_CATS.includes(cat), name: `聽音選圖・${w.zh}`, icon: w.icon, lv: ["聽音選圖（4 選 1）", "聽音選圖（6 選 1）", "聽音選拼字"], gen: (l) => GEN.listen(cat, l), story: ENG_STORY };
@@ -1555,7 +1633,7 @@
   const LV4_TEXT = { count: "缺數偵探、倒著數", add10: "三個數，找出缺的數", add20: "兩位數，找出缺的數", compare: "兩邊都是算式", shapes: "好幾個圖形合起來算", clock: "幾分鐘後、幾分鐘前", money: "買兩樣找錢、買好幾個",
     pattern: "祕密數字規律", lineup: "不看圖，想一想", candy: "分不完剩幾顆、乘法", bonds: "超過 10 個一、湊成 100", ruler: "兩枝鉛筆比一比、加起來", chart: "1 個圖代表 5 個", storymath: "三步驟、找出沒用的數字",
     letters: "缺了兩個字母", spell: "沒有圖，多 4 個字母", memory: "找出 10 對", wardrobe: "兩件衣服、兩種顏色", days: "兩天後、三天前", numwords: "二十一到九十九", shapeeng: "not 和全部一起數", sentences: "排出正確的順序",
-    opposites: "找出不是相反詞的", position: "兩隻動物，回答問題", rhyme: "找出沒押韻的", words: "打亂的字母", listen: "聽兩個字，記順序", battle: "打敗愛睡小火龍（大師題）", times: "缺了哪個數、除法", reading: "故事偵探：猜猜為什麼" };
+    opposites: "找出不是相反詞的", position: "兩隻動物，回答問題", rhyme: "找出沒押韻的", words: "打亂的字母", listen: "聽兩個字，記順序", battle: "打敗愛睡小火龍（大師題）", times: "缺了哪個數、除法", fraction: "比大小、分數加減", action: "現在、每天、can 怎麼選", reading: "故事偵探：猜猜為什麼" };
   for (const [id, u] of Object.entries(UNITS)) {
     if (u.review) { u.lv = u.lv.slice(0, 1); continue; }
     const kind = u.group || id, old = u.gen;
@@ -1749,8 +1827,9 @@
         <div class="games eng">
           ${unitCard("letters")}
           ${unitCard("reading")}
-          <button class="btn game-btn" data-go="cats:words"><span class="gicon">🖼️</span><span class="gname">看圖選字</span><span class="gstars">動物・食物・職業等 10 類</span></button>
-          <button class="btn game-btn" data-go="cats:listen"><span class="gicon">👂</span><span class="gname">聽音選圖</span><span class="gstars">動物・食物・職業等 10 類</span></button>
+          ${unitCard("action")}
+          <button class="btn game-btn" data-go="cats:words"><span class="gicon">🖼️</span><span class="gname">看圖選字</span><span class="gstars">動物・食物・學校等 11 類</span></button>
+          <button class="btn game-btn" data-go="cats:listen"><span class="gicon">👂</span><span class="gname">聽音選圖</span><span class="gstars">動物・食物・學校等 11 類</span></button>
           ${unitCard("spell")}
           ${unitCard("memory")}
           ${unitCard("wardrobe")}
