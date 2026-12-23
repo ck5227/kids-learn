@@ -363,6 +363,12 @@
     { key: "princess-88", name: "機器人發明家公主", emoji: "🤖", stars: 1470, only3d: true },
     { key: "princess-89", name: "聖誕星光公主", emoji: "🎄", stars: 1490, only3d: true },
     { key: "princess-90", name: "毛線編織公主", emoji: "🧶", stars: 1510, only3d: true },
+    { key: "princess-91", name: "泡泡公主", emoji: "🧼", stars: 1530, only3d: true },
+    { key: "princess-92", name: "芒果公主", emoji: "🥭", stars: 1550, only3d: true },
+    { key: "princess-93", name: "天鵝公主", emoji: "🦢", stars: 1570, only3d: true },
+    { key: "princess-94", name: "小狗公主", emoji: "🐕", stars: 1590, only3d: true },
+    { key: "princess-95", name: "新春公主", emoji: "🧧", stars: 1610, only3d: true },
+    { key: "princess-96", name: "小醫生公主", emoji: "🩺", stars: 1630, only3d: true },
   ];
   window.__PRINCESS_STARS = PRINCESSES.map((p) => p.stars); // read by tests/play-all.mjs
   const THEMES = [
@@ -1506,7 +1512,84 @@
     return `<svg class="map-svg" viewBox="0 0 304 304" role="img" aria-label="座標地圖"><rect x="26" y="14" width="264" height="264" fill="#f1fbf4"/>${ns.map((v) => `<path d="M${X(v)} 14 V278 M26 ${Y(v)} H290" stroke="#b7d9c4" stroke-width="1.5"/>`).join("")}<path d="M${X(0)} 14 V278 M26 ${Y(0)} H290" stroke="#2b3a55" stroke-width="3"/>${ns.map((v) => (lo < 0 && v % 2 ? "" : v === 0 ? t(X(0) - 11, Y(0) + 18, 0) : t(X(v), Y(0) + 18, v) + t(X(0) - 13, Y(v) + 5, v))).join("")}${pts.map(([x, y, e]) => `<circle cx="${X(x)}" cy="${Y(y)}" r="4" fill="#e8590c"/><text x="${X(x)}" y="${Y(y) - 4}" font-size="26" text-anchor="middle">${e}</text>`).join("")}</svg>`;
   };
 
+  // Easy games for kindergarten to grade 2
+  const CVC = [["cat", "🐱", "貓"], ["dog", "🐶", "狗"], ["pig", "🐷", "豬"], ["sun", "☀️", "太陽"], ["bus", "🚌", "公車"], ["bed", "🛏️", "床"], ["cup", "☕", "杯子"], ["hat", "🎩", "帽子"], ["pen", "🖊️", "筆"], ["box", "📦", "箱子"], ["fox", "🦊", "狐狸"], ["bug", "🐛", "蟲"], ["leg", "🦵", "腿"], ["map", "🗺️", "地圖"], ["bag", "👜", "包包"], ["web", "🕸️", "蜘蛛網"], ["hen", "🐔", "母雞"], ["nut", "🥜", "堅果"]];
+  const DIGRAPH = [["ship", "sh", "🚢", "大船"], ["fish", "sh", "🐟", "魚"], ["shoe", "sh", "👟", "鞋子"], ["sheep", "sh", "🐑", "綿羊"], ["chair", "ch", "🪑", "椅子"], ["cheese", "ch", "🧀", "起司"], ["chick", "ch", "🐤", "小雞"], ["cherry", "ch", "🍒", "櫻桃"], ["three", "th", "3️⃣", "三"], ["tooth", "th", "🦷", "牙齒"], ["bath", "th", "🛁", "泡澡"], ["whale", "wh", "🐳", "鯨魚"]];
+  const SIMON = [["Clap your hands.", "👏", "拍拍手"], ["Wave your hand.", "👋", "揮揮手"], ["Close your eyes.", "😌", "閉上眼睛"], ["Be quiet.", "🤫", "安靜"], ["Run fast.", "🏃", "快快跑"], ["Go to sleep.", "😴", "去睡覺"], ["Read a book.", "📖", "看書"], ["Eat an apple.", "🍎", "吃蘋果"], ["Brush your teeth.", "🪥", "刷牙"], ["Ride a bike.", "🚲", "騎腳踏車"], ["Wash your hands.", "🧼", "洗手"], ["Sing a song.", "🎤", "唱歌"]];
+  const MYBODY = [["I see with my ___.", "eyes", "ears", "feet", "用眼睛看", "👀"], ["I hear with my ___.", "ears", "nose", "legs", "用耳朵聽", "🎵"], ["I smell with my ___.", "nose", "eyes", "hands", "用鼻子聞", "🌹"], ["I eat with my ___.", "mouth", "ears", "legs", "用嘴巴吃", "🍕"], ["I kick a ball with my ___.", "foot", "nose", "ear", "用腳踢球", "⚽"], ["I write with my ___.", "hand", "foot", "ear", "用手寫字", "✏️"], ["I have ten ___.", "fingers", "noses", "heads", "有十根手指", "🖐️"], ["I wear a hat on my ___.", "head", "foot", "arm", "帽子戴在頭上", "🎩"], ["I wear shoes on my ___.", "feet", "hands", "ears", "鞋子穿在腳上", "👟"], ["I brush my ___ every day.", "teeth", "eyes", "legs", "每天刷牙", "🪥"], ["I wear glasses on my ___.", "face", "foot", "arm", "眼鏡戴在臉上", "👓"], ["I walk with my ___.", "legs", "ears", "eyes", "用腿走路", "🚶"]];
+  const SEE = [["cat", "🐱"], ["dog", "🐶"], ["pig", "🐷"], ["cow", "🐮"], ["duck", "🦆"], ["bird", "🐦"], ["lion", "🦁"], ["rabbit", "🐰"], ["apple", "🍎"], ["banana", "🍌"], ["car", "🚗"], ["star", "⭐"]];
+  // Riddles: [text, answer picture, wrong pictures, Chinese] and [text, answer word, wrong, wrong, picture, Chinese]
+  const RIDDLE = [["It is big. It has a long nose.", "🐘", ["🐱", "🐟", "🐰"], "大象的鼻子很長"], ["It has long ears. It can jump.", "🐰", ["🐟", "🐘", "🐷"], "兔子耳朵長，會跳"], ["It is long and yellow. Monkeys like it.", "🍌", ["🍎", "🍇", "🍓"], "香蕉長長黃黃的"], ["It lives in the water. It can swim.", "🐟", ["🐱", "🐰", "🦁"], "魚住在水裡"], ["It is a very big cat. It says, \"Roar!\"", "🦁", ["🐱", "🐷", "🐰"], "獅子會吼"], ["It says, \"Quack!\" It can swim.", "🦆", ["🐶", "🐮", "🐱"], "鴨子呱呱叫"], ["It says, \"Moo!\" It gives us milk.", "🐮", ["🦆", "🐶", "🐱"], "牛會給我們牛奶"], ["It is green outside. It is red inside.", "🍉", ["🍌", "🍇", "🍋"], "西瓜外綠內紅"], ["It is very long. It has no legs.", "🐍", ["🐶", "🐮", "🐤"], "蛇沒有腳"], ["It is small. It makes honey.", "🐝", ["🐘", "🐟", "🐷"], "蜜蜂會做蜂蜜"], ["It is green. It can jump and swim.", "🐸", ["🐷", "🐤", "🐘"], "青蛙是綠色的"], ["It is yellow. It is hot. It is in the sky.", "☀️", ["🌙", "🌧️", "❄️"], "太陽黃黃熱熱的"]];
+  const RIDDLE2 = [["You sleep in it at night.", "bed", "cup", "car", "🌙", "晚上睡在床上"], ["You use it in the rain.", "umbrella", "spoon", "ball", "🌧️", "下雨要用雨傘"], ["It tells you the time.", "clock", "chair", "apple", "⏳", "時鐘告訴你時間"], ["You write with it.", "pencil", "banana", "shoe", "✍️", "用鉛筆寫字"], ["It has many pages. You read it.", "book", "cake", "door", "🤓", "書有很多頁"], ["You open the door with it.", "key", "egg", "hat", "🚪", "用鑰匙開門"], ["You wear it on your head.", "hat", "shoe", "desk", "👧", "帽子戴在頭上"], ["You sit on it.", "chair", "pen", "milk", "🏫", "坐在椅子上"], ["You drink it. It is white.", "milk", "bread", "ball", "🥣", "牛奶白白的"], ["Many children ride it to school.", "bus", "bed", "book", "🏫", "坐公車上學"], ["You can kick it and throw it.", "ball", "lamp", "soup", "🏃", "球可以踢、可以丟"], ["You carry your books in it.", "backpack", "cookie", "moon", "📚", "書包裝書"]];
+  const WEEK = ["日", "一", "二", "三", "四", "五", "六"], NICE = ["🍓", "🍪", "🌟", "🦋", "🌸", "🎈"];
+  const wkOpts = (d) => shuffle([d, ...shuffle([0, 1, 2, 3, 4, 5, 6].filter((x) => x !== d)).slice(0, 3)]).map((x) => ({ label: `星期${WEEK[x]}`, value: x, cls: "word" }));
+  const calSvg = (first, days, mark) => { // month calendar; first = weekday of day 1
+    const X = (i) => 25 + i * 45, cells = Array.from({ length: days }, (_, i) => { const k = first + i, x = X(k % 7), y = 74 + Math.floor(k / 7) * 34; return `${i + 1 === mark ? `<circle cx="${x}" cy="${y - 6}" r="16" fill="#ffe066" stroke="#e8590c" stroke-width="3"/>` : ""}<text x="${x}" y="${y}" font-size="19" font-weight="700" text-anchor="middle" fill="${k % 7 === 0 ? "#e03131" : "#2b3a55"}">${i + 1}</text>`; }).join("");
+    return `<svg class="cal-svg" viewBox="0 0 320 ${66 + Math.ceil((first + days) / 7) * 34}" role="img" aria-label="月曆"><rect x="1" y="1" width="318" height="40" rx="10" fill="#ffc9de"/>${WEEK.map((w, i) => `<text x="${X(i)}" y="28" font-size="20" font-weight="800" text-anchor="middle" fill="${i ? "#2b3a55" : "#e03131"}">${w}</text>`).join("")}${cells}</svg>`;
+  };
+  const tenSvg = (a, b = 0, split = false) => { // ten frames: a red, then b yellow (split: yellow starts in the second frame)
+    const two = split || a + b > 10, dot = (i, c) => `<circle cx="${22 + (i % 5) * 34 + (i > 9 ? 190 : 0)}" cy="${22 + Math.floor((i % 10) / 5) * 34}" r="13" fill="${c}"/>`;
+    const box = (o) => Array.from({ length: 10 }, (_, i) => `<rect x="${o + 5 + (i % 5) * 34}" y="${5 + Math.floor(i / 5) * 34}" width="34" height="34" fill="#fff" stroke="#2b3a55" stroke-width="2.5"/>`).join("");
+    return `<svg class="ten-svg${two ? " two" : ""}" viewBox="0 0 ${two ? 370 : 180} 78" role="img" aria-label="十格框">${box(0)}${two ? box(190) : ""}${Array.from({ length: a }, (_, i) => dot(i, "#f06595")).join("")}${Array.from({ length: b }, (_, i) => dot(split ? 10 + i : a + i, "#fcc419")).join("")}</svg>`;
+  };
+  const ROOM = [["🐱", "小貓"], ["🐶", "小狗"], ["🐰", "兔子"], ["🐷", "小豬"], ["🦆", "鴨子"], ["🐸", "青蛙"], ["🐻", "小熊"], ["🦊", "狐狸"], ["🐼", "熊貓"], ["🐵", "猴子"]];
+  const roomHtml = (cells, cols) => `<div class="room" style="grid-template-columns:repeat(${cols},auto)">${cells.map((c) => `<span role="img" aria-label="${c[1]}">${c[0]}</span>`).join("")}</div>`;
+
   Object.assign(GEN, {
+    tens(lv) {
+      const q = (t, svg, n, lo, hi, why) => ({ prompt: `${qText(t)}<div class="pic wide">${svg}</div>`, options: numOpts(n, lo, hi), answer: n, answerText: why });
+      if (lv === 1) { const n = rand(1, 9); return Math.random() < 0.6 ? q("有幾個圓圈？", tenSvg(n), n, 0, 10, `一共有 ${n} 個`) : q("還有幾格是空的？", tenSvg(n), 10 - n, 0, 10, `${n} 和 ${10 - n} 合起來是 10`); }
+      if (lv === 2) { const n = rand(1, 10); return q(`10 個和 ${n} 個，一共有幾個？`, tenSvg(10, n, true), 10 + n, 10, 20, `10 + ${n} = ${10 + n}`); }
+      if (lv === 3) { const a = rand(7, 9), b = rand(11 - a, 9), m = 10 - a; return q(`${a} + ${b} = ?<br>先把左邊填滿 10！`, tenSvg(a, b, true), a + b, 10, 20, `搬 ${m} 個過去：10 + ${b - m} = ${a + b}`); }
+      const n = rand(11, 17), b = rand(Math.max(n - 9, 6), 9); return q(`${n} − ${b} = ?<br>先從滿滿的 10 個裡面拿走 ${b} 個！`, tenSvg(10, n - 10, true), n - b, 0, 12, `10 − ${b} = ${10 - b}，再加 ${n - 10} 是 ${n - b}`);
+    },
+    twins(lv) {
+      const e = pick(NICE), row = (n) => `<div class="twin-row" aria-hidden="true">${e.repeat(n)}</div>`;
+      if (lv === 1) { const n = rand(1, 5); return { prompt: `${qText(`${n} + ${n} 是多少？`)}${row(n)}${row(n)}`, options: numOpts(2 * n, 1, 14), answer: 2 * n, answerText: `${n} + ${n} = ${2 * n}` }; }
+      if (lv === 2) { const even = Math.random() < 0.5, all = Array.from({ length: 20 }, (_, i) => i + 1), l = shuffle(all.filter((v) => (v % 2 === 0) === even)), w = shuffle(all.filter((v) => (v % 2 === 0) !== even)).slice(0, 3), n = l[0]; return { prompt: `${qText(even ? "兩個兩個分好，不會剩下的是雙數。<br>哪一個是雙數？" : "兩個兩個分好，會剩下 1 個的是單數。<br>哪一個是單數？")}`, options: shuffle([n, ...w]).map((v) => ({ label: v, value: v })), answer: n, answerText: even ? `${n} 是雙數：${n / 2} + ${n / 2}` : `${n} 是單數，會剩下 1 個` }; }
+      if (lv === 3) { const n = rand(1, 6); return { prompt: `${qText(`${2 * n} 個分成一樣多的兩份，一份有幾個？`)}<div class="twin-row wrap" aria-hidden="true">${e.repeat(2 * n)}</div>`, options: numOpts(n, 0, 12), answer: n, answerText: `${n} + ${n} = ${2 * n}，一份是 ${n} 個` }; }
+      const n = rand(3, 9), up = Math.random() < 0.6, m = up ? n + 1 : n - 1; return { prompt: `${qText(`${n} + ${n} = ${2 * n}<br>那麼 ${n} + ${m} 是多少？`)}`, options: numOpts(n + m, 3, 20), answer: n + m, answerText: `比 ${2 * n} ${up ? "多" : "少"} 1，是 ${n + m}` };
+    },
+    cal(lv) {
+      if (lv === 1) { const d = rand(0, 6), [w, k] = pick([["明天", 1], ["昨天", -1], ["後天", 2]]), a = (d + k + 7) % 7; return { prompt: `${qText(`今天是星期${WEEK[d]}，${w}是星期幾？`)}${emo("📅")}`, options: wkOpts(a), answer: a, answerText: `${w}是星期${WEEK[a]}` }; }
+      const f = rand(0, 6), days = pick([30, 31]), day = (n) => (f + n - 1) % 7, q = (t, mark, n, lo, hi, why) => ({ prompt: `${qText(t)}<div class="pic wide">${calSvg(f, days, mark)}</div>`, options: shuffle([n, ...shuffle([n + 1, n - 1, n + 7, n - 7, n + 2, n - 2].filter((v) => v >= lo && v <= hi)).slice(0, 3)]).map((v) => ({ label: `${v} 日`, value: v, cls: "word" })), answer: n, answerText: why });
+      if (lv === 2) { const n = rand(1, days), a = day(n); return { prompt: `${qText(`圈起來的 ${n} 日是星期幾？`)}<div class="pic wide">${calSvg(f, days, n)}</div>`, options: wkOpts(a), answer: a, answerText: `往上看，${n} 日是星期${WEEK[a]}` }; }
+      if (lv === 3) { const n = rand(4, 26), k = rand(1, 4), go = Math.random() < 0.6, a = go ? n + k : n - k; return a < 1 ? q(`今天是 ${n} 日，明天是幾日？`, n, n + 1, 1, days, `${n} 的下一個是 ${n + 1}`) : q(`今天是 ${n} 日，${go ? "再過 " : ""}${k} 天${go ? "" : "前"}是幾日？`, n, a, 1, days, `${n} ${go ? "+" : "−"} ${k} = ${a}`); }
+      if (Math.random() < 0.5) { const n = rand(1, 23); return q(`今天是 ${n} 日，下個星期的同一天是幾日？`, n, n + 7, 1, days, `一個星期有 7 天：${n} + 7 = ${n + 7}`); }
+      const w = rand(0, 6), k = rand(1, 3), n = ((w - f + 7) % 7) + 1 + (k - 1) * 7; return q(`第 ${k} 個星期${WEEK[w]}是幾日？`, 0, n, 1, days, `往下數第 ${k} 個，是 ${n} 日`);
+    },
+    room(lv) {
+      const l = shuffle(ROOM), opts = (ans, pool) => shuffle([ans, ...shuffle(pool.filter((x) => x !== ans)).slice(0, 3)]).map((x) => ({ label: `<span class="big-emoji">${x[0]}</span>`, value: x[1], aria: x[1] }));
+      const q = (t, html, ans, pool, why) => ({ prompt: `${qText(t)}${html}`, options: opts(ans, pool), answer: ans[1], answerText: why });
+      if (lv === 1) { const up = Math.random() < 0.5, c = l.slice(0, 3), first = Math.random() < 0.5, w = up ? (first ? "上面" : "下面") : (first ? "左邊" : "右邊"), a = c[first ? 0 : 2]; return q(`誰在${c[1][1]}的${w}？`, roomHtml(c, up ? 1 : 3), a, l.slice(0, 4), `${a[1]}在${c[1][1]}的${w}`); }
+      const c = l.slice(0, 9), D = [["上面", 0, -1], ["下面", 0, 1], ["左邊", -1, 0], ["右邊", 1, 0]];
+      if (lv === 2) { const [w, dx, dy] = pick(D), x = dx ? (dx < 0 ? rand(1, 2) : rand(0, 1)) : rand(0, 2), y = dy ? (dy < 0 ? rand(1, 2) : rand(0, 1)) : rand(0, 2), s = c[y * 3 + x], a = c[(y + dy) * 3 + x + dx]; return q(`${s[1]}的${w}，靠在一起的是誰？`, roomHtml(c, 3), a, c.filter((v) => v !== s), `${a[1]}在${s[1]}的${w}`); }
+      if (lv === 3) { const [w, i] = pick([["左上角", 0], ["右上角", 2], ["正中間", 4], ["左下角", 6], ["右下角", 8]]); return q(`誰在${w}？`, roomHtml(c, 3), c[i], [0, 2, 4, 6, 8].map((k) => c[k]), `${c[i][1]}在${w}`); }
+      const h = Math.random() < 0.5 ? 1 : -1, v = Math.random() < 0.5 ? 1 : -1, x = h > 0 ? rand(0, 1) : rand(1, 2), y = v > 0 ? rand(0, 1) : rand(1, 2), s = c[y * 3 + x], a = c[(y + v) * 3 + x + h];
+      return q(`從${s[1]}往${h > 0 ? "右" : "左"}走 1 格，再往${v > 0 ? "下" : "上"}走 1 格，會遇到誰？`, roomHtml(c, 3), a, c.filter((z) => z !== s), `會遇到${a[1]}`);
+    },
+    phonics(lv) {
+      const lo = (l) => l.map((x) => ({ label: `<span style="${fontKid}">${x}</span>`, value: x, cls: "word" }));
+      const q = (t, w, e, zh, i, n, ans, opts) => ({ prompt: `${qText(t)}${emo(e)}<div class="spell" style="${fontKid}">${w.slice(0, i)}<span class="miss">${"_".repeat(n)}</span>${w.slice(i + n)}</div>${sayBtn(w)}`, options: lo(shuffle(opts)), answer: ans, answerText: `${w}（${zh}）`, speak: w, autoSpeak: true });
+      if (lv === 4) { const [w, d, e, zh] = deal("phon4", DIGRAPH); return q("聽一聽，少了哪兩個字母？", w, e, zh, w.indexOf(d), 2, d, ["sh", "ch", "th", "wh"]); }
+      const [w, e, zh] = deal(`phon${lv}`, CVC), i = lv === 1 ? 0 : lv === 2 ? 2 : 1, L = w[i], pool = lv === 3 ? "aeiou" : lv === 1 ? "bcdfhlmnpsw" : "gnptxbs";
+      return q(["聽一聽，第一個字母是什麼？", "聽一聽，最後一個字母是什麼？", "聽一聽，中間是哪個字母？"][lv - 1], w, e, zh, i, 1, L, [L, ...shuffle(pool.split("").filter((x) => x !== L)).slice(0, 3)]);
+    },
+    simon(lv) {
+      const picOpts = (ans, l) => shuffle([ans, ...shuffle(l.filter((x) => x !== ans)).slice(0, 3)]).map((x) => ({ label: `<span class="big-emoji">${x[1]}</span>`, value: x[0], aria: x[2] }));
+      if (lv === 1) { const it = deal("simon1", WORDS.body.list), s = `Touch your ${it[0]}.`, l = WORDS.body.list.map((x) => [x[0], x[2], x[1]]), a = l.find((x) => x[0] === it[0]); return { prompt: `${qText("聽一聽，要摸哪裡？")}${enText(s, "sentence")}${sayBtn(s)}${revealZh(`摸摸你的${it[1]}`)}`, options: picOpts(a, l), answer: it[0], answerText: `${it[0]}（${it[1]}）`, speak: s, autoSpeak: true }; }
+      if (lv === 4) { const [s, a, w1, w2, zh, e] = deal("simon4", MYBODY); return blankQ("看圖想一想，選出對的字", [s, a, w1, w2, zh], emo(e)); }
+      const it = deal(`simon${lv}`, SIMON), [s, e, zh] = it;
+      if (lv === 2) return { prompt: `${qText("聽一聽，要做什麼？")}${enText(s, "sentence")}${sayBtn(s)}${revealZh(zh)}`, options: picOpts(it, SIMON), answer: s, answerText: `${s}（${zh}）`, speak: s, autoSpeak: true };
+      return { prompt: `${qText("看圖，選出對的英文")}${emo(e)}`, options: shuffle([it, ...shuffle(SIMON.filter((x) => x !== it)).slice(0, 2)]).map((x) => ({ label: esc(x[0]), value: x[0], speak: x[0], cls: "sent" })), answer: s, answerText: `${s}（${zh}）`, speak: s, cols: 1 };
+    },
+    seeit(lv) {
+      const sent = (l) => shuffle(l).map((x) => ({ label: esc(x), value: x, speak: x, cls: "sent" })), an = (w) => `${/^[aeiou]/.test(w) ? "an" : "a"} ${w}`;
+      if (lv === 1) { const it = deal("see1", SEE), [b, c] = shuffle(SEE.filter((x) => x !== it)), yes = Math.random() < 0.5, ask = `Is it ${an(yes ? it[0] : b[0])}?`, no = (x) => `No. It is ${an(x[0])}.`, a = yes ? "Yes, it is." : no(it); return { prompt: `${qText("看圖，回答問題")}${emo(it[1])}${enText(ask, "sentence")}${sayBtn(ask)}`, options: sent(yes ? [a, no(b), no(c)] : [a, "Yes, it is.", no(c)]), answer: a, answerText: a, speak: `${ask} ${a}`, cols: 1 }; }
+      if (lv === 2) { const it = deal("see2", SEE), o = pick(SEE.filter((x) => x !== it)), N = ["one", "two", "three", "four", "five", "six"], n = rand(2, 6), m = pick([2, 3, 4, 5, 6].filter((x) => x !== n)), s = (k, x) => `I see ${N[k - 1]} ${x[0]}s.`, a = s(n, it); return { prompt: `${qText("數一數，選出對的句子")}<div class="twin-row wrap" aria-hidden="true">${it[1].repeat(n)}</div>`, options: sent([a, s(m, it), s(n, o)]), answer: a, answerText: a, speak: a, cols: 1 }; }
+      if (lv === 3) { const [s, a, w, zh] = deal("see3", RIDDLE); return { prompt: `${qText("猜猜看，我是誰？")}${enText(s, "sentence")}${sayBtn(s)}${revealZh(zh)}`, options: shuffle([a, ...w]).map((x) => ({ label: `<span class="big-emoji">${x}</span>`, value: x, aria: x })), answer: a, answerText: zh, speak: s, autoSpeak: true }; }
+      const [s, a, w1, w2, e, zh] = deal("see4", RIDDLE2); return { prompt: `${qText("猜猜看，這是什麼東西？")}${emo(e)}${enText(s, "sentence")}${sayBtn(s)}${revealZh(zh)}`, options: shuffle([a, w1, w2]).map((x) => ({ label: x, value: x, speak: x, cls: x.length > 6 ? "word long" : "word" })), answer: a, answerText: `${a}（${zh}）`, speak: `${s} ${a}`, cols: 3 };
+    },
     prep(lv) { return blankQ(["時間前面，要用哪一個小字？", "在哪裡？往哪裡去？", "從什麼時候？到什麼時候？", "最難的小字，選哪一個？"][lv - 1], deal(`prep${lv}`, PREP[lv])); },
     novel(lv) {
       const st = deal(`novel${lv}`, NOVEL), q = lv === 3 ? ["What is the best title for this story?", ...st[3]] : st[lv], [ask, ans, w1, w2, zh] = q;
@@ -2305,14 +2388,17 @@
       story: (n) => `${n}把之前答錯的題目收進魔法書了，再挑戰一次，答對就能把它變成星星！` },
     battle: { area: "special", battle: true, name: "魔法對決", icon: "⚔️",
       lv: ["打敗調皮雲朵怪（基礎題）", "打敗搗蛋果凍怪（進階題）", "打敗迷糊影子怪（挑戰題）"],
-      gen: (l) => { const pool = Object.keys(UNITS).filter((k) => UNITS[k].gen && !UNITS[k].battle && !UNITS[k].review && k !== "spell" && (l >= 3 || !UNITS[k].adv)); return UNITS[pick(pool)].gen(l); },
+      gen: (l) => { const pool = Object.keys(UNITS).filter((k) => UNITS[k].gen && !UNITS[k].battle && !UNITS[k].review && k !== "spell" && (l >= 4 || !UNITS[k].adv)); return UNITS[pick(pool)].gen(l); },
       story: (n) => `${n}變身成魔法少女！每答對一題就發射魔法，打敗搗蛋小怪獸，讓牠變成好朋友！` },
     lineup: { area: "math", name: "城堡排隊", icon: "🏰", lv: ["從門口數第幾位", "從前面或後面數", "前面、後面有幾位"], gen: (l) => GEN.lineup(l), story: (n) => `${n}的城堡要開舞會了，動物客人在門口排隊，幫她看看誰排第幾！` },
     candy: { area: "math", name: "魔法糖果分享", icon: "🍬", lv: ["湊成 10 顆", "平分給公主們", "幾個一數、一共幾顆"], gen: (l) => GEN.candy(l), story: (n) => `${n}做了好多魔法糖果，要分給好朋友，幫她算一算！` },
     numwords: { area: "eng", name: "英文數字魔法", icon: "🔟", lv: ["one 到 ten", "eleven 到 twenty", "英文加減法"], gen: (l) => GEN.numwords(l), story: (n) => `${n}的魔法城堡要用英文數字開門，幫她一起數！` },
     shapeeng: { area: "eng", name: "顏色形狀英文", icon: "🔷", lv: ["形狀的英文", "顏色加形狀", "How many？數一數"], gen: (l) => GEN.shapeeng(l), story: (n) => `${n}要用魔法積木蓋新城堡，用英文幫她找顏色和形狀！` },
-    novel: { area: "eng", name: "長篇小書房", icon: "📔", adv: true, isNew: true, lv: ["找出細節", "想想為什麼", "選出最好的題目"], gen: (l) => GEN.novel(l), story: (n) => `${n}的小書房來了新故事，比以前的都長喔！` },
-    prep: { area: "eng", name: "介系詞小路標", icon: "🚏", adv: true, isNew: true, lv: ["時間：in、on、at", "through、across", "since、for、until"], gen: (l) => GEN.prep(l), story: (n) => `路標上的小字不見了，幫${n}把它們放回去！` },
+    phonics: { area: "eng", name: "自然發音屋", icon: "🔊", easy: true, isNew: true, lv: ["第一個字母", "最後一個字母", "中間的 a、e、i、o、u"], gen: (l) => GEN.phonics(l), story: (n) => `${n}的字母掉了，聽聲音幫她找回來！` },
+    simon: { area: "eng", name: "跟我動一動", icon: "🙌", easy: true, isNew: true, lv: ["Touch your nose", "聽英文，選動作", "看圖選句子"], gen: (l) => GEN.simon(l), story: (n) => `${n}要帶大家做運動，聽聽看要做什麼！` },
+    seeit: { area: "eng", name: "猜猜我是誰", icon: "🙈", easy: true, isNew: true, lv: ["Is it a cat?", "I see two cats", "簡單的英文謎語"], gen: (l) => GEN.seeit(l), story: (n) => `有人躲起來了！跟${n}一起讀英文猜猜看！` },
+    novel: { area: "eng", name: "長篇小書房", icon: "📔", adv: true, lv: ["找出細節", "想想為什麼", "選出最好的題目"], gen: (l) => GEN.novel(l), story: (n) => `${n}的小書房來了新故事，比以前的都長喔！` },
+    prep: { area: "eng", name: "介系詞小路標", icon: "🚏", adv: true, lv: ["時間：in、on、at", "through、across", "since、for、until"], gen: (l) => GEN.prep(l), story: (n) => `路標上的小字不見了，幫${n}把它們放回去！` },
     chain: { area: "eng", name: "故事接龍", icon: "🧵", adv: true, lv: ["接下來發生什麼", "中間少了哪一句", "哪一句跑錯地方"], gen: (l) => GEN.chain(l), story: (n) => `${n}的故事線斷掉了，幫她把句子接回去！` },
     verbs: { area: "eng", name: "動詞好朋友", icon: "🤝", adv: true, lv: ["to 還是 ing", "make、let、tell", "for、at 後面怎麼接"], gen: (l) => GEN.verbs(l), story: (n) => `${n}發現每個動詞都有自己的好朋友，幫它們牽手！` },
     cloze: { area: "eng", name: "短文填空", icon: "📝", adv: true, lv: ["短短的日記", "生活小故事", "長一點的故事"], gen: (l) => GEN.cloze(l), story: (n) => `${n}的故事書被小精靈擦掉了幾個字，幫她補回去！` },
@@ -2330,18 +2416,22 @@
     vocab: { area: "eng", name: "單字高手", icon: "🏅", adv: true, lv: ["讀英文解釋猜字", "意思一樣的字", "字首和字尾"], gen: (l) => GEN.vocab(l), story: (n) => `${n}要挑戰最難的單字，用英文想英文！` },
     past: { area: "eng", name: "時光機過去式", icon: "⏳", adv: true, lv: ["找出過去式", "Yesterday 填空", "昨天、每天、明天"], gen: (l) => GEN.past(l), story: (n) => `${n}坐上時光機回到昨天，說昨天的事，動詞會變身喔！` },
     grammar: { area: "eng", name: "文法小魔女", icon: "🧙‍♀️", adv: true, lv: ["一個和很多個", "he、her、mine", "小小字：is、does、because"], gen: (l) => GEN.grammar(l), story: (n) => `${n}在學英文魔法咒語，文法對了咒語才會成功！` },
-    action: { area: "eng", name: "動作英文", icon: "🤸‍♀️", adv: true, lv: ["看圖選動作", "讀句子選圖", "She is …ing 填空"], gen: (l) => GEN.action(l), story: (n) => `${n}的朋友們正在做好多事情，用英文說說看她們在做什麼！` },
-    reading: { area: "eng", name: "公主讀故事", icon: "📚", adv: true, lv: ["兩句小故事", "三句故事", "長一點的故事"], gen: (l) => GEN.reading(l), story: (n) => `${n}在圖書館找到一本英文故事書，陪她一起讀，再回答問題！` },
+    action: { area: "eng", name: "動作英文", icon: "🤸‍♀️", lv: ["看圖選動作", "讀句子選圖", "She is …ing 填空"], gen: (l) => GEN.action(l), story: (n) => `${n}的朋友們正在做好多事情，用英文說說看她們在做什麼！` },
+    reading: { area: "eng", name: "公主讀故事", icon: "📚", lv: ["兩句小故事", "三句故事", "長一點的故事"], gen: (l) => GEN.reading(l), story: (n) => `${n}在圖書館找到一本英文故事書，陪她一起讀，再回答問題！` },
     rhyme: { area: "eng", name: "押韻魔法", icon: "🎵", lv: ["看圖找押韻", "聽音找押韻", "補上第一個字母"], gen: (l) => GEN.rhyme(l), story: (n) => `${n}在寫魔法歌，歌詞要押韻才會發光！幫她找押韻的字！` },
     position: { area: "eng", name: "動物在哪裡", icon: "📦", lv: ["看圖選 in / on / under / next to", "讀句子選圖", "看圖選句子"], gen: (l) => GEN.position(l), story: (n) => `${n}的動物朋友在城堡玩捉迷藏，用英文說出牠們躲在哪裡！` },
     opposites: { area: "eng", name: "相反詞魔法", icon: "🔄", lv: ["看圖找相反", "聽音找相反", "句子填相反詞"], gen: (l) => GEN.opposites(l), story: (n) => `${n}的魔法鏡子會把東西變成相反的樣子，用英文幫她找出來！` },
     sentences: { area: "eng", name: "公主說英文", icon: "💬", lv: ["打招呼和禮貌話", "I can / I am / I like", "句子填空"], gen: (l) => GEN.sentences(l), story: (n) => `${n}要去參加國外的舞會，跟她一起學會說英文句子！` },
-    bignum: { area: "math", name: "大數魔法", icon: "💯", adv: true, lv: ["三位數、幾個百", "三位數加減", "四位數"], gen: (l) => GEN.bignum(l), story: (n) => `${n}的寶庫裡有好幾千顆寶石，數字好大！幫她看懂大數字！` },
+    bignum: { area: "math", name: "大數魔法", icon: "💯", lv: ["三位數、幾個百", "三位數加減", "四位數"], gen: (l) => GEN.bignum(l), story: (n) => `${n}的寶庫裡有好幾千顆寶石，數字好大！幫她看懂大數字！` },
     muldiv: { area: "math", name: "乘除高手", icon: "🧠", adv: true, lv: ["整十、整百的乘法", "兩位數乘一位數", "有餘數的除法"], gen: (l) => GEN.muldiv(l), story: (n) => `${n}要準備一百人的宴會，東西好多！幫她用乘法和除法算清楚！` },
     units: { area: "math", name: "單位換換換", icon: "🔁", adv: true, lv: ["公尺和公分", "公斤、公升、公里", "小時、天、星期"], gen: (l) => GEN.units(l), story: (n) => `${n}的魔法藥水要用對單位才會成功，幫她換一換！` },
     area: { area: "math", name: "花園周長面積", icon: "🌷", adv: true, lv: ["數方格算面積", "長方形面積", "長方形周長"], gen: (l) => GEN.area(l), story: (n) => `${n}要蓋一座新花園，幫她算算有多大、圍籬要多長！` },
-    solve: { area: "math", name: "神祕的 x", icon: "🗝️", adv: true, isNew: true, lv: ["加減裡的 x", "乘除裡的 x", "兩個步驟找 x"], gen: (l) => GEN.solve(l), story: (n) => `有個數字躲在 x 後面，幫${n}把它找出來！` },
-    coord: { area: "math", name: "座標尋寶", icon: "🧭", adv: true, isNew: true, lv: ["看地圖說座標", "走幾格到哪裡", "長方形和最短的路"], gen: (l) => GEN.coord(l), story: (n) => `${n}拿到一張藏寶圖，看懂座標才找得到寶物！` },
+    tens: { area: "math", name: "十格小火車", icon: "🚂", easy: true, isNew: true, lv: ["數一數、空幾格", "10 加多少", "湊成 10 再加"], gen: (l) => GEN.tens(l), story: (n) => `${n}的小火車一節有 10 格，幫她把座位填滿！` },
+    twins: { area: "math", name: "數字雙胞胎", icon: "👯", easy: true, isNew: true, lv: ["一樣的兩個加起來", "單數和雙數", "分成一樣多的兩份"], gen: (l) => GEN.twins(l), story: (n) => `${n}遇見好多數字雙胞胎，來跟他們一起玩！` },
+    room: { area: "math", name: "上下左右", icon: "🧸", easy: true, isNew: true, lv: ["上面、下面、左邊、右邊", "旁邊住著誰", "找角落和正中間"], gen: (l) => GEN.room(l), story: (n) => `小動物都住進${n}的城堡了，看看誰住在誰旁邊！` },
+    cal: { area: "math", name: "月曆小管家", icon: "📅", easy: true, isNew: true, lv: ["昨天、明天、後天", "看月曆找星期幾", "過幾天是幾日"], gen: (l) => GEN.cal(l), story: (n) => `${n}在月曆上圈了舞會的日子，幫她看一看！` },
+    solve: { area: "math", name: "神祕的 x", icon: "🗝️", adv: true, lv: ["加減裡的 x", "乘除裡的 x", "兩個步驟找 x"], gen: (l) => GEN.solve(l), story: (n) => `有個數字躲在 x 後面，幫${n}把它找出來！` },
+    coord: { area: "math", name: "座標尋寶", icon: "🧭", adv: true, lv: ["看地圖說座標", "走幾格到哪裡", "長方形和最短的路"], gen: (l) => GEN.coord(l), story: (n) => `${n}拿到一張藏寶圖，看懂座標才找得到寶物！` },
     ratio: { area: "math", name: "魔法比例尺", icon: "⚖️", adv: true, lv: ["化成最簡單的比", "照比例配食譜", "照比例分寶石"], gen: (l) => GEN.ratio(l), story: (n) => `${n}的魔法飲料要照比例調，多一點少一點都不行！` },
     minus: { area: "math", name: "零下大冒險", icon: "🌡️", adv: true, lv: ["認識負數", "溫度上升和下降", "正負數相加"], gen: (l) => GEN.minus(l), story: (n) => `${n}來到零下的高山，要會看比 0 還小的數！` },
     circle: { area: "math", name: "圓形魔法陣", icon: "⭕", adv: true, lv: ["半徑和直徑", "繞圓形一圈", "圓形的面積"], gen: (l) => GEN.circle(l), story: (n) => `${n}要畫出完美的魔法陣，圓形的祕密都要知道！` },
@@ -2356,7 +2446,7 @@
     elapsed: { area: "math", name: "時間旅行", icon: "🚂", adv: true, lv: ["再過幾分鐘", "經過了多久", "24 小時制"], gen: (l) => GEN.elapsed(l), story: (n) => `${n}要搭火車去旅行，算對時間才不會遲到！` },
     decimal: { area: "math", name: "小數糖果", icon: "🍬", adv: true, lv: ["看糖果說小數", "小數比大小", "小數加減"], gen: (l) => GEN.decimal(l), story: (n) => `${n}的糖果棒可以掰成 10 小格，用小數算算有多少！` },
     fraction: { area: "math", name: "分數披薩", icon: "🍕", adv: true, lv: ["認識二分之一、四分之一", "看披薩說分數", "一堆東西的幾分之一"], gen: (l) => GEN.fraction(l), story: (n) => `${n}開了披薩派對，要把披薩平分給大家，幫她算算每人幾分之幾！` },
-    times: { area: "math", name: "乘法魔法", icon: "✖️", adv: true, lv: ["一組一組數", "幾排幾個", "九九乘法"], gen: (l) => GEN.times(l), story: (n) => `${n}學會了複製魔法，東西會一組一組變出來！幫她算算一共有幾個！` },
+    times: { area: "math", name: "乘法魔法", icon: "✖️", lv: ["一組一組數", "幾排幾個", "九九乘法"], gen: (l) => GEN.times(l), story: (n) => `${n}學會了複製魔法，東西會一組一組變出來！幫她算算一共有幾個！` },
     bonds: { area: "math", name: "數字合體魔法", icon: "🧩", lv: ["湊成 10", "數的分解", "十位和個位"], gen: (l) => GEN.bonds(l), story: (n) => `${n}的魔法數字要合體才能打開寶箱，幫她湊一湊、分一分！` },
     ruler: { area: "math", name: "魔法尺量一量", icon: "📏", lv: ["比長短", "從 0 開始量", "不是從 0 開始量"], gen: (l) => GEN.ruler(l), story: (n) => `${n}要做魔法棒，用尺幫她量一量鉛筆有多長！` },
     chart: { area: "math", name: "公主的魔法圖表", icon: "📊", lv: ["3 種水果、最多最少", "4 種水果、多幾個", "1 個圖代表 2 個"], gen: (l) => GEN.chart(l), story: (n) => `${n}的果園大豐收！看懂魔法圖表，幫她數一數每種水果有多少！` },
@@ -2567,7 +2657,7 @@
   const LV4_TEXT = { count: "缺數偵探、倒著數", add10: "三個數，找出缺的數", add20: "兩位數，找出缺的數", compare: "兩邊都是算式", shapes: "好幾個圖形合起來算", clock: "幾分鐘後、幾分鐘前", money: "買兩樣找錢、買好幾個",
     pattern: "祕密數字規律", lineup: "不看圖，想一想", candy: "分不完剩幾顆、乘法", bonds: "超過 10 個一、湊成 100", ruler: "兩枝鉛筆比一比、加起來", chart: "1 個圖代表 5 個", storymath: "三步驟、找出沒用的數字",
     letters: "缺了兩個字母", spell: "沒有圖，多 4 個字母", memory: "找出 10 對", wardrobe: "兩件衣服、兩種顏色", days: "兩天後、三天前", numwords: "二十一到九十九", shapeeng: "not 和全部一起數", sentences: "排出正確的順序",
-    opposites: "找出不是相反詞的", position: "兩隻動物，回答問題", rhyme: "找出沒押韻的", words: "打亂的字母", listen: "聽兩個字，記順序", battle: "打敗愛睡小火龍（大師題）", times: "缺了哪個數、除法", bignum: "大約多少、數字卡排大小", muldiv: "先乘除、後加減", units: "加起來、比一比", area: "缺了哪一邊、兩塊合起來", past: "問句和否定句", grammar: "比較級：bigger、biggest", detective: "看上下文猜字義", craft: "意思一樣的句子", vocab: "句子裡的難字", decimal: "換分數、單位、應用題", factor: "質數、公倍數、公因數", elapsed: "旅行應用題", dialog: "有趣的慣用語", tense: "被動句、who 和 that", solve: "兩邊都有 x、年齡應用題", coord: "負的座標、照鏡子、正中間", novel: "猜出沒寫的事", prep: "despite、instead of", ratio: "地圖、差多少、三個人分", minus: "減負數、負數乘法", chain: "把四句話排好", verbs: "stop to 和 stop ing", circle: "半圓、滾輪子、倒推直徑", chance: "骰子、襪子、排隊拍照", cloze: "最難的故事填空", modify: "比較級進階", order: "倒推、巧算、找算式", speed: "相遇、追上、平均速度", science: "太空和發明", asking: "有禮貌的長問句", volume: "找高度、表面、水有幾公升", percent: "找原價、答對率、折價券", phrase: "哪一句俗語最適合", mystery: "一個字、兩個意思", logic: "種樹、搭配、握手", angle: "等腰三角形、面積", daily: "食譜、信和通知", bee: "抓出拼錯的字", fraction: "比大小、分數加減", action: "現在、每天、can 怎麼選", reading: "故事偵探：猜猜為什麼" };
+    opposites: "找出不是相反詞的", position: "兩隻動物，回答問題", rhyme: "找出沒押韻的", words: "打亂的字母", listen: "聽兩個字，記順序", battle: "打敗愛睡小火龍（大師題）", times: "缺了哪個數、除法", bignum: "大約多少、數字卡排大小", muldiv: "先乘除、後加減", units: "加起來、比一比", area: "缺了哪一邊、兩塊合起來", past: "問句和否定句", grammar: "比較級：bigger、biggest", detective: "看上下文猜字義", craft: "意思一樣的句子", vocab: "句子裡的難字", decimal: "換分數、單位、應用題", factor: "質數、公倍數、公因數", elapsed: "旅行應用題", dialog: "有趣的慣用語", tense: "被動句、who 和 that", tens: "十幾減幾", twins: "差一點的雙胞胎", room: "走兩步遇到誰", cal: "下個星期、第幾個星期幾", phonics: "sh、ch、th、wh", simon: "I see with my eyes", seeit: "東西的謎語", solve: "兩邊都有 x、年齡應用題", coord: "負的座標、照鏡子、正中間", novel: "猜出沒寫的事", prep: "despite、instead of", ratio: "地圖、差多少、三個人分", minus: "減負數、負數乘法", chain: "把四句話排好", verbs: "stop to 和 stop ing", circle: "半圓、滾輪子、倒推直徑", chance: "骰子、襪子、排隊拍照", cloze: "最難的故事填空", modify: "比較級進階", order: "倒推、巧算、找算式", speed: "相遇、追上、平均速度", science: "太空和發明", asking: "有禮貌的長問句", volume: "找高度、表面、水有幾公升", percent: "找原價、答對率、折價券", phrase: "哪一句俗語最適合", mystery: "一個字、兩個意思", logic: "種樹、搭配、握手", angle: "等腰三角形、面積", daily: "食譜、信和通知", bee: "抓出拼錯的字", fraction: "比大小、分數加減", action: "現在、每天、can 怎麼選", reading: "故事偵探：猜猜為什麼" };
   for (const [id, u] of Object.entries(UNITS)) {
     if (u.review) { u.lv = u.lv.slice(0, 1); continue; }
     const kind = u.group || id, old = u.gen;
@@ -2752,14 +2842,17 @@
       <span class="gstars">${marks}</span></button>`;
   }
 
-  const advHtml = (area) => `<h2 class="sec-title adv-title">🎓 超前班<small>國小二～四年級以上</small></h2>
-        <div class="games ${area} adv">${Object.keys(UNITS).filter((k) => UNITS[k].area === area && UNITS[k].adv).map(unitCard).join("")}</div><h2 class="sec-title adv-title">🌱 基礎班</h2>`;
+  const unitsOf = (area, ok) => Object.keys(UNITS).filter((k) => UNITS[k].area === area && ok(UNITS[k])).map(unitCard).join("");
+  const easyHtml = (area) => `<h2 class="sec-title adv-title">🌈 簡單好玩<small>大班～小二</small></h2>
+        <div class="games ${area}">${unitsOf(area, (u) => u.easy)}</div><h2 class="sec-title adv-title">🌱 基礎班</h2>`;
+  const advHtml = (area) => `<h2 class="sec-title adv-title">🎓 超前班<small>比較難，想挑戰再來</small></h2>
+        <div class="games ${area} adv">${unitsOf(area, (u) => u.adv)}</div>`;
   function showArea(area) {
     if (area === "math") {
-      render(`${topbar("🔢 數學", "home")}${advHtml("math")}
-        <div class="games math">${Object.keys(UNITS).filter((k) => UNITS[k].area === "math" && !UNITS[k].adv).map(unitCard).join("")}</div>`);
+      render(`${topbar("🔢 數學", "home")}${easyHtml("math")}
+        <div class="games math">${unitsOf("math", (u) => !u.adv && !u.easy)}</div>${advHtml("math")}`);
     } else {
-      render(`${topbar("🔤 英文", "home")}${advHtml("eng")}
+      render(`${topbar("🔤 英文", "home")}${easyHtml("eng")}
         <div class="games eng">
           ${unitCard("letters")}
           <button class="btn game-btn" data-go="cats:words"><span class="gicon">🖼️</span><span class="gname">看圖選字</span><span class="gstars">動物・食物・學校等 11 類</span></button>
@@ -2774,7 +2867,9 @@
           ${unitCard("opposites")}
           ${unitCard("position")}
           ${unitCard("rhyme")}
-        </div>`);
+          ${unitCard("action")}
+          ${unitCard("reading")}
+        </div>${advHtml("eng")}`);
     }
   }
 
