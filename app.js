@@ -321,6 +321,12 @@
     { key: "princess-46", name: "叢林鸚鵡公主", emoji: "🦜", stars: 630, only3d: true },
     { key: "princess-47", name: "寶石魔法公主", emoji: "💎", stars: 650, only3d: true },
     { key: "princess-48", name: "下午茶公主", emoji: "🫖", stars: 670, only3d: true },
+    { key: "princess-49", name: "小提琴公主", emoji: "🎻", stars: 690, only3d: true },
+    { key: "princess-50", name: "企鵝公主", emoji: "🐧", stars: 710, only3d: true },
+    { key: "princess-51", name: "魔法藥水公主", emoji: "🧪", stars: 730, only3d: true },
+    { key: "princess-52", name: "森林小鹿公主", emoji: "🦌", stars: 750, only3d: true },
+    { key: "princess-53", name: "風車花田公主", emoji: "🌾", stars: 770, only3d: true },
+    { key: "princess-54", name: "彩虹馬戲公主", emoji: "🎪", stars: 790, only3d: true },
   ];
   window.__PRINCESS_STARS = PRINCESSES.map((p) => p.stars); // read by tests/play-all.mjs
   const THEMES = [
@@ -1234,7 +1240,71 @@
   const dOpts = (ans, cands, u = "") => nOpts(ans, cands.filter((v) => v > 0)).map((o) => ({ label: `${fd(o.value)}${u}`, value: o.value, cls: u ? "word long" : "" }));
   const candyBar = (t) => `<div class="tenths" role="img" aria-label="${t} 小格">${Array.from({ length: Math.ceil(t / 10) }, (_, b) => `<span>${Array.from({ length: 10 }, (_, i) => `<i class="${b * 10 + i < t ? "on" : ""}"></i>`).join("")}</span>`).join("")}</div>`;
 
+  // Dialogues: [what they say, right reply, wrong, wrong, Chinese]
+  const DIALOG = {
+    1: [["How was your weekend?", "It was great. I went hiking.", "It is on the table.", "I will be eight.", "問週末過得如何"], ["What's the matter?", "I have a headache.", "I like apples.", "It is Monday.", "問怎麼了、哪裡不舒服"], ["What does your father do?", "He is a cook.", "He is in the kitchen.", "He is tall.", "問職業"], ["What does she look like?", "She has long black hair.", "She likes cats.", "She is at home.", "問長什麼樣子"], ["How do you go to school?", "By bus.", "At eight o'clock.", "With a pencil.", "問怎麼去"], ["How often do you swim?", "Twice a week.", "In the pool.", "For one hour.", "問多久一次"],
+      ["Whose jacket is this?", "It's my brother's.", "It's red.", "It's in the box.", "問是誰的"], ["What are you doing?", "I'm drawing a map.", "I'm nine years old.", "I'm fine, thank you.", "問正在做什麼"], ["What's the weather like?", "It's cloudy and cool.", "It's half past two.", "It's my umbrella.", "問天氣"], ["Why are you late?", "Because I missed the bus.", "At nine o'clock.", "To the library.", "問原因"], ["Do you want to play chess?", "Sure, let's play!", "Yes, I was.", "No, he doesn't.", "邀請你一起玩"], ["Which do you like better, tea or milk?", "I like milk better.", "Yes, I do.", "It is hot.", "二選一，不能只回答 yes"]],
+    2: [["May I help you?", "Yes, I'm looking for a scarf.", "Yes, I helped him.", "No, it isn't mine.", "店員問需要幫忙嗎"], ["How much is this hat?", "It's fifteen dollars.", "It's very old.", "There are three.", "問價錢"], ["What size do you wear?", "Small, please.", "Blue, please.", "Tomorrow, please.", "問尺寸"], ["Are you ready to order?", "Yes, I'd like the noodles.", "Yes, I ate it.", "No, it's not a table.", "餐廳問要點餐了嗎"], ["For here or to go?", "To go, please.", "I go by train.", "Here is my dog.", "內用還是外帶"], ["Would you like anything to drink?", "Just water, please.", "Yes, it is cold.", "I drank it last week.", "問要喝什麼"],
+      ["Can I try these shoes on?", "Of course. The mirror is there.", "Of course. They taste good.", "No, I can't swim.", "問能不能試穿"], ["Here is your change.", "Thank you.", "I'm sorry to hear that.", "You're tall.", "店員找零錢給你"], ["This shirt is too big.", "Shall I get you a smaller one?", "Shall I get you a bigger one?", "Shall we dance?", "太大了，要換小一點的"], ["How would you like to pay?", "With cash, please.", "With milk, please.", "With my cousin.", "問付款方式"], ["Excuse me, where is the restroom?", "Go straight and turn left.", "It opens the door.", "I am from Taiwan.", "問路"], ["Is this seat taken?", "No, please sit down.", "No, I didn't take a photo.", "Yes, it is a chair.", "問有沒有人坐"]],
+    3: [["Would you mind closing the window?", "Not at all. I'll close it.", "Yes, I am a window.", "It was closed by me yesterday.", "Would you mind… 回答 Not at all 表示願意"], ["I'm sorry I broke your pencil.", "That's all right.", "You're welcome.", "Congratulations!", "回應道歉"], ["I won first prize!", "Congratulations!", "Never mind.", "Get well soon!", "恭喜別人"], ["My grandma is in the hospital.", "I'm sorry to hear that.", "Good for you!", "You're welcome.", "聽到壞消息"], ["Thank you for helping me.", "My pleasure.", "Me, neither.", "I'm sorry.", "回應感謝"], ["Hello, may I speak to Amy?", "Hold on, please.", "I speak English.", "She is a girl.", "電話：請稍等"],
+      ["I have a fever today.", "You should see a doctor.", "You should eat ice cream.", "You should run faster.", "給建議"], ["I don't like snakes.", "Me, neither.", "Me, too.", "So do I.", "否定句的「我也是」用 neither"], ["I love chocolate.", "So do I.", "Me, neither.", "Neither do I.", "肯定句的「我也是」用 So do I"], ["Could you do me a favor?", "Sure. What is it?", "Yes, it's my favorite.", "No, I'm not a flower.", "請你幫個忙"], ["Can you come to my party?", "I'd love to, but I'm busy.", "I came here in 2020.", "Yes, it was fun.", "有禮貌地拒絕"], ["I have a big test tomorrow.", "Good luck!", "Happy birthday!", "Good night, Dad.", "祝別人好運"]],
+    4: [["This test was a piece of cake!", "It was very easy.", "It was about food.", "It was very long.", "a piece of cake：很簡單"], ["It's raining cats and dogs.", "It's raining very hard.", "Pets are falling.", "It's sunny outside.", "下傾盆大雨"], ["I'm all ears.", "I'm listening carefully.", "My ears are big.", "I can't hear you.", "洗耳恭聽"], ["Break a leg!", "Good luck!", "Be careful, it hurts!", "Go away!", "上台前的「祝好運」"], ["He is a night owl.", "He stays up late.", "He has wings.", "He sleeps early.", "夜貓子"], ["I'm feeling under the weather.", "I feel a little sick.", "I am outside.", "I like rain.", "身體不舒服"],
+      ["Time flies!", "Time passes quickly.", "The clock is broken.", "I like planes.", "時間過得真快"], ["She let the cat out of the bag.", "She told a secret.", "She bought a cat.", "She lost her bag.", "不小心說出秘密"], ["Hit the books!", "Study hard!", "Throw the books!", "Read slowly!", "用功讀書"], ["My sister is as busy as a bee.", "She has a lot to do.", "She likes honey.", "She is very small.", "非常忙碌"], ["I have butterflies in my stomach.", "I'm nervous.", "I'm full.", "I'm catching insects.", "很緊張"], ["We see eye to eye.", "We agree with each other.", "We need glasses.", "We are the same height.", "看法一樣"]],
+  };
+  // [sentence with ___, right, wrong, wrong, Chinese]
+  const TENSE = {
+    1: [["___ it was raining, we stayed home.", "Because", "Although", "Unless", "因為"], ["___ he is small, he is very strong.", "Although", "Because", "Unless", "雖然"], ["Wash your hands ___ you eat.", "before", "until", "but", "吃之前"], ["I was sleeping ___ the phone rang.", "when", "so", "or", "當…的時候"], ["Wait here ___ I come back.", "until", "because", "although", "直到"], ["Hurry up, ___ you will miss the bus.", "or", "because", "so", "否則"], ["She was sick, ___ she didn't go to school.", "so", "because", "although", "所以"], ["___ I finished my homework, I watched TV.", "After", "Or", "But", "做完以後"], ["I like both cats ___ dogs.", "and", "or", "but", "both A and B：兩個都"], ["You can have either cake ___ ice cream.", "or", "and", "so", "either A or B：二選一"],
+      ["Neither Tom ___ Ben can swim.", "nor", "and", "but", "neither A nor B：兩個都不"], ["He sang ___ he was washing the dishes.", "while", "so", "or", "一邊…一邊"]],
+    2: [["I have ___ this movie three times.", "seen", "saw", "seeing", "have ＋ 過去分詞：see → seen"], ["She has ___ her homework.", "done", "did", "doing", "do → done"], ["They have lived here ___ 2015.", "since", "for", "at", "從某個時間開始用 since"], ["We have been friends ___ five years.", "for", "since", "in", "一段時間用 for"], ["Have you ___ eaten snails?", "ever", "never", "yet", "問「曾經」用 ever"], ["The bus hasn't come ___.", "yet", "already", "ever", "還沒：否定句用 yet"], ["He ___ lost his key.", "has", "have", "is", "he 用 has"], ["I have never ___ to France.", "been", "be", "went", "去過：have been to"], ["She has ___ a letter to her aunt.", "written", "wrote", "writing", "write → written"], ["Have you ___ your lunch?", "eaten", "ate", "eating", "eat → eaten"],
+      ["My dad has ___ a new car.", "bought", "buyed", "buying", "buy → bought"], ["We ___ known each other for years.", "have", "has", "are", "we 用 have"]],
+    3: [["If it rains tomorrow, we ___ stay home.", "will", "did", "were", "If 現在式，後面用 will"], ["If you ___ hard, you will pass the test.", "study", "will study", "studied", "If 後面用現在式"], ["If she ___ late, we will start without her.", "is", "will be", "are", "she 用 is"], ["You will get wet if you ___ an umbrella.", "don't take", "won't take", "didn't took", "if 後面用現在式"], ["If you heat ice, it ___.", "melts", "melt", "melting", "一定會發生的事，用現在式"], ["If I ___ a bird, I would fly.", "were", "am", "will be", "假裝的事用 were"], ["If I had wings, I ___ fly to you.", "would", "will", "can", "假裝的事用 would"], ["We won't go unless it ___ sunny.", "is", "will be", "are", "unless 後面用現在式"], ["If he ___ me, I will tell him.", "asks", "will ask", "ask", "he 後面動詞加 s"], ["What ___ you do if you were a queen?", "would", "will", "are", "假裝的事用 would"],
+      ["If they win, they ___ be happy.", "will", "were", "are", "後面用 will"], ["Tell me if you ___ help.", "need", "needs", "will needs", "you 用 need"]],
+    4: [["This cake was ___ by my mom.", "made", "make", "making", "被做：was made"], ["English is ___ in many countries.", "spoken", "spoke", "speaking", "被說：is spoken"], ["The window was ___ by a ball.", "broken", "broke", "breaking", "被打破：was broken"], ["The letters ___ sent yesterday.", "were", "was", "are", "很多封、昨天：were"], ["The song was sung ___ my sister.", "by", "with", "from", "被誰：by"], ["Milk is ___ from cows.", "taken", "took", "taking", "take → taken"], ["The house ___ built in 1990.", "was", "is", "were", "一間、過去：was"], ["The girl ___ is singing is my cousin.", "who", "which", "where", "說人用 who"], ["The book ___ I bought is funny.", "that", "who", "where", "說東西用 that"], ["This is the park ___ we first met.", "where", "which", "who", "說地方用 where"],
+      ["The room is ___ every day.", "cleaned", "clean it", "cleaning", "被打掃：is cleaned"], ["The thief was ___ by the police.", "caught", "catched", "catching", "catch → caught"]],
+  };
+  const numQ = (q, ans, wrong, why, pic = "") => { const w = shuffle([...new Set(wrong)].filter((v) => v !== ans)).slice(0, 3); return { prompt: `${qText(q)}${pic}`, options: shuffle([ans, ...w]).map((v) => ({ label: v, value: v })), answer: ans, answerText: why }; };
+  const upTo = (n) => Array.from({ length: n }, (_, i) => i + 1);
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const hm = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+  const span = (d) => `${d >= 60 ? `${Math.floor(d / 60)} 小時` : ""}${d >= 60 && d % 60 ? " " : ""}${d % 60 ? `${d % 60} 分` : ""}`;
+  const ampm = (t) => (t < 720 ? `上午 ${hm(t)}` : t < 780 ? `中午 ${hm(t)}` : `下午 ${hm(t - 720)}`);
+
   Object.assign(GEN, {
+    dialog(lv) {
+      const [say, ans, w1, w2, zh] = deal(`dialog${lv}`, DIALOG[lv]);
+      return {
+        prompt: `${qText(["她這樣問，你要怎麼回答？", "買東西、吃東西，怎麼回答？", "有禮貌的回答是哪一句？", "這句話真正的意思是什麼？"][lv - 1])}<div class="bubble-row"><span aria-hidden="true">👧</span><div class="bubble" style="${fontKid}">${esc(say)}</div></div>${sayBtn(say)}${revealZh(zh)}`,
+        options: shuffle([ans, w1, w2]).map((x) => ({ label: esc(x), value: x, speak: x, cls: "sent" })), answer: ans, answerText: `${ans}（${zh}）`, speak: ans, cols: 1,
+      };
+    },
+    tense(lv) { return blankQ(["連接詞：把兩件事連起來", "現在完成式：have ＋ 過去分詞", "如果…就…：If 句子", "被動句和關係代名詞"][lv - 1], deal(`tense${lv}`, TENSE[lv])); },
+    factor(lv) {
+      if (lv === 1) { const n = rand(3, 9), k = rand(4, 12), a = n * k; return numQ(`哪一個數是 ${n} 的倍數？`, a, upTo(12).map((d) => a - 6 + d).filter((v) => v > n && v % n), `${n} × ${k} = ${a}`); }
+      if (lv === 2) { const N = pick([12, 16, 18, 20, 24, 28, 30, 32, 36, 40, 42, 45, 48]), fs = upTo(N / 2 | 0).filter((v) => v > 1 && N % v === 0), a = pick(fs); return numQ(`哪一個數是 ${N} 的因數？（可以整除）`, a, upTo(Math.min(N - 1, 20)).filter((v) => N % v), `${N} ÷ ${a} = ${N / a}，剛好整除`); }
+      if (lv === 3) {
+        const a = rand(12, 40), d1 = rand(-5, 5), d2 = rand(-4, 4), xs = [a + d1, a + d2, a - d1 - d2], u = pick(["分", "公分", "顆"]);
+        return numQ(`${xs.join(u + "、")}${u}，平均是多少${u}？`, a, [a + 1, a - 1, a + 2, a - 2, a + 10, a * 3], `(${xs.join(" + ")}) ÷ 3 = ${a * 3} ÷ 3 = ${a}`);
+      }
+      const t = rand(0, 2);
+      if (t === 0) { const a = pick([11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]); return numQ("哪一個是質數？（只有 1 和自己兩個因數）", a, [9, 15, 21, 25, 27, 33, 35, 39, 45, 49, 51], `${a} 只能被 1 和 ${a} 整除`); }
+      if (t === 1) { const [x, y] = pick([[4, 6], [6, 8], [3, 5], [6, 9], [8, 12], [4, 10], [5, 6], [9, 12], [10, 15], [3, 7], [6, 10]]), a = (x * y) / gcd(x, y); return numQ(`${x} 和 ${y} 的最小公倍數是多少？`, a, [x * y === a ? a * 2 : x * y, a + x, a + y, a - x, x + y].filter((v) => v > 0 && !(v % x === 0 && v % y === 0 && v < a)), `${x} 和 ${y} 都能整除的最小的數是 ${a}`); }
+      const [x, y] = pick([[12, 18], [16, 24], [20, 30], [18, 27], [24, 36], [15, 25], [28, 42], [30, 45], [32, 40], [14, 21], [36, 48]]), a = gcd(x, y);
+      return numQ(`${x} 和 ${y} 的最大公因數是多少？`, a, [a * 2, a + 1, a - 1, a > 4 ? 2 : 6, 1, a + 3], `${x} ÷ ${a} = ${x / a}，${y} ÷ ${a} = ${y / a}，沒有更大的了`);
+    },
+    elapsed(lv) {
+      const s5 = (a, b) => rand(a / 5, b / 5) * 5, pic = (e) => `<div class="scene-emoji" aria-hidden="true">${e}</div>`;
+      const q = (text, e, ans, wrong, why) => ({ prompt: `${qText(text)}${pic(e)}`, options: sOpts(ans, shuffle([...new Set(wrong)].filter((x) => x !== ans)), "word long"), answer: ans, answerText: why });
+      if (lv === 1) { const t = rand(1, 10) * 60 + s5(5, 55), d = s5(15, 55), e = t + d; return q(`現在是 ${hm(t)}，再過 ${d} 分是幾點幾分？`, "⏰", hm(e), [hm(e + 10), hm(e - 10), hm(e + 60), hm(e - 5)], `${hm(t)} ＋ ${d} 分 ＝ ${hm(e)}（滿 60 分進 1 小時）`); }
+      if (lv === 2) { const t = rand(1, 8) * 60 + s5(5, 55), d = s5(35, 170); return q(`電影 ${hm(t)} 開始，${hm(t + d)} 結束，演了多久？`, "🎬", span(d), [span(d + 10), span(d - 10), span(d + 60), span(d + 40)], `從 ${hm(t)} 到 ${hm(t + d)} 是 ${span(d)}`); }
+      if (lv === 3) {
+        const h = rand(13, 23), k = h - 12, m = String(s5(0, 55)).padStart(2, "0"), pm = h >= 18 ? "晚上" : "下午";
+        return Math.random() < 0.5 ? q(`${pm} ${k}:${m}，用 24 小時制怎麼說？`, "🕐", `${h}:${m}`, [`${h - 10}:${m}`, `${h + 1}:${m}`, `${h - 1}:${m}`, `${k}:${m}`], `下午和晚上加 12：${k} + 12 = ${h}`)
+          : q(`火車 ${h}:${m} 開，是幾點？`, "🚆", `${pm} ${k}:${m}`, [`上午 ${k}:${m}`, `${pm} ${(k % 11) + 1}:${m}`, `${pm} ${((k + 8) % 11) + 1}:${m}`], `${h} − 12 = ${k}，是${pm} ${k}:${m}`);
+      }
+      const t = s5(540, 710), d = s5(75, 200), back = Math.random() < 0.5;
+      return back ? q(`公主搭火車 ${span(d)}，${ampm(t + d)} 到站。火車幾點開的？`, "🚂", ampm(t), [ampm(t + 10), ampm(t - 10), ampm(t + 60), ampm(t - 60)], `${ampm(t + d)} 往回數 ${span(d)}，是 ${ampm(t)}`)
+        : q(`公主 ${ampm(t)} 出發，走了 ${span(d)}，幾點到城堡？`, "🏰", ampm(t + d), [ampm(t + d + 10), ampm(t + d - 10), ampm(t + d + 60), ampm(t + d - 60)], `${ampm(t)} 再過 ${span(d)}，是 ${ampm(t + d)}`);
+    },
     detective(lv) {
       const d = deal(`detect${lv}`, DETECT), [q, ans, w1, w2, why] = d[lv + 1];
       return {
@@ -1680,9 +1750,11 @@
     candy: { area: "math", name: "魔法糖果分享", icon: "🍬", lv: ["湊成 10 顆", "平分給公主們", "幾個一數、一共幾顆"], gen: (l) => GEN.candy(l), story: (n) => `${n}做了好多魔法糖果，要分給好朋友，幫她算一算！` },
     numwords: { area: "eng", name: "英文數字魔法", icon: "🔟", lv: ["one 到 ten", "eleven 到 twenty", "英文加減法"], gen: (l) => GEN.numwords(l), story: (n) => `${n}的魔法城堡要用英文數字開門，幫她一起數！` },
     shapeeng: { area: "eng", name: "顏色形狀英文", icon: "🔷", lv: ["形狀的英文", "顏色加形狀", "How many？數一數"], gen: (l) => GEN.shapeeng(l), story: (n) => `${n}要用魔法積木蓋新城堡，用英文幫她找顏色和形狀！` },
-    detective: { area: "eng", name: "閱讀偵探", icon: "🔎", adv: true, isNew: true, lv: ["找出線索", "為什麼？怎麼做？", "推論看看"], gen: (l) => GEN.detective(l), story: (n) => `${n}收到神祕的英文故事，讀一讀，找出藏在裡面的線索！` },
-    craft: { area: "eng", name: "造句大師", icon: "🧱", adv: true, isNew: true, lv: ["句子的順序", "問句的順序", "抓出錯誤"], gen: (l) => GEN.craft(l), story: (n) => `${n}的英文句子被弄亂了，幫她把句子蓋得又正又漂亮！` },
-    vocab: { area: "eng", name: "單字高手", icon: "🏅", adv: true, isNew: true, lv: ["讀英文解釋猜字", "意思一樣的字", "字首和字尾"], gen: (l) => GEN.vocab(l), story: (n) => `${n}要挑戰最難的單字，用英文想英文！` },
+    dialog: { area: "eng", name: "對話小劇場", icon: "🎭", adv: true, isNew: true, lv: ["日常對話", "買東西、點餐", "有禮貌的回答"], gen: (l) => GEN.dialog(l), story: (n) => `${n}要去說英文的國家旅行，練習怎麼跟大家聊天！` },
+    tense: { area: "eng", name: "時態魔法師", icon: "🪄", adv: true, isNew: true, lv: ["連接詞", "現在完成式", "If 如果句"], gen: (l) => GEN.tense(l), story: (n) => `${n}學會了最厲害的英文魔法，句子可以變長、變厲害！` },
+    detective: { area: "eng", name: "閱讀偵探", icon: "🔎", adv: true, lv: ["找出線索", "為什麼？怎麼做？", "推論看看"], gen: (l) => GEN.detective(l), story: (n) => `${n}收到神祕的英文故事，讀一讀，找出藏在裡面的線索！` },
+    craft: { area: "eng", name: "造句大師", icon: "🧱", adv: true, lv: ["句子的順序", "問句的順序", "抓出錯誤"], gen: (l) => GEN.craft(l), story: (n) => `${n}的英文句子被弄亂了，幫她把句子蓋得又正又漂亮！` },
+    vocab: { area: "eng", name: "單字高手", icon: "🏅", adv: true, lv: ["讀英文解釋猜字", "意思一樣的字", "字首和字尾"], gen: (l) => GEN.vocab(l), story: (n) => `${n}要挑戰最難的單字，用英文想英文！` },
     past: { area: "eng", name: "時光機過去式", icon: "⏳", adv: true, lv: ["找出過去式", "Yesterday 填空", "昨天、每天、明天"], gen: (l) => GEN.past(l), story: (n) => `${n}坐上時光機回到昨天，說昨天的事，動詞會變身喔！` },
     grammar: { area: "eng", name: "文法小魔女", icon: "🧙‍♀️", adv: true, lv: ["一個和很多個", "he、her、mine", "小小字：is、does、because"], gen: (l) => GEN.grammar(l), story: (n) => `${n}在學英文魔法咒語，文法對了咒語才會成功！` },
     action: { area: "eng", name: "動作英文", icon: "🤸‍♀️", adv: true, lv: ["看圖選動作", "讀句子選圖", "She is …ing 填空"], gen: (l) => GEN.action(l), story: (n) => `${n}的朋友們正在做好多事情，用英文說說看她們在做什麼！` },
@@ -1695,7 +1767,9 @@
     muldiv: { area: "math", name: "乘除高手", icon: "🧠", adv: true, lv: ["整十、整百的乘法", "兩位數乘一位數", "有餘數的除法"], gen: (l) => GEN.muldiv(l), story: (n) => `${n}要準備一百人的宴會，東西好多！幫她用乘法和除法算清楚！` },
     units: { area: "math", name: "單位換換換", icon: "🔁", adv: true, lv: ["公尺和公分", "公斤、公升、公里", "小時、天、星期"], gen: (l) => GEN.units(l), story: (n) => `${n}的魔法藥水要用對單位才會成功，幫她換一換！` },
     area: { area: "math", name: "花園周長面積", icon: "🌷", adv: true, lv: ["數方格算面積", "長方形面積", "長方形周長"], gen: (l) => GEN.area(l), story: (n) => `${n}要蓋一座新花園，幫她算算有多大、圍籬要多長！` },
-    decimal: { area: "math", name: "小數糖果", icon: "🍬", adv: true, isNew: true, lv: ["看糖果說小數", "小數比大小", "小數加減"], gen: (l) => GEN.decimal(l), story: (n) => `${n}的糖果棒可以掰成 10 小格，用小數算算有多少！` },
+    factor: { area: "math", name: "因數倍數平均", icon: "🧮", adv: true, isNew: true, lv: ["找倍數", "找因數", "算平均"], gen: (l) => GEN.factor(l), story: (n) => `${n}發現數字之間有祕密關係，幫她找出倍數、因數和平均！` },
+    elapsed: { area: "math", name: "時間旅行", icon: "🚂", adv: true, isNew: true, lv: ["再過幾分鐘", "經過了多久", "24 小時制"], gen: (l) => GEN.elapsed(l), story: (n) => `${n}要搭火車去旅行，算對時間才不會遲到！` },
+    decimal: { area: "math", name: "小數糖果", icon: "🍬", adv: true, lv: ["看糖果說小數", "小數比大小", "小數加減"], gen: (l) => GEN.decimal(l), story: (n) => `${n}的糖果棒可以掰成 10 小格，用小數算算有多少！` },
     fraction: { area: "math", name: "分數披薩", icon: "🍕", adv: true, lv: ["認識二分之一、四分之一", "看披薩說分數", "一堆東西的幾分之一"], gen: (l) => GEN.fraction(l), story: (n) => `${n}開了披薩派對，要把披薩平分給大家，幫她算算每人幾分之幾！` },
     times: { area: "math", name: "乘法魔法", icon: "✖️", adv: true, lv: ["一組一組數", "幾排幾個", "九九乘法"], gen: (l) => GEN.times(l), story: (n) => `${n}學會了複製魔法，東西會一組一組變出來！幫她算算一共有幾個！` },
     bonds: { area: "math", name: "數字合體魔法", icon: "🧩", lv: ["湊成 10", "數的分解", "十位和個位"], gen: (l) => GEN.bonds(l), story: (n) => `${n}的魔法數字要合體才能打開寶箱，幫她湊一湊、分一分！` },
@@ -1908,7 +1982,7 @@
   const LV4_TEXT = { count: "缺數偵探、倒著數", add10: "三個數，找出缺的數", add20: "兩位數，找出缺的數", compare: "兩邊都是算式", shapes: "好幾個圖形合起來算", clock: "幾分鐘後、幾分鐘前", money: "買兩樣找錢、買好幾個",
     pattern: "祕密數字規律", lineup: "不看圖，想一想", candy: "分不完剩幾顆、乘法", bonds: "超過 10 個一、湊成 100", ruler: "兩枝鉛筆比一比、加起來", chart: "1 個圖代表 5 個", storymath: "三步驟、找出沒用的數字",
     letters: "缺了兩個字母", spell: "沒有圖，多 4 個字母", memory: "找出 10 對", wardrobe: "兩件衣服、兩種顏色", days: "兩天後、三天前", numwords: "二十一到九十九", shapeeng: "not 和全部一起數", sentences: "排出正確的順序",
-    opposites: "找出不是相反詞的", position: "兩隻動物，回答問題", rhyme: "找出沒押韻的", words: "打亂的字母", listen: "聽兩個字，記順序", battle: "打敗愛睡小火龍（大師題）", times: "缺了哪個數、除法", bignum: "大約多少、數字卡排大小", muldiv: "先乘除、後加減", units: "加起來、比一比", area: "缺了哪一邊、兩塊合起來", past: "問句和否定句", grammar: "比較級：bigger、biggest", detective: "看上下文猜字義", craft: "意思一樣的句子", vocab: "句子裡的難字", decimal: "換分數、單位、應用題", fraction: "比大小、分數加減", action: "現在、每天、can 怎麼選", reading: "故事偵探：猜猜為什麼" };
+    opposites: "找出不是相反詞的", position: "兩隻動物，回答問題", rhyme: "找出沒押韻的", words: "打亂的字母", listen: "聽兩個字，記順序", battle: "打敗愛睡小火龍（大師題）", times: "缺了哪個數、除法", bignum: "大約多少、數字卡排大小", muldiv: "先乘除、後加減", units: "加起來、比一比", area: "缺了哪一邊、兩塊合起來", past: "問句和否定句", grammar: "比較級：bigger、biggest", detective: "看上下文猜字義", craft: "意思一樣的句子", vocab: "句子裡的難字", decimal: "換分數、單位、應用題", factor: "質數、公倍數、公因數", elapsed: "旅行應用題", dialog: "有趣的慣用語", tense: "被動句、who 和 that", fraction: "比大小、分數加減", action: "現在、每天、can 怎麼選", reading: "故事偵探：猜猜為什麼" };
   for (const [id, u] of Object.entries(UNITS)) {
     if (u.review) { u.lv = u.lv.slice(0, 1); continue; }
     const kind = u.group || id, old = u.gen;
