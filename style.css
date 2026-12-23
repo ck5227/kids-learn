@@ -738,3 +738,7 @@ body.has-bg::before { background: #bfe6ff var(--bg) center / cover no-repeat; }
 .tri-svg { width: min(68vw, 300px); max-height: 230px; }
 /* long English words ("Congratulations!") must not push the read-aloud button off a phone screen */
 @media (max-width: 520px) { .buddy-row .feedback { min-width: 0; overflow-wrap: break-word; } .buddy-row .feedback.hint { font-size: clamp(14px, 4.2vw, 21px); padding: 10px 12px; } }
+
+.iso-svg { width: min(66vw, 280px); height: auto; max-height: 250px; }
+.hundred-svg { width: min(52vw, 220px); height: auto; }
+.key-word { color: #c2255c; text-decoration: underline; text-underline-offset: 5px; }
