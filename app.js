@@ -327,6 +327,12 @@
     { key: "princess-52", name: "森林小鹿公主", emoji: "🦌", stars: 750, only3d: true },
     { key: "princess-53", name: "風車花田公主", emoji: "🌾", stars: 770, only3d: true },
     { key: "princess-54", name: "彩虹馬戲公主", emoji: "🎪", stars: 790, only3d: true },
+    { key: "princess-55", name: "繡球花公主", emoji: "💠", stars: 810, only3d: true },
+    { key: "princess-56", name: "小熊蜂蜜茶公主", emoji: "🧸", stars: 830, only3d: true },
+    { key: "princess-57", name: "珍珠貝殼公主", emoji: "🐚", stars: 850, only3d: true },
+    { key: "princess-58", name: "滑板運動公主", emoji: "🛹", stars: 870, only3d: true },
+    { key: "princess-59", name: "燈籠節公主", emoji: "🏮", stars: 890, only3d: true },
+    { key: "princess-60", name: "雲朵飛行公主", emoji: "☁️", stars: 910, only3d: true },
   ];
   window.__PRINCESS_STARS = PRINCESSES.map((p) => p.stars); // read by tests/play-all.mjs
   const THEMES = [
@@ -1269,7 +1275,109 @@
   const span = (d) => `${d >= 60 ? `${Math.floor(d / 60)} 小時` : ""}${d >= 60 && d % 60 ? " " : ""}${d % 60 ? `${d % 60} 分` : ""}`;
   const ampm = (t) => (t < 720 ? `上午 ${hm(t)}` : t < 780 ? `中午 ${hm(t)}` : `下午 ${hm(t - 720)}`);
 
+  // Everyday reading: [title, lines, questions]; a question is [question, right, wrong, wrong, Chinese explanation]
+  const DAILY = {
+    1: [["🎂 You're invited!", ["Who: Lily is turning 8!", "When: Saturday, May 6, 2:00 to 5:00 p.m.", "Where: Green Park, by the big slide", "Please bring a hat. Lunch is not served."],
+        [["What is the invitation for?", "A birthday party", "A school trip", "A wedding", "turning 8：滿八歲"], ["How long is the party?", "Three hours", "Two hours", "Five hours", "2 點到 5 點是 3 小時"], ["What should guests do before they come?", "Eat lunch", "Buy a slide", "Call the park", "Lunch is not served：沒有午餐"], ["What should guests bring?", "A hat", "A cake", "A chair", "Please bring a hat"]]],
+      ["🐕 LOST DOG", ["Name: Coco. Small, brown, with one white ear.", "Last seen on Monday near the bakery.", "She is shy but does not bite.", "Reward: $50. Call Mr. Lee: 555-0123."],
+        [["What does Coco look like?", "Brown with a white ear", "White with a brown ear", "Big and black", "brown, with one white ear"], ["Where was Coco last seen?", "Near the bakery", "At the school", "In Mr. Lee's car", "near the bakery"], ["What will you get if you find her?", "Fifty dollars", "A new dog", "Some bread", "Reward 是「獎金、答謝」"], ["Which is true about Coco?", "She is shy", "She bites people", "She is very big", "She is shy"]]],
+      ["🏊 Pool Rules", ["No running near the water.", "Children under 10 must swim with an adult.", "No food or drinks in the pool area.", "The pool closes at 8 p.m."],
+        [["Who must swim with an adult?", "A nine-year-old", "A twelve-year-old", "Nobody", "under 10：未滿十歲"], ["Which is allowed?", "Swimming at 7 p.m.", "Eating by the pool", "Running to the water", "晚上 8 點才關門"], ["Why is running not allowed, most likely?", "The floor is wet", "The pool is small", "It is too loud", "地板濕濕的，容易滑倒"], ["\"Adult\" means ___.", "a grown-up", "a baby", "a swimming teacher", "adult 是大人"]]]],
+    2: [["🍽️ Sunny Café Menu", ["Soup $4 / Salad $5 / Noodles $8", "Juice $3 / Milk $2", "Lunch Set (noodles + juice): $9", "Kids under 6 eat free on Mondays."],
+        [["How much do soup and milk cost together?", "$6", "$7", "$4", "4 + 2 = 6"], ["How much do you save with the Lunch Set?", "$2", "$1", "$9", "8 + 3 = 11，11 − 9 = 2"], ["When can a five-year-old eat free?", "On Mondays", "Every day", "On Sundays", "on Mondays"], ["You have $5. What can you buy?", "Salad", "Noodles", "The Lunch Set", "Salad 剛好 $5"]]],
+      ["🎪 Fair Tickets", ["Adult: $10 / Child (3 to 12): $6", "Children under 3: free", "Family pass (2 adults + 2 children): $28", "Rides cost $1 each."],
+        [["How much is a ticket for a ten-year-old?", "$6", "$10", "Free", "3 到 12 歲是 child"], ["Who does not need to pay?", "A two-year-old", "A four-year-old", "A grandmother", "under 3：free"], ["How much does the family pass save?", "$4", "$2", "$28", "10×2 + 6×2 = 32，32 − 28 = 4"], ["How much do five rides cost?", "$5", "$1", "$6", "一次 $1"]]],
+      ["🛍️ Weekend Sale", ["T-shirts: $10, buy one get one free!", "Shoes: were $40, now half price", "Caps: $7 each", "Sale ends Sunday at 6 p.m."],
+        [["How much are two T-shirts?", "$10", "$20", "$5", "買一送一"], ["How much are the shoes now?", "$20", "$40", "$10", "half price：半價"], ["How much are three caps?", "$21", "$7", "$14", "7 × 3 = 21"], ["When can you NOT get the sale price?", "On Monday", "On Saturday", "On Sunday at noon", "星期日晚上 6 點結束"]]]],
+    3: [["🚌 Bus 12 Timetable", ["Town Hall 9:00 → Zoo 9:20 → Beach 9:45", "Town Hall 10:00 → Zoo 10:20 → Beach 10:45", "No buses on Tuesdays.", "Dogs may ride in a bag."],
+        [["How long is the ride from Town Hall to the Beach?", "45 minutes", "20 minutes", "One hour", "9:00 到 9:45"], ["You reach Town Hall at 9:10. When will you get to the Zoo?", "At 10:20", "At 9:20", "At 10:45", "要等 10:00 那班車"], ["On which day can't you take Bus 12?", "Tuesday", "Thursday", "Sunday", "No buses on Tuesdays"], ["How can a dog ride the bus?", "In a bag", "On a seat", "It cannot ride", "in a bag"]]],
+      ["🏕️ Summer Camp Day", ["8:00 Breakfast / 9:00 Hiking", "12:00 Lunch / 1:00 Quiet time", "2:00 Art or swimming (choose one)", "6:00 Dinner / 7:30 Campfire songs"],
+        [["What do campers do right after lunch?", "Have quiet time", "Go hiking", "Sing songs", "12:00 之後是 1:00 Quiet time"], ["Can you do art AND swimming on the same day?", "No, you choose one", "Yes, both", "Only after dinner", "choose one：選一個"], ["How long is it from dinner to the songs?", "An hour and a half", "Half an hour", "Two hours", "6:00 到 7:30"], ["Which comes first?", "Hiking", "Art", "Dinner", "9:00 最早"]]],
+      ["🌤️ This Week's Weather", ["Mon: sunny, 28°C / Tue: cloudy, 25°C", "Wed: rainy, 21°C / Thu: rainy, 19°C", "Fri: windy, 22°C", "Sat and Sun: sunny, 27°C"],
+        [["Which day is the coldest?", "Thursday", "Wednesday", "Friday", "19°C 最低"], ["Which day is best for flying a kite?", "Friday", "Wednesday", "Thursday", "windy：有風"], ["On how many days will you need an umbrella?", "Two", "One", "Four", "星期三和四下雨"], ["How much cooler is Tuesday than Monday?", "3 degrees", "5 degrees", "7 degrees", "28 − 25 = 3"]]]],
+    4: [["🥞 Easy Pancakes", ["1. Mix two cups of flour, two eggs, and one cup of milk.", "2. Heat a pan and add a little butter.", "3. Pour in the mix. Flip it when you see bubbles.", "Makes 6 pancakes. Ask an adult to use the stove."],
+        [["When should you flip the pancake?", "When bubbles appear", "Before you add butter", "When it is cold", "when you see bubbles"], ["How many eggs do you need for 12 pancakes?", "Four", "Two", "Six", "6 片要 2 顆，12 片要 4 顆"], ["Why should you ask an adult for help?", "The stove is hot", "Eggs are expensive", "Milk is heavy", "爐子很燙，危險"], ["\"Pour\" is how you move ___.", "liquid", "a chair", "a stone", "pour 是「倒液體」"]]],
+      ["✉️ A Letter from Camp", ["Dear Mom, the first night I cried a little. I missed my bed.", "But now I have three friends, and we built a boat!", "Please don't come early on Friday.", "We race our boats that afternoon. Love, Nina"],
+        [["How did Nina feel on the first night?", "Homesick", "Excited", "Angry", "missed my bed：想家"], ["Why does Nina ask Mom not to come early?", "She wants to race her boat", "She is sick", "She lost her bed", "下午有船賽"], ["How does Nina feel about camp now?", "She enjoys it", "She hates it", "She is bored", "有朋友又蓋了船"], ["Who wrote the letter?", "Nina", "Mom", "A camp teacher", "最後的署名"]]],
+      ["📚 Library Notice", ["You may borrow 5 books for 14 days.", "Late books: 10 cents a day for each book.", "If you lose a book, you must pay for it.", "Closed for repairs from July 1 to July 7."],
+        [["You return 2 books 3 days late. How much do you pay?", "60 cents", "30 cents", "20 cents", "10 × 2 × 3 = 60"], ["Why is the library closed in July?", "It is being fixed", "It has no books", "It is a holiday", "repairs：修理"], ["You borrow a book on June 1. When is it due?", "June 15", "June 5", "June 30", "1 + 14 = 15"], ["\"Borrow\" means you must ___.", "give it back", "buy it", "write in it", "borrow 是借，要還"]]]],
+  };
+  const DAILY_Q = Object.fromEntries(Object.entries(DAILY).map(([l, docs]) => [l, docs.flatMap(([title, lines, qs]) => qs.map((q) => [title, lines, ...q]))]));
+  // Spelling: [right, wrong, wrong, Chinese]
+  const BEE = [["beautiful", "beutiful", "beautifull", "美麗的"], ["because", "becuase", "becouse", "因為"], ["friend", "freind", "frend", "朋友"], ["Wednesday", "Wensday", "Wedsday", "星期三"], ["February", "Febuary", "Februery", "二月"], ["different", "diffrent", "diferent", "不同的"], ["tomorrow", "tommorow", "tomorow", "明天"], ["restaurant", "restarant", "restaraunt", "餐廳"], ["library", "libary", "librery", "圖書館"], ["favorite", "favrite", "favorit", "最喜歡的"],
+    ["chocolate", "choclate", "chocolat", "巧克力"], ["vegetable", "vegtable", "vegetible", "蔬菜"], ["dangerous", "dangeros", "dangerus", "危險的"], ["neighbor", "nieghbor", "neibor", "鄰居"], ["believe", "beleive", "belive", "相信"], ["surprise", "suprise", "surprize", "驚喜"], ["temperature", "temprature", "tempereture", "溫度"], ["interesting", "intresting", "interasting", "有趣的"], ["breakfast", "brekfast", "breakfest", "早餐"], ["knowledge", "knowlege", "nowledge", "知識"], ["language", "langauge", "languege", "語言"], ["separate", "seperate", "seprate", "分開"], ["calendar", "calender", "calandar", "月曆"], ["thousand", "thousend", "thosand", "一千"]];
+  // [word with a gap, missing letters, wrong, wrong, whole word, Chinese]
+  const GAP = [["n__t", "igh", "ite", "eit", "night", "夜晚"], ["bri__", "dge", "ge", "gde", "bridge", "橋"], ["__ife", "kn", "gn", "nk", "knife", "刀子"], ["dau__ter", "gh", "ph", "ch", "daughter", "女兒"], ["ele__ant", "ph", "gh", "ff", "elephant", "大象"], ["__ite", "wr", "rw", "rr", "write", "寫"], ["fount__n", "ai", "ei", "ay", "fountain", "噴泉"], ["c__sin", "ou", "uo", "aw", "cousin", "表親"], ["sta__", "tion", "shun", "sion", "station", "車站"], ["televi__", "sion", "tion", "shun", "television", "電視"], ["pic__", "ture", "cher", "tcher", "picture", "圖畫"], ["th__sty", "ir", "ur", "er", "thirsty", "口渴的"], ["n__se", "ur", "ir", "or", "nurse", "護理師"], ["l__gh", "au", "af", "ou", "laugh", "大笑"], ["mount__n", "ai", "ei", "ie", "mountain", "高山"], ["__ale", "wh", "hw", "ww", "whale", "鯨魚"]];
+  // Words that sound alike
+  const HOMO = [["They forgot ___ umbrellas.", "their", "there", "they're", "their：他們的"], ["Put the box over ___.", "there", "their", "they're", "there：那裡"], ["___ going to be late!", "They're", "Their", "There", "They're = They are"], ["I can ___ the birds sing.", "hear", "here", "hair", "hear：聽見"], ["Come ___, please.", "here", "hear", "hair", "here：這裡"], ["___ shoes are these?", "Whose", "Who's", "Hoos", "Whose：誰的"], ["The wind ___ my hat away.", "blew", "blue", "blow", "blew 是 blow 的過去式"], ["She ate the ___ pizza by herself.", "whole", "hole", "hall", "whole：整個"], ["We ___ the race!", "won", "one", "own", "won 是 win 的過去式"], ["I ___ the answer.", "know", "no", "now", "know：知道"],
+    ["The ___ is shining.", "sun", "son", "soon", "sun：太陽"], ["Would you like a ___ of cake?", "piece", "peace", "peas", "a piece of：一塊"], ["The dog wagged ___ tail.", "its", "it's", "it is", "its：牠的"], ["I want to come, ___.", "too", "to", "two", "too：也"], ["We have to ___ for the bus.", "wait", "weight", "white", "wait：等"], ["The ___ in the forest ran away.", "deer", "dear", "door", "deer：鹿"]];
+  const raysSvg = (deg, turn) => {
+    const pt = (d, r) => `${(70 + r * Math.cos((d * Math.PI) / 180)).toFixed(1)} ${(70 - r * Math.sin((d * Math.PI) / 180)).toFixed(1)}`;
+    const ends = [turn, turn + deg].map((d) => pt(d, 60).split(" ").map(Number)), xs = [52, 88, ...ends.map((e) => e[0])], ys = [52, 88, ...ends.map((e) => e[1])];
+    const x0 = Math.min(...xs) - 5, y0 = Math.min(...ys) - 5, w = Math.max(...xs) + 5 - x0, h = Math.max(...ys) + 5 - y0;
+    return `<svg class="angle-svg" viewBox="${x0} ${y0} ${w} ${h}" style="width:${(w * 1.5).toFixed(0)}px" role="img" aria-label="一個角"><path d="M${pt(turn, 18)} A18 18 0 0 0 ${pt(turn + deg, 18)}" fill="none" stroke="#e8590c" stroke-width="4"/><path d="M${pt(turn, 60)} L70 70 L${pt(turn + deg, 60)}" fill="none" stroke="#1c5fb0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  };
+  const triSvg = (a, b, labels) => { // a triangle with base angles a, b, drawn to scale
+    const ra = (a * Math.PI) / 180, rb = (b * Math.PI) / 180, W = 200, x = (W * Math.tan(rb)) / (Math.tan(ra) + Math.tan(rb)), h = x * Math.tan(ra), k = Math.min(1, 150 / h);
+    const P = [[0, h * k], [W * k, h * k], [x * k, 0]], c = [(P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][1] + P[1][1] + P[2][1]) / 3];
+    return `<svg class="tri-svg" viewBox="-6 -6 ${(W * k + 12).toFixed(0)} ${(h * k + 12).toFixed(0)}" role="img" aria-label="三角形"><path d="M${P.map((q) => q.map((v) => v.toFixed(1)).join(" ")).join(" L")} Z" fill="#d3f9d8" stroke="#2b8a3e" stroke-width="4" stroke-linejoin="round"/>${P.map((q, i) => `<text x="${(q[0] + (c[0] - q[0]) * 0.4).toFixed(1)}" y="${(q[1] + (c[1] - q[1]) * 0.4 + 5).toFixed(1)}" font-size="15" font-weight="800" text-anchor="middle" fill="#2b3a55">${labels[i]}</text>`).join("")}</svg>`;
+  };
+
   Object.assign(GEN, {
+    daily(lv) {
+      const [title, lines, q, ans, w1, w2, why] = deal(`daily${lv}`, DAILY_Q[lv]);
+      return {
+        prompt: `${qText(["看懂卡片和公告", "看懂菜單和價錢", "看懂時間表", "看懂食譜、信和通知"][lv - 1])}<div class="notice" style="${fontKid}"><b>${esc(title)}</b>${lines.map((l) => `<div>${esc(l)}</div>`).join("")}</div>${enText(q, "read-q")}${revealZh(why)}`,
+        options: shuffle([ans, w1, w2]).map((x) => ({ label: esc(x), value: x, speak: x, cls: "sent" })), answer: ans, answerText: `${ans}（${why}）`, speak: ans, cols: 1,
+      };
+    },
+    bee(lv) {
+      if (lv === 1) { const [w, a, b, zh] = deal("bee1", BEE); return { prompt: `${qText(`「${zh}」，哪一個拼對了？`)}${sayBtn(w)}`, options: shuffle([w, a, b]).map((x) => ({ label: x, value: x, cls: "sent" })), answer: w, answerText: `${w}（${zh}）`, speak: w, autoSpeak: true, cols: 1 }; }
+      if (lv === 2) { const [g, a, w1, w2, w, zh] = deal("bee2", GAP); return { prompt: `${qText(`「${zh}」，少了哪幾個字母？`)}${enText(g)}${sayBtn(w)}`, options: shuffle([a, w1, w2]).map((x) => ({ label: x, value: x, cls: "word" })), answer: a, answerText: `${w}（${zh}）`, speak: w, autoSpeak: true, cols: 3 }; }
+      if (lv === 3) return blankQ("聽起來很像，要選哪一個？", deal("bee3", HOMO));
+      const it = deal("bee4", BEE), bad = it[rand(1, 2)];
+      return { prompt: `${qText("抓蟲蟲！哪一個字拼錯了？")}<div class="scene-emoji" aria-hidden="true">🐛</div>`, options: shuffle([bad, ...others(BEE, it, 3).map((x) => x[0])]).map((x) => ({ label: x, value: x, cls: "word long" })), answer: bad, answerText: `正確是 ${it[0]}（${it[3]}）`, speak: it[0] };
+    },
+    angle(lv) {
+      if (lv === 1) {
+        const k = rand(0, 2), deg = [rand(20, 65), 90, rand(115, 160)][k], names = ["銳角", "直角", "鈍角"];
+        return { prompt: `${qText("這是什麼角？")}<div class="pic wide">${raysSvg(deg, rand(0, 11) * 30)}</div>`, options: names.map((x) => ({ label: x, value: x, cls: "word" })), answer: names[k], answerText: ["比直角小，是銳角", "剛好 90 度，是直角", "比直角大，是鈍角"][k], cols: 3 };
+      }
+      if (lv === 2) {
+        const line = Math.random() < 0.5, all = line ? 180 : 90, a = rand(line ? 4 : 3, line ? 15 : 7) * (line ? 10 : 10) + pick([0, 5]), ans = all - a;
+        return { prompt: `${qText(`${line ? "一直線是 180 度" : "直角是 90 度"}，分成兩個角，一個是 ${a} 度，另一個是幾度？`)}<div class="q-equation unit">${all} − ${a} = ${BLANK}</div>`, options: nOpts(ans, [ans + 10, ans - 10, ans + 5, 270 - a, a]), answer: ans, answerText: `${all} − ${a} = ${ans} 度` };
+      }
+      if (lv === 3) {
+        const a = rand(8, 15) * 5, b = rand(8, 15) * 5, c = 180 - a - b;
+        return { prompt: `${qText("三角形三個角加起來是 180 度，? 是幾度？")}<div class="pic wide">${triSvg(a, b, [`${a}°`, `${b}°`, "?"])}</div>`, options: nOpts(c, [c + 10, c - 10, 180 - a, c + 5, c - 5].filter((v) => v > 0)), answer: c, answerText: `180 − ${a} − ${b} = ${c} 度` };
+      }
+      const t = rand(0, 2);
+      if (t === 0) { const b = rand(8, 16) * 5, top = 180 - 2 * b; return { prompt: `${qText(`等腰三角形的頂角是 ${top} 度，底下兩個角一樣大，各是幾度？`)}<div class="pic wide">${triSvg(b, b, ["?", "?", `${top}°`])}</div>`, options: nOpts(b, [180 - top, b + 10, b - 10, b + 5]), answer: b, answerText: `(180 − ${top}) ÷ 2 = ${b} 度` }; }
+      if (t === 1) { const w = rand(3, 9) * 2, h = rand(3, 9), A = (w * h) / 2; return { prompt: `${qText(`三角形的底是 ${w} 公分，高是 ${h} 公分，面積是幾平方公分？`)}<div class="scene-emoji" aria-hidden="true">📐</div>`, options: nOpts(A, [w * h, w + h, A + h, A - h, A + w]), answer: A, answerText: `底 × 高 ÷ 2 = ${w} × ${h} ÷ 2 = ${A}` }; }
+      const a = rand(12, 22) * 5, b = rand(12, 20) * 5, c = rand(12, 18) * 5, d = 360 - a - b - c;
+      return { prompt: `${qText(`四邊形四個角加起來是 360 度。三個角是 ${a}、${b}、${c} 度，最後一個是幾度？`)}<div class="scene-emoji" aria-hidden="true">🪁</div>`, options: nOpts(d, [d + 10, d - 10, d + 20, d + 5].filter((v) => v > 0)), answer: d, answerText: `360 − ${a} − ${b} − ${c} = ${d} 度` };
+    },
+    logic(lv) {
+      if (lv === 1) {
+        const [x, y, z] = shuffle(["🍎", "🌸", "⭐", "🎀", "🧁", "🐰"]).slice(0, 3), a = rand(3, 9), b = rand(2, 9), c = rand(2, 9), mul = Math.random() < 0.5;
+        return { prompt: `${qText(`每個圖代表一個數，${z} 是多少？`)}<div class="puzzle"><div>${x} + ${x} = ${2 * a}</div><div>${x} + ${y} = ${a + b}</div><div>${y} ${mul ? "×" : "+"} ${z} = ${mul ? b * c : b + c}</div></div>`, options: nOpts(c, [a, b, c + 1, c - 1, c + 2].filter((v) => v > 0)), answer: c, answerText: `${x} = ${a}，${y} = ${b}，${z} = ${c}` };
+      }
+      if (lv === 2) {
+        const o = shuffle(["小玫", "小星", "小雨", "小葉"]), i = rand(0, 3), [big, small] = pick([["高", "矮"], ["重", "輕"], ["快", "慢"]]);
+        const clues = shuffle([0, 1, 2].map((k) => (Math.random() < 0.5 ? `${o[k]}比${o[k + 1]}${big}` : `${o[k + 1]}比${o[k]}${small}`)));
+        return { prompt: `${qText(`${[`誰最${big}`, `誰第二${big}`, `誰第三${big}`, `誰最${small}`][i]}？`)}<div class="puzzle text">${clues.map((x) => `<div>${x}</div>`).join("")}</div>`, options: shuffle(o).map((x) => ({ label: x, value: x, cls: "word" })), answer: o[i], answerText: `從${big}到${small}：${o.join("、")}` };
+      }
+      if (lv === 3) {
+        const c = rand(2, 9), r = rand(2, 8), H = c + r, L = 2 * c + 4 * r;
+        return { prompt: `${qText(`雞和兔子一共有 ${H} 隻，${L} 隻腳。兔子有幾隻？`)}<div class="scene-emoji" aria-hidden="true">🐔🐰</div>`, options: nOpts(r, [c, r + 1, r - 1, r + 2, H].filter((v) => v > 0)), answer: r, answerText: `全當成雞有 ${2 * H} 隻腳，多 ${L - 2 * H} 隻，${L - 2 * H} ÷ 2 = ${r} 隻兔子` };
+      }
+      const t = rand(0, 3), pic = (e) => `<div class="scene-emoji" aria-hidden="true">${e}</div>`;
+      if (t === 0) { const d = rand(2, 9), n = rand(4, 9); return { prompt: `${qText(`一條 ${d * n} 公尺的路，每 ${d} 公尺種一棵樹，兩端都種，要種幾棵？`)}${pic("🌳")}`, options: nOpts(n + 1, [n, n, n - 1, n + 2]), answer: n + 1, answerText: `${d * n} ÷ ${d} = ${n} 段，兩端都種要多 1 棵：${n + 1} 棵` }; }
+      if (t === 1) { const a = rand(2, 5), b = rand(3, 6), c = rand(2, 3); return { prompt: `${qText(`公主有 ${a} 件上衣、${b} 條裙子、${c} 雙鞋，可以搭出幾種穿法？`)}${pic("👗")}`, options: nOpts(a * b * c, [a + b + c, a * b, a * b * c + a, b * c, a * b + c]), answer: a * b * c, answerText: `${a} × ${b} × ${c} = ${a * b * c} 種` }; }
+      if (t === 2) { const n = rand(4, 8), A = (n * (n - 1)) / 2; return { prompt: `${qText(`${n} 位公主，每兩位握手一次，一共握幾次手？`)}${pic("🤝")}`, options: nOpts(A, [n * (n - 1), n, A + 1, A - 1, 2 * n]), answer: A, answerText: `每人握 ${n - 1} 次，${n} × ${n - 1} ÷ 2 = ${A} 次` }; }
+      const a = rand(9, 12), k = rand(11, 16), mom = 2 * a + k;
+      return { prompt: `${qText(`公主今年 ${a} 歲，媽媽 ${mom} 歲。再過幾年，媽媽的年齡是公主的 2 倍？`)}${pic("👩‍👧")}`, options: nOpts(k, [k + 1, k - 1, k + 2, a, mom - a]), answer: k, answerText: `${k} 年後：${a + k} 歲和 ${mom + k} 歲，剛好 2 倍` };
+    },
     dialog(lv) {
       const [say, ans, w1, w2, zh] = deal(`dialog${lv}`, DIALOG[lv]);
       return {
@@ -1750,8 +1858,10 @@
     candy: { area: "math", name: "魔法糖果分享", icon: "🍬", lv: ["湊成 10 顆", "平分給公主們", "幾個一數、一共幾顆"], gen: (l) => GEN.candy(l), story: (n) => `${n}做了好多魔法糖果，要分給好朋友，幫她算一算！` },
     numwords: { area: "eng", name: "英文數字魔法", icon: "🔟", lv: ["one 到 ten", "eleven 到 twenty", "英文加減法"], gen: (l) => GEN.numwords(l), story: (n) => `${n}的魔法城堡要用英文數字開門，幫她一起數！` },
     shapeeng: { area: "eng", name: "顏色形狀英文", icon: "🔷", lv: ["形狀的英文", "顏色加形狀", "How many？數一數"], gen: (l) => GEN.shapeeng(l), story: (n) => `${n}要用魔法積木蓋新城堡，用英文幫她找顏色和形狀！` },
-    dialog: { area: "eng", name: "對話小劇場", icon: "🎭", adv: true, isNew: true, lv: ["日常對話", "買東西、點餐", "有禮貌的回答"], gen: (l) => GEN.dialog(l), story: (n) => `${n}要去說英文的國家旅行，練習怎麼跟大家聊天！` },
-    tense: { area: "eng", name: "時態魔法師", icon: "🪄", adv: true, isNew: true, lv: ["連接詞", "現在完成式", "If 如果句"], gen: (l) => GEN.tense(l), story: (n) => `${n}學會了最厲害的英文魔法，句子可以變長、變厲害！` },
+    daily: { area: "eng", name: "生活閱讀", icon: "📰", adv: true, isNew: true, lv: ["邀請卡和公告", "菜單和價錢", "時間表和天氣"], gen: (l) => GEN.daily(l), story: (n) => `${n}在路上看到好多英文，讀懂了就能自己去玩！` },
+    bee: { area: "eng", name: "拼字大賽", icon: "🐝", adv: true, isNew: true, lv: ["選出拼對的字", "補上缺的字母", "聽起來一樣的字"], gen: (l) => GEN.bee(l), story: (n) => `${n}要參加英文拼字大賽，每個字母都要對！` },
+    dialog: { area: "eng", name: "對話小劇場", icon: "🎭", adv: true, lv: ["日常對話", "買東西、點餐", "有禮貌的回答"], gen: (l) => GEN.dialog(l), story: (n) => `${n}要去說英文的國家旅行，練習怎麼跟大家聊天！` },
+    tense: { area: "eng", name: "時態魔法師", icon: "🪄", adv: true, lv: ["連接詞", "現在完成式", "If 如果句"], gen: (l) => GEN.tense(l), story: (n) => `${n}學會了最厲害的英文魔法，句子可以變長、變厲害！` },
     detective: { area: "eng", name: "閱讀偵探", icon: "🔎", adv: true, lv: ["找出線索", "為什麼？怎麼做？", "推論看看"], gen: (l) => GEN.detective(l), story: (n) => `${n}收到神祕的英文故事，讀一讀，找出藏在裡面的線索！` },
     craft: { area: "eng", name: "造句大師", icon: "🧱", adv: true, lv: ["句子的順序", "問句的順序", "抓出錯誤"], gen: (l) => GEN.craft(l), story: (n) => `${n}的英文句子被弄亂了，幫她把句子蓋得又正又漂亮！` },
     vocab: { area: "eng", name: "單字高手", icon: "🏅", adv: true, lv: ["讀英文解釋猜字", "意思一樣的字", "字首和字尾"], gen: (l) => GEN.vocab(l), story: (n) => `${n}要挑戰最難的單字，用英文想英文！` },
@@ -1767,8 +1877,10 @@
     muldiv: { area: "math", name: "乘除高手", icon: "🧠", adv: true, lv: ["整十、整百的乘法", "兩位數乘一位數", "有餘數的除法"], gen: (l) => GEN.muldiv(l), story: (n) => `${n}要準備一百人的宴會，東西好多！幫她用乘法和除法算清楚！` },
     units: { area: "math", name: "單位換換換", icon: "🔁", adv: true, lv: ["公尺和公分", "公斤、公升、公里", "小時、天、星期"], gen: (l) => GEN.units(l), story: (n) => `${n}的魔法藥水要用對單位才會成功，幫她換一換！` },
     area: { area: "math", name: "花園周長面積", icon: "🌷", adv: true, lv: ["數方格算面積", "長方形面積", "長方形周長"], gen: (l) => GEN.area(l), story: (n) => `${n}要蓋一座新花園，幫她算算有多大、圍籬要多長！` },
-    factor: { area: "math", name: "因數倍數平均", icon: "🧮", adv: true, isNew: true, lv: ["找倍數", "找因數", "算平均"], gen: (l) => GEN.factor(l), story: (n) => `${n}發現數字之間有祕密關係，幫她找出倍數、因數和平均！` },
-    elapsed: { area: "math", name: "時間旅行", icon: "🚂", adv: true, isNew: true, lv: ["再過幾分鐘", "經過了多久", "24 小時制"], gen: (l) => GEN.elapsed(l), story: (n) => `${n}要搭火車去旅行，算對時間才不會遲到！` },
+    logic: { area: "math", name: "邏輯推理", icon: "🧩", adv: true, isNew: true, lv: ["圖案代表多少", "誰最高？看線索", "雞兔同籠"], gen: (l) => GEN.logic(l), story: (n) => `${n}遇到守護城堡的謎題，要動動腦才能過關！` },
+    angle: { area: "math", name: "角度偵探", icon: "📐", adv: true, isNew: true, lv: ["銳角、直角、鈍角", "算出另一個角", "三角形的內角"], gen: (l) => GEN.angle(l), story: (n) => `${n}要設計城堡的屋頂，角度要算得剛剛好！` },
+    factor: { area: "math", name: "因數倍數平均", icon: "🧮", adv: true, lv: ["找倍數", "找因數", "算平均"], gen: (l) => GEN.factor(l), story: (n) => `${n}發現數字之間有祕密關係，幫她找出倍數、因數和平均！` },
+    elapsed: { area: "math", name: "時間旅行", icon: "🚂", adv: true, lv: ["再過幾分鐘", "經過了多久", "24 小時制"], gen: (l) => GEN.elapsed(l), story: (n) => `${n}要搭火車去旅行，算對時間才不會遲到！` },
     decimal: { area: "math", name: "小數糖果", icon: "🍬", adv: true, lv: ["看糖果說小數", "小數比大小", "小數加減"], gen: (l) => GEN.decimal(l), story: (n) => `${n}的糖果棒可以掰成 10 小格，用小數算算有多少！` },
     fraction: { area: "math", name: "分數披薩", icon: "🍕", adv: true, lv: ["認識二分之一、四分之一", "看披薩說分數", "一堆東西的幾分之一"], gen: (l) => GEN.fraction(l), story: (n) => `${n}開了披薩派對，要把披薩平分給大家，幫她算算每人幾分之幾！` },
     times: { area: "math", name: "乘法魔法", icon: "✖️", adv: true, lv: ["一組一組數", "幾排幾個", "九九乘法"], gen: (l) => GEN.times(l), story: (n) => `${n}學會了複製魔法，東西會一組一組變出來！幫她算算一共有幾個！` },
@@ -1982,7 +2094,7 @@
   const LV4_TEXT = { count: "缺數偵探、倒著數", add10: "三個數，找出缺的數", add20: "兩位數，找出缺的數", compare: "兩邊都是算式", shapes: "好幾個圖形合起來算", clock: "幾分鐘後、幾分鐘前", money: "買兩樣找錢、買好幾個",
     pattern: "祕密數字規律", lineup: "不看圖，想一想", candy: "分不完剩幾顆、乘法", bonds: "超過 10 個一、湊成 100", ruler: "兩枝鉛筆比一比、加起來", chart: "1 個圖代表 5 個", storymath: "三步驟、找出沒用的數字",
     letters: "缺了兩個字母", spell: "沒有圖，多 4 個字母", memory: "找出 10 對", wardrobe: "兩件衣服、兩種顏色", days: "兩天後、三天前", numwords: "二十一到九十九", shapeeng: "not 和全部一起數", sentences: "排出正確的順序",
-    opposites: "找出不是相反詞的", position: "兩隻動物，回答問題", rhyme: "找出沒押韻的", words: "打亂的字母", listen: "聽兩個字，記順序", battle: "打敗愛睡小火龍（大師題）", times: "缺了哪個數、除法", bignum: "大約多少、數字卡排大小", muldiv: "先乘除、後加減", units: "加起來、比一比", area: "缺了哪一邊、兩塊合起來", past: "問句和否定句", grammar: "比較級：bigger、biggest", detective: "看上下文猜字義", craft: "意思一樣的句子", vocab: "句子裡的難字", decimal: "換分數、單位、應用題", factor: "質數、公倍數、公因數", elapsed: "旅行應用題", dialog: "有趣的慣用語", tense: "被動句、who 和 that", fraction: "比大小、分數加減", action: "現在、每天、can 怎麼選", reading: "故事偵探：猜猜為什麼" };
+    opposites: "找出不是相反詞的", position: "兩隻動物，回答問題", rhyme: "找出沒押韻的", words: "打亂的字母", listen: "聽兩個字，記順序", battle: "打敗愛睡小火龍（大師題）", times: "缺了哪個數、除法", bignum: "大約多少、數字卡排大小", muldiv: "先乘除、後加減", units: "加起來、比一比", area: "缺了哪一邊、兩塊合起來", past: "問句和否定句", grammar: "比較級：bigger、biggest", detective: "看上下文猜字義", craft: "意思一樣的句子", vocab: "句子裡的難字", decimal: "換分數、單位、應用題", factor: "質數、公倍數、公因數", elapsed: "旅行應用題", dialog: "有趣的慣用語", tense: "被動句、who 和 that", logic: "種樹、搭配、握手", angle: "等腰三角形、面積", daily: "食譜、信和通知", bee: "抓出拼錯的字", fraction: "比大小、分數加減", action: "現在、每天、can 怎麼選", reading: "故事偵探：猜猜為什麼" };
   for (const [id, u] of Object.entries(UNITS)) {
     if (u.review) { u.lv = u.lv.slice(0, 1); continue; }
     const kind = u.group || id, old = u.gen;

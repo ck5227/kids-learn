@@ -729,3 +729,12 @@ body.has-bg::before { background: #bfe6ff var(--bg) center / cover no-repeat; }
 
 .bubble-row { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 44px; margin: 6px 0; }
 .bubble { font-size: clamp(20px, 5.4vw, 30px); font-weight: 800; line-height: 1.35; background: #fff; border: 3px solid #a5d8ff; border-radius: 22px; padding: 12px 18px; text-align: left; }
+
+.notice { background: #fffdf5; border: 3px dashed #ffc078; border-radius: 18px; padding: 12px 16px; width: 100%; max-width: 640px; text-align: left; font-size: clamp(16px, 4.3vw, 23px); line-height: 1.5; font-weight: 700; }
+.notice b { display: block; text-align: center; font-size: 1.2em; }
+.puzzle { display: inline-grid; gap: 4px; font-size: clamp(26px, 7vw, 42px); font-weight: 900; line-height: 1.35; margin: 6px 0; }
+.puzzle.text { font-size: clamp(22px, 5.8vw, 34px); }
+.angle-svg { max-width: 100%; height: auto; }
+.tri-svg { width: min(68vw, 300px); max-height: 230px; }
+/* long English words ("Congratulations!") must not push the read-aloud button off a phone screen */
+@media (max-width: 520px) { .buddy-row .feedback { min-width: 0; overflow-wrap: break-word; } .buddy-row .feedback.hint { font-size: clamp(14px, 4.2vw, 21px); padding: 10px 12px; } }
