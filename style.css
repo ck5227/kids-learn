@@ -781,3 +781,7 @@ body.has-bg::before { background: #bfe6ff var(--bg) center / cover no-repeat; }
 .shade { display: inline-block; filter: brightness(0) opacity(.8); }
 .shade.turn { transform: rotate(180deg); }
 .shade-two { display: flex; justify-content: center; gap: 26px; }
+
+.skip-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 420px; margin: 4px auto; }
+.skip-row span { display: grid; justify-items: center; font-size: clamp(26px, 7.6vw, 42px); line-height: 1.15; padding: 6px 10px; background: #fff; border: 2.5px solid #ffd8a8; border-radius: 14px; }
+.skip-row b { font-size: .55em; color: #e8590c; }

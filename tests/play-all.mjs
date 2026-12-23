@@ -19,7 +19,7 @@ const server = http.createServer((req, res) => {
 }).listen(0);
 const BASE = `http://127.0.0.1:${server.address().port}/`;
 
-const MATH = ["count", "add10", "add20", "compare", "shapes", "clock", "money", "pattern", "lineup", "candy", "storymath", "chart", "ruler", "bonds", "times", "fraction", "bignum", "muldiv", "units", "area", "decimal", "factor", "elapsed", "logic", "angle", "volume", "percent", "order", "speed", "circle", "chance", "ratio", "minus", "solve", "coord", "tens", "twins", "room", "cal", "seesaw", "sorting", "hop", "board", "dice", "eqpic", "mosaic", "steps", "robot", "shadow", "cards", "equal"];
+const MATH = ["count", "add10", "add20", "compare", "shapes", "clock", "money", "pattern", "lineup", "candy", "storymath", "chart", "ruler", "bonds", "times", "fraction", "bignum", "muldiv", "units", "area", "decimal", "factor", "elapsed", "logic", "angle", "volume", "percent", "order", "speed", "circle", "chance", "ratio", "minus", "solve", "coord", "tens", "twins", "room", "cal", "seesaw", "sorting", "hop", "board", "dice", "eqpic", "mosaic", "steps", "robot", "shadow", "cards", "equal", "hunt", "skip", "fruit", "life"];
 const CATS = ["animals", "colors", "fruits", "numbers", "food", "vehicles", "body", "nature", "home", "school", "jobs"];
 const UNITS = [
   ...MATH.map((u) => ({ id: u, path: ["area:math", `play:${u}`] })),
@@ -64,6 +64,9 @@ const UNITS = [
   { id: "zoo", path: ["area:eng", "play:zoo"] },
   { id: "spellit", path: ["area:eng", "play:spellit"] },
   { id: "aan", path: ["area:eng", "play:aan"] },
+  { id: "whq", path: ["area:eng", "play:whq"] },
+  { id: "season", path: ["area:eng", "play:season"] },
+  { id: "write", path: ["area:eng", "play:write"] },
   { id: "past", path: ["area:eng", "play:past"] },
   { id: "grammar", path: ["area:eng", "play:grammar"] },
   { id: "reading", path: ["area:eng", "play:reading"] },
@@ -260,7 +263,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
     if (!line.includes(`答對 ${10 - wrongs} / 10`)) fail(vp.name, where, `結果不符: ${line}`);
     if (await page.$eval("#gifts", (g) => getComputedStyle(g).display !== "none")) fail(vp.name, where, "寶箱還沒打開就看到貼紙");
     await page.click("#chest");
-    await page.waitForSelector(".reward.sticker-new", { state: "visible", timeout: 15000 }).catch(async () => fail(vp.name, where, `打開寶箱後沒有貼紙（寶箱還在：${!!(await page.$("#chest"))}）`));
+    await page.waitForSelector(".reward.sticker-new", { state: "visible", timeout: 15000 }).catch(async () => fail(vp.name, where, `打開寶箱後沒有貼紙（寶箱還在：${!!(await page.$("#chest"))}；現在的畫面：${await page.evaluate(() => { const g = document.getElementById("gifts"); return `${g ? `gifts hidden=${g.hidden} ${g.getBoundingClientRect().width}x${g.getBoundingClientRect().height}` : "沒有 gifts"} ${document.body.innerText.replace(/\s+/g, " ").slice(0, 160)}`; })}）`));
     if (lv < 4 && !(await page.$(`[data-go="lv:${u.id}:${lv + 1}"]`))) fail(vp.name, where, "沒有解鎖下一關");
     await layoutCheck(page, vp.name, `${where} 結果`);
     if (await page.$(".princess-new")) await page.screenshot({ path: path.join(shots, `${vp.name}-result-princess.png`), fullPage: true });
@@ -322,7 +325,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   // Stars add up over replays, so the last princesses can need more than one pass gives
   const expect = await page.evaluate(() => { const d = JSON.parse(localStorage.getItem("kidsLearn.v1")); return window.__PRINCESS_STARS.filter((s) => s <= d.stars).length; });
   const allCards = await page.$$eval("[data-friend]", (e) => e.length);
-  if (allCards !== 122) fail(vp.name, "collection", `角色卡 ${allCards}，預期 122`);
+  if (allCards !== 128) fail(vp.name, "collection", `角色卡 ${allCards}，預期 128`);
   if (princesses !== expect) fail(vp.name, "collection", `解鎖角色 ${princesses}，依星星應該是 ${expect}`);
   // 換主角、換背景
   await page.click('[data-hero="idol-1"]');
@@ -339,16 +342,16 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
     await page.waitForSelector(`[data-art="${a}"][aria-pressed="true"]`);
     await page.waitForLoadState("networkidle");
     const r = await page.$$eval("[data-friend] img", (imgs) => imgs.map((i) => i.getAttribute("src")));
-    const wrong = r.filter((src) => !src.startsWith(`assets/pics/${dir}`) && !/princess-(19|2[0-9]|3[0-9]|4[0-9]|5[0-9]|6[0-9]|7[0-9]|8[0-9]|9[0-9]|10[0-9]|11[0-4])\./.test(src)); // newer princesses are 3D only
+    const wrong = r.filter((src) => !src.startsWith(`assets/pics/${dir}`) && !/princess-(19|2[0-9]|3[0-9]|4[0-9]|5[0-9]|6[0-9]|7[0-9]|8[0-9]|9[0-9]|10[0-9]|11[0-9]|120)\./.test(src)); // newer princesses are 3D only
     const missing = await page.$$eval("[data-friend] .emoji-pic", (e) => e.length);
-    if (r.length !== 122 || wrong.length || missing) fail(vp.name, "art", `畫風 ${a}：${r.length} 張、路徑不對 ${wrong.length}、沒載入 ${missing}`);
+    if (r.length !== 128 || wrong.length || missing) fail(vp.name, "art", `畫風 ${a}：${r.length} 張、路徑不對 ${wrong.length}、沒載入 ${missing}`);
     await page.screenshot({ path: path.join(shots, `${vp.name}-art-${a}.png`), fullPage: true });
   }
   if (stickers < 15) fail(vp.name, "collection", `貼紙只有 ${stickers} 張`);
   if (fallbacks) fail(vp.name, "collection", `${fallbacks} 張圖沒有載入（改用 emoji）`);
   await layoutCheck(page, vp.name, "收藏冊");
   await page.screenshot({ path: path.join(shots, `${vp.name}-collection.png`), fullPage: true });
-  console.log(`  ✓ 收藏冊：角色 ${princesses}/122（依星星解鎖）、貼紙 ${stickers}/60、換主角與背景主題`);
+  console.log(`  ✓ 收藏冊：角色 ${princesses}/128（依星星解鎖）、貼紙 ${stickers}/60、換主角與背景主題`);
   await page.click('[data-go="home"]');
 
   // 計時挑戰模式
