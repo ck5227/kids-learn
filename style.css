@@ -766,3 +766,18 @@ body.has-bg::before { background: #bfe6ff var(--bg) center / cover no-repeat; }
 .num-board { display: grid; justify-content: center; gap: 5px; margin: 6px auto; }
 .num-board span { min-width: clamp(46px, 14vw, 68px); height: clamp(44px, 12vw, 60px); display: grid; place-items: center; font-size: clamp(22px, 6.4vw, 32px); font-weight: 800; background: #fff; border: 2px solid #a5d8ff; border-radius: 10px; }
 .num-board .ask { background: #fff3bf; border-color: #e8590c; color: #e8590c; }
+
+.tile-svg { width: clamp(84px, 25vw, 130px); height: auto; }
+.pic.tiles { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 34px; }
+.pic.tiles .tile-svg { width: clamp(84px, 27vw, 140px); height: auto; }
+.twin-row.tiny { font-size: clamp(18px, 5.6vw, 42px); }
+.dice-svg { height: auto; }
+.dice-row { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: clamp(38px, 11vw, 60px); margin: 4px 0; }
+.dice-row .dice-svg { max-width: 190px; }
+.gone { opacity: .28; }
+
+.room.tight { grid-template-columns: repeat(4, auto); gap: 5px; }
+.room.tight span { width: clamp(48px, 14vw, 70px); height: clamp(48px, 14vw, 70px); padding: 0; display: grid; place-items: center; font-size: clamp(30px, 8.6vw, 46px); border-width: 2px; }
+.shade { display: inline-block; filter: brightness(0) opacity(.8); }
+.shade.turn { transform: rotate(180deg); }
+.shade-two { display: flex; justify-content: center; gap: 26px; }
