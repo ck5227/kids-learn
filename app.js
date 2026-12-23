@@ -339,6 +339,12 @@
     { key: "princess-64", name: "貓頭鷹學者公主", emoji: "🦉", stars: 990, only3d: true },
     { key: "princess-65", name: "甜甜圈公主", emoji: "🍩", stars: 1010, only3d: true },
     { key: "princess-66", name: "網球公主", emoji: "🎾", stars: 1030, only3d: true },
+    { key: "princess-67", name: "鈴蘭公主", emoji: "🔔", stars: 1050, only3d: true },
+    { key: "princess-68", name: "小廚師公主", emoji: "🧑‍🍳", stars: 1070, only3d: true },
+    { key: "princess-69", name: "火車站長公主", emoji: "🚉", stars: 1090, only3d: true },
+    { key: "princess-70", name: "水母燈海公主", emoji: "🪼", stars: 1110, only3d: true },
+    { key: "princess-71", name: "小馬騎士公主", emoji: "🐴", stars: 1130, only3d: true },
+    { key: "princess-72", name: "遊樂園公主", emoji: "🎡", stars: 1150, only3d: true },
   ];
   window.__PRINCESS_STARS = PRINCESSES.map((p) => p.stars); // read by tests/play-all.mjs
   const THEMES = [
@@ -1355,7 +1361,103 @@
   const pOpts = (ans, cands) => nOpts(ans, cands.filter((v) => v > 0 && v <= 100)).map((o) => ({ label: `${o.value}%`, value: o.value }));
   const emo = (e) => `<div class="scene-emoji" aria-hidden="true">${e}</div>`;
 
+  // Science reading: same shape as DAILY
+  const SCIENCE = {
+    1: [["🐙 The Octopus", ["An octopus has eight arms and three hearts.", "Its blood is blue!", "It can change color to hide from danger.", "It has no bones, so it can fit into tiny holes."],
+        [["How many hearts does an octopus have?", "Three", "One", "Eight", "three hearts：三顆心臟"], ["Why does an octopus change color?", "To hide", "To sleep", "To eat", "to hide from danger：躲避危險"], ["Why can it fit into tiny holes?", "It has no bones", "It has blue blood", "It has three hearts", "沒有骨頭，所以很軟"], ["What color is its blood?", "Blue", "Red", "Green", "Its blood is blue"]]],
+      ["🐝 Busy Bees", ["Honey bees visit flowers to drink sweet nectar.", "They turn the nectar into honey.", "A bee dances to tell its friends where the flowers are.", "All the worker bees are female."],
+        [["What do bees make from nectar?", "Honey", "Milk", "Flowers", "turn the nectar into honey"], ["Why does a bee dance?", "To show where flowers are", "To stay warm", "To scare a bear", "告訴朋友花在哪裡"], ["Which is true about worker bees?", "They are all girls", "They are all boys", "They never leave home", "female：雌性的"], ["\"Nectar\" is a ___.", "sweet drink in flowers", "kind of bee", "small dance", "nectar 是花蜜"]]],
+      ["🐧 Emperor Penguins", ["Emperor penguins live in Antarctica.", "The father keeps the egg warm on his feet.", "He does not eat for about two months!", "Penguins can't fly, but they swim very well."],
+        [["Who keeps the egg warm?", "The father", "The mother", "The baby", "The father keeps the egg warm"], ["Where is the egg?", "On his feet", "In a tree", "Under the snow", "on his feet：放在腳上"], ["What is hard for the father?", "He can't eat for a long time", "He can't stand up", "He can't see the egg", "大約兩個月不能吃東西"], ["What are penguins good at?", "Swimming", "Flying", "Climbing", "swim very well"]]]],
+    2: [["💧 The Water Cycle", ["The sun heats the sea, and water goes up into the air.", "High in the sky, it cools and becomes clouds.", "When the drops get heavy, they fall as rain.", "Rivers carry the water back to the sea."],
+        [["What heats the sea?", "The sun", "The clouds", "The rivers", "The sun heats the sea"], ["When does rain fall?", "When the drops get heavy", "When rivers are full", "When the sea is cold", "水滴變重就會掉下來"], ["What happens right after water cools in the sky?", "It becomes clouds", "It becomes a river", "It becomes salt", "cools and becomes clouds"], ["Why is it called a \"cycle\"?", "It happens again and again", "It has two wheels", "It happens only once", "cycle：循環，一直重複"]]],
+      ["🌋 Volcanoes", ["Deep under the ground, rock is so hot that it melts.", "This melted rock is called magma.", "When it comes out of a volcano, we call it lava.", "Lava cools down and makes new land."],
+        [["What is magma?", "Melted rock underground", "Cold rock", "Hot water", "地底下熔化的岩石"], ["When do we call it lava?", "When it comes out", "When it is underground", "When it is a cloud", "跑出火山後叫 lava"], ["What does lava make when it cools?", "New land", "New rain", "New stars", "makes new land"], ["Why does the rock melt?", "It is very hot", "It is very wet", "It is very old", "so hot that it melts"]]],
+      ["⛈️ Thunder and Lightning", ["Lightning is a giant spark of electricity.", "It heats the air very fast, and that makes thunder.", "We see lightning first because light is faster than sound.", "In a storm, go inside. Never stand under a tree!"],
+        [["What makes thunder?", "Air that is heated very fast", "Two clouds talking", "Heavy rain", "閃電讓空氣一下子變熱"], ["Why do we see lightning before we hear thunder?", "Light is faster than sound", "Thunder is faster", "Our ears are closed", "光比聲音快"], ["What should you do in a storm?", "Go inside", "Stand under a tree", "Fly a kite", "go inside：進到室內"], ["What is lightning?", "Electricity", "Fire from the sun", "Falling ice", "a giant spark of electricity"]]]],
+    3: [["🌱 How Plants Eat", ["Plants make their own food in their leaves.", "They need sunlight, water, and air.", "Leaves look green because of something called chlorophyll.", "While making food, plants give out oxygen for us to breathe."],
+        [["Where do plants make food?", "In their leaves", "In their roots", "In the soil", "in their leaves：在葉子裡"], ["What do plants NOT need to make food?", "Candy", "Sunlight", "Water", "需要陽光、水和空氣"], ["Why are plants important to us?", "They give out oxygen", "They give out sunlight", "They make rain stop", "oxygen：氧氣"], ["What makes leaves green?", "Chlorophyll", "Oxygen", "Air", "chlorophyll：葉綠素"]]],
+      ["❤️ Your Amazing Heart", ["Your heart is a muscle about the size of your fist.", "It pushes blood to every part of your body.", "When you run, your muscles need more oxygen.", "So your heart beats faster."],
+        [["How big is your heart?", "Like your fist", "Like your head", "Like your thumb", "about the size of your fist"], ["What does the heart push?", "Blood", "Food", "Bones", "It pushes blood"], ["Why does your heart beat faster when you run?", "Muscles need more oxygen", "You are afraid", "Your fist is bigger", "肌肉需要更多氧氣"], ["What kind of body part is the heart?", "A muscle", "A bone", "A tooth", "Your heart is a muscle"]]],
+      ["😴 Why We Sleep", ["Children need about 9 to 12 hours of sleep each night.", "While you sleep, your body grows and fixes itself.", "Your brain saves what you learned that day.", "Bright screens before bed make it harder to fall asleep."],
+        [["Which is enough sleep for a child?", "Ten hours", "Five hours", "Seven hours", "9 到 12 小時"], ["What does your brain do while you sleep?", "Saves what you learned", "Stops working", "Forgets everything", "把學到的東西存起來"], ["What should you do before bed?", "Turn off the tablet", "Watch a bright screen", "Play a video game", "亮亮的螢幕會讓人睡不著"], ["Why is sleep good before a test?", "It helps you remember", "It makes the test short", "It makes you hungry", "大腦會存好學過的內容"]]]],
+    4: [["🌙 The Moon", ["The Moon does not make its own light. It reflects sunlight.", "It takes about 27 days to go around the Earth.", "There is no air or wind there.", "So footprints left by astronauts can stay for millions of years."],
+        [["Why does the Moon shine?", "It reflects sunlight", "It is on fire", "It has lamps", "reflect：反射"], ["Why do the footprints stay so long?", "There is no wind", "The ground is wet", "People clean them", "沒有風，不會被吹掉"], ["What happens in about 27 days?", "The Moon circles the Earth", "The Sun circles the Moon", "The Moon disappears", "繞地球一圈"], ["Could you fly a kite on the Moon?", "No, there is no air", "Yes, it is windy", "Yes, but only at night", "沒有空氣就沒有風"]]],
+      ["🪐 Mars, the Red Planet", ["Mars looks red because its soil has a lot of rust.", "It is colder than Earth because it is farther from the Sun.", "A day on Mars is only about 40 minutes longer than ours.", "Robots called rovers are exploring it now."],
+        [["Why does Mars look red?", "Its soil has rust", "It is very hot", "It has red trees", "rust：鐵鏽"], ["Why is Mars colder than Earth?", "It is farther from the Sun", "It has more snow", "It is bigger", "離太陽比較遠"], ["About how long is a day on Mars?", "24 hours and 40 minutes", "40 minutes", "40 hours", "比地球多 40 分鐘左右"], ["What is a rover?", "A robot", "A planet", "A kind of soil", "Robots called rovers"]]],
+      ["🩹 A Lucky Idea", ["In 1920, Earle Dickson's wife often cut her fingers while cooking.", "He put small pieces of clean cotton on sticky tape for her.", "Now she could cover a cut by herself.", "His company liked the idea and began to sell it."],
+        [["What did Earle Dickson invent?", "A sticky bandage", "A kitchen knife", "A cooking pot", "就是 OK 繃"], ["Why did he make it?", "To help his wife", "To win a race", "To clean the kitchen", "太太常常切到手"], ["What was in the middle of the tape?", "Clean cotton", "Glass", "Paper money", "clean cotton：乾淨的棉花"], ["What happened in the end?", "People could buy it", "His wife stopped eating", "The company closed", "公司開始賣"]]]],
+  };
+  const SCIENCE_Q = Object.fromEntries(Object.entries(SCIENCE).map(([l, docs]) => [l, docs.flatMap(([title, lines, qs]) => qs.map((q) => [title, lines, ...q]))]));
+  // Questions. Level 2: [answer they gave, right question, wrong, wrong, Chinese]
+  const ASKING = {
+    1: [["___ your sister like carrots?", "Does", "Do", "Is", "一個人現在的習慣：Does"], ["___ you see the rainbow yesterday?", "Did", "Do", "Are", "yesterday 是過去：Did"], ["___ they play tennis every Sunday?", "Do", "Does", "Are", "they 用 Do"], ["___ he sleeping now?", "Is", "Does", "Did", "正在睡覺：Is he sleeping"], ["___ you ever been to Japan?", "Have", "Do", "Did", "Have you ever been：去過嗎"], ["___ your parents at home now?", "Are", "Is", "Do", "parents 是兩個人：Are"], ["Where ___ she live?", "does", "do", "is", "she 用 does"], ["What ___ you eat last night?", "did", "do", "were", "last night 是過去：did"], ["What ___ they doing now?", "are", "do", "did", "正在做：are they doing"], ["___ it rain tomorrow?", "Will", "Did", "Was", "tomorrow 是未來：Will"], ["___ you tired last night?", "Were", "Did", "Are", "tired 是形容詞，過去用 Were"], ["How many books ___ Tom have?", "does", "do", "is", "Tom 是一個人：does"], ["___ there any milk in the fridge?", "Is", "Are", "Does", "milk 不能數：Is there"], ["Why ___ the baby cry last night?", "did", "does", "was", "last night：did"]],
+    2: [["She goes to school by bus.", "How does she go to school?", "When does she go to school?", "Why does she go to school?", "by bus 是「怎麼去」：How"], ["It takes twenty minutes.", "How long does it take?", "How much is it?", "How old is it?", "花多久：How long"], ["Because he was sick.", "Why did he stay home?", "Where did he stay?", "Who stayed home?", "Because 回答 Why"], ["It's Emma's.", "Whose umbrella is this?", "Who is this?", "Where is the umbrella?", "Emma 的：Whose"], ["I brush my teeth twice a day.", "How often do you brush your teeth?", "How long are your teeth?", "Where do you brush your teeth?", "一天兩次：How often"], ["They are 300 dollars.", "How much are the shoes?", "How many shoes are there?", "What size are the shoes?", "問價錢：How much"], ["He's tall and he has curly hair.", "What does he look like?", "What does he like?", "How is he?", "長什麼樣子：look like"], ["She's a nurse.", "What does she do?", "What is she doing?", "How does she do it?", "問職業：What does she do"], ["I'd like some noodles, please.", "What would you like to eat?", "Do you like noodles?", "What are you eating?", "想吃什麼：would you like"], ["It's about two kilometers away.", "How far is the station?", "How fast is the train?", "How long is the train?", "問距離：How far"], ["The blue one.", "Which cup do you want?", "Whose cup is that?", "Is the cup blue?", "選哪一個：Which"], ["At half past six.", "What time do you have dinner?", "How long is dinner?", "What do you have for dinner?", "問幾點：What time"]],
+    3: [["You are hungry, ___?", "aren't you", "are you", "don't you", "前面 are，後面 aren't"], ["She can swim, ___?", "can't she", "can she", "doesn't she", "前面 can，後面 can't"], ["He doesn't like fish, ___?", "does he", "doesn't he", "is he", "前面否定，後面肯定"], ["They live here, ___?", "don't they", "do they", "aren't they", "live 是動作，用 don't"], ["It's a lovely day, ___?", "isn't it", "is it", "doesn't it", "It's = It is，後面 isn't"], ["You didn't tell anyone, ___?", "did you", "didn't you", "do you", "前面 didn't，後面 did"], ["Tom went home, ___?", "didn't he", "did he", "doesn't he", "went 是過去，用 didn't"], ["We aren't late, ___?", "are we", "aren't we", "do we", "前面 aren't，後面 are"], ["Your mom works here, ___?", "doesn't she", "isn't she", "does she", "works 用 doesn't"], ["You have finished, ___?", "haven't you", "have you", "didn't you", "have finished，用 haven't"], ["The movie was great, ___?", "wasn't it", "was it", "didn't it", "前面 was，後面 wasn't"], ["You won't forget, ___?", "will you", "won't you", "do you", "前面 won't，後面 will"]],
+    4: [["Do you know where ___?", "the library is", "is the library", "the library", "長問句裡，順序是 the library is"], ["Can you tell me what time ___?", "it is", "is it", "it does", "長問句裡，順序是 it is"], ["I wonder why ___.", "she is crying", "is she crying", "she crying", "I wonder 後面用一般順序"], ["Could you tell me how much ___?", "this costs", "does this cost", "this cost", "後面不用 does：this costs"], ["Do you know who ___?", "that girl is", "is that girl", "that girl", "順序是 that girl is"], ["I don't know where ___.", "he lives", "does he live", "he live", "後面不用 does：he lives"], ["Can you tell me when ___?", "the train leaves", "does the train leave", "the train leave", "順序是 the train leaves"], ["Do you remember what ___?", "she said", "did she say", "she did say it", "後面不用 did：she said"], ["I'm not sure how old ___.", "he is", "is he", "he has", "順序是 he is"], ["Let me ask if ___.", "it is open", "is it open", "does it open", "if 後面用一般順序"], ["Tell me what ___.", "you want", "do you want", "are you want", "後面不用 do：you want"], ["Do you know how ___?", "this works", "does this work", "this work", "後面不用 does：this works"]],
+  };
+
   Object.assign(GEN, {
+    science(lv) {
+      const [title, lines, q, ans, w1, w2, why] = deal(`science${lv}`, SCIENCE_Q[lv]);
+      return {
+        prompt: `${qText("讀科學短文，回答問題")}<div class="notice" style="${fontKid}"><b>${esc(title)}</b>${lines.map((l) => `<div>${esc(l)}</div>`).join("")}</div>${enText(q, "read-q")}${revealZh(why)}`,
+        options: shuffle([ans, w1, w2]).map((x) => ({ label: esc(x), value: x, speak: x, cls: "sent" })), answer: ans, answerText: `${ans}（${why}）`, speak: ans, cols: 1,
+      };
+    },
+    asking(lv) {
+      if (lv !== 2) return blankQ(["問句少了哪個字？", "", "「對不對？」要怎麼接？", "有禮貌的長問句，順序要對！"][lv - 1], deal(`asking${lv}`, ASKING[lv]));
+      const [reply, ans, w1, w2, why] = deal("asking2", ASKING[2]);
+      return { prompt: `${qText("這是回答，剛剛問了什麼？")}<div class="sentence" style="${fontKid}">💬 ${esc(reply)}</div>${revealZh(why)}`, options: shuffle([ans, w1, w2]).map((x) => ({ label: esc(x), value: x, speak: x, cls: "sent" })), answer: ans, answerText: `${ans}（${why}）`, speak: `${ans} ${reply}`, cols: 1 };
+    },
+    order(lv) {
+      const eqn = (t) => `<div class="q-equation unit">${t}</div>`;
+      const ask = (title, expr, ans, wrong, why) => ({ prompt: `${qText(title)}${eqn(`${expr} = ?`)}`, options: nOpts(ans, wrong), answer: ans, answerText: why });
+      const a = rand(2, 9), b = rand(2, 9), c = rand(2, 9), d = rand(2, 9);
+      if (lv === 1) {
+        const t = rand(0, 2), N = rand(1, 20) + b * c;
+        if (t === 0) return ask("先乘除，後加減！", `${a} + ${b} × ${c}`, a + b * c, [(a + b) * c, a + b + c, a + b * c + b, a + b * c - 1], `先算 ${b} × ${c} = ${b * c}，再加 ${a}，是 ${a + b * c}`);
+        if (t === 1) return ask("先乘除，後加減！", `${N} − ${b} × ${c}`, N - b * c, [(N - b) * c, N - b - c, N - b * c + 2, N - b * c + b], `先算 ${b} × ${c} = ${b * c}，${N} − ${b * c} = ${N - b * c}`);
+        return ask("先乘除，後加減！", `${a * d} + ${b * c} ÷ ${c}`, a * d + b, [a * d + b * c, a * d + b + c, a * d + b - 1, a * d + b + 1], `先算 ${b * c} ÷ ${c} = ${b}，${a * d} + ${b} = ${a * d + b}`);
+      }
+      if (lv === 2) {
+        const t = rand(0, 2);
+        if (t === 0) return ask("有括號，括號裡面先算！", `(${a} + ${b}) × ${c}`, (a + b) * c, [a + b * c, a * c + b, (a + b) * c + c, (a + b) * c - c], `先算 ${a} + ${b} = ${a + b}，再乘 ${c}，是 ${(a + b) * c}`);
+        if (t === 1) return ask("有括號，括號裡面先算！", `${a} × (${b + d} − ${b})`, a * d, [a * (b + d) - b, a * d + a, a * d - a, a + d], `先算 ${b + d} − ${b} = ${d}，${a} × ${d} = ${a * d}`);
+        return ask("有括號，括號裡面先算！", `(${c * d + b} − ${b}) ÷ ${c}`, d, [d + 1, d - 1, d + 2, b + d], `先算 ${c * d + b} − ${b} = ${c * d}，÷ ${c} = ${d}`);
+      }
+      if (lv === 3) {
+        const t = rand(0, 2);
+        if (t === 0) { const n = a * b + c * d; return ask("三個步驟，慢慢算！", `${a} × ${b} + ${c} × ${d}`, n, [(a * b + c) * d, n + 10, n - c, n + a], `${a * b} + ${c * d} = ${n}`); }
+        if (t === 1) { const n = a * (b + c) + d; return ask("三個步驟，慢慢算！", `${a} × (${b} + ${c}) + ${d}`, n, [a * b + c + d, a * (b + c + d), n + a, n - a], `${a} × ${b + c} = ${a * (b + c)}，加 ${d} 是 ${n}`); }
+        const M = a * b + rand(10, 40), n = M - a * b + d; return ask("三個步驟，慢慢算！", `${M} − ${a} × ${b} + ${c * d} ÷ ${c}`, n, [M - a * b - d, M - a * b + c * d, n + 1, n + 10, n - 2], `${M} − ${a * b} + ${d} = ${n}`);
+      }
+      const t = rand(0, 3);
+      if (t === 0) { const n = (a + b) * c; return { prompt: `${qText("? 是多少？倒著推回去！")}${eqn(`(? + ${b}) × ${c} = ${n}`)}`, options: nOpts(a, [a + b, a + 1, a - 1, a + 2, c]), answer: a, answerText: `${n} ÷ ${c} = ${a + b}，${a + b} − ${b} = ${a}` }; }
+      if (t === 1) { const n = rand(11, 48); return ask("聰明算法：先找能湊成 100 的！", `25 × ${n} × 4`, n * 100, [n * 10, n * 100 + 100, n * 100 - 100, n * 29], `25 × 4 = 100，100 × ${n} = ${n * 100}`); }
+      if (t === 2) { const n = rand(4, 25); return ask("聰明算法：99 很接近 100！", `99 × ${n}`, 99 * n, [100 * n, 100 * n - 1, 99 * n + 10, 99 * n - 1], `100 × ${n} − ${n} = ${99 * n}`); }
+      let x, y, z, l; do { [x, y, z] = [rand(2, 9), rand(2, 9), rand(2, 9)]; l = [[`(${x} + ${y}) × ${z}`, (x + y) * z], [`${x} + ${y} × ${z}`, x + y * z], [`${x} × (${y} + ${z})`, x * (y + z)], [`${x} × ${y} + ${z}`, x * y + z]]; } while (new Set(l.map((e) => e[1])).size < 4);
+      const [ans, val] = pick(l);
+      return { prompt: `${qText("哪一個算式的答案是這個數？")}<div class="q-equation">${val}</div>`, options: shuffle(l).map(([e]) => ({ label: e, value: e, cls: "word long" })), answer: ans, answerText: `${ans} = ${val}` };
+    },
+    speed(lv) {
+      const V = pick([["火車", "🚆", 8, 18], ["汽車", "🚗", 4, 10], ["腳踏車", "🚲", 1, 2], ["遊覽車", "🚌", 5, 9]]), v = rand(V[2], V[3]) * 10, t = rand(2, 6), D = v * t;
+      if (lv === 1) return { prompt: `${qText(`${V[0]} ${t} 小時走了 ${D} 公里，平均 1 小時走幾公里？`)}${emo(V[1])}`, options: nOpts(v, [v + 10, v - 10, D - t, v + 5, v + 20].filter((n) => n > 0)), answer: v, answerText: `${D} ÷ ${t} = ${v} 公里，時速 ${v} 公里` };
+      if (lv === 2) {
+        if (Math.random() < 0.35) { const m = rand(4, 9) * 10, k = rand(5, 12); return { prompt: `${qText(`公主走路 1 分鐘走 ${m} 公尺，走 ${k} 分鐘，一共走幾公尺？`)}${emo("🚶‍♀️")}`, options: nOpts(m * k, [m + k, m * k + m, m * k - m, m * k + 100]), answer: m * k, answerText: `${m} × ${k} = ${m * k} 公尺` }; }
+        return { prompt: `${qText(`${V[0]}的時速是 ${v} 公里，開了 ${t} 小時，一共走幾公里？`.replace("開了", V[0] === "腳踏車" ? "騎了" : "開了"))}${emo(V[1])}`, options: nOpts(D, [v + t, D + v, D - v, D + 10]), answer: D, answerText: `${v} × ${t} = ${D} 公里` };
+      }
+      if (lv === 3) {
+        if (Math.random() < 0.4) { const h = rand(7, 11); return { prompt: `${qText(`${V[0]}早上 ${h} 點出發，時速 ${v} 公里，要去 ${D} 公里遠的城堡，幾點會到？（24 小時制）`)}${emo(V[1])}`, options: nOpts(h + t, [t, h + t + 1, h + t - 1, h + t + 2]).map((o) => ({ label: `${o.value} 點`, value: o.value, cls: "word" })), answer: h + t, answerText: `${D} ÷ ${v} = ${t} 小時，${h} + ${t} = ${h + t} 點` }; }
+        return { prompt: `${qText(`城堡在 ${D} 公里遠的地方，${V[0]}時速 ${v} 公里，要花幾小時？`)}${emo(V[1])}`, options: nOpts(t, [t + 1, t - 1, t + 2, t + 3].filter((n) => n > 0)), answer: t, answerText: `${D} ÷ ${v} = ${t} 小時` };
+      }
+      const k = rand(0, 3);
+      if (k === 0) { const a = rand(4, 9) * 10, b = rand(4, 9) * 10, h = rand(2, 5); return { prompt: `${qText(`兩輛車相距 ${(a + b) * h} 公里，面對面同時出發，時速是 ${a} 和 ${b} 公里。幾小時後會相遇？`)}${emo("🚗🚙")}`, options: nOpts(h, [h + 1, h - 1, h + 2, h * 2].filter((n) => n > 0)), answer: h, answerText: `1 小時一共靠近 ${a + b} 公里，${(a + b) * h} ÷ ${a + b} = ${h}` }; }
+      if (k === 1) { const s = rand(4, 6) * 10, g = rand(1, 3) * 10, m = rand(3, 9); return { prompt: `${qText(`妹妹在前面 ${g * m} 公尺，每分鐘走 ${s} 公尺。姐姐每分鐘走 ${s + g} 公尺，幾分鐘可以追上？`)}${emo("👧🏃‍♀️")}`, options: nOpts(m, [m + 1, m - 1, m + 2, g]), answer: m, answerText: `每分鐘追近 ${g} 公尺，${g * m} ÷ ${g} = ${m} 分鐘` }; }
+      if (k === 2) { const s = rand(1, 9), M = s * 60; return { prompt: `${qText(`公主騎車每秒前進 ${s} 公尺，1 分鐘可以前進幾公尺？`)}${emo("🚲")}`, options: nOpts(M, [s * 10, s * 100, M + 60, M - 10, s + 60]), answer: M, answerText: `1 分鐘 = 60 秒，${s} × 60 = ${M} 公尺` }; }
+      const [go, back, d] = pick([[30, 60, 60], [20, 30, 60], [40, 60, 120], [60, 90, 180], [40, 120, 120], [60, 30, 120], [30, 20, 120]]), h = d / go + d / back, avg = (2 * d) / h;
+      return { prompt: `${qText(`去城堡 ${d} 公里，去的時候時速 ${go} 公里，回來時速 ${back} 公里。來回的平均時速是幾公里？`)}${emo("🏰")}`, options: nOpts(avg, [(go + back) / 2, go, back, avg + 10]), answer: avg, answerText: `來回 ${2 * d} 公里，花 ${h} 小時，${2 * d} ÷ ${h} = ${avg}` };
+    },
     phrase(lv) {
       if (lv !== 3) return blankQ(["片語少了哪個字？", "後面要接哪個小小字？", "", "哪一句俗語最適合？"][lv - 1], deal(`phrase${lv}`, PHRASE[lv]));
       const [idiom, sent, ans, w1, w2, zh] = deal("phrase3", PHRASE[3]);
@@ -1943,8 +2045,10 @@
     candy: { area: "math", name: "魔法糖果分享", icon: "🍬", lv: ["湊成 10 顆", "平分給公主們", "幾個一數、一共幾顆"], gen: (l) => GEN.candy(l), story: (n) => `${n}做了好多魔法糖果，要分給好朋友，幫她算一算！` },
     numwords: { area: "eng", name: "英文數字魔法", icon: "🔟", lv: ["one 到 ten", "eleven 到 twenty", "英文加減法"], gen: (l) => GEN.numwords(l), story: (n) => `${n}的魔法城堡要用英文數字開門，幫她一起數！` },
     shapeeng: { area: "eng", name: "顏色形狀英文", icon: "🔷", lv: ["形狀的英文", "顏色加形狀", "How many？數一數"], gen: (l) => GEN.shapeeng(l), story: (n) => `${n}要用魔法積木蓋新城堡，用英文幫她找顏色和形狀！` },
-    phrase: { area: "eng", name: "片語達人", icon: "🗝️", adv: true, isNew: true, lv: ["turn on、pick up", "good at、afraid of", "有趣的英文俗語"], gen: (l) => GEN.phrase(l), story: (n) => `${n}發現英文裡藏著祕密暗號，幫她解開來！` },
-    mystery: { area: "eng", name: "神祕單字", icon: "🔮", adv: true, isNew: true, lv: ["看句子猜意思", "更難的字也猜得到", "從線索推理"], gen: (l) => GEN.mystery(l), story: (n) => `${n}遇到沒學過的字也不怕，線索就在句子裡！` },
+    science: { area: "eng", name: "科學閱讀", icon: "🔬", adv: true, isNew: true, lv: ["動物的祕密", "天氣和大自然", "身體和植物"], gen: (l) => GEN.science(l), story: (n) => `${n}想當小小科學家，用英文讀懂世界的祕密！` },
+    asking: { area: "eng", name: "問句高手", icon: "🙋", adv: true, isNew: true, lv: ["do、does、did", "看回答，找問題", "附加問句"], gen: (l) => GEN.asking(l), story: (n) => `${n}要當小記者，用英文問出好問題！` },
+    phrase: { area: "eng", name: "片語達人", icon: "🗝️", adv: true, lv: ["turn on、pick up", "good at、afraid of", "有趣的英文俗語"], gen: (l) => GEN.phrase(l), story: (n) => `${n}發現英文裡藏著祕密暗號，幫她解開來！` },
+    mystery: { area: "eng", name: "神祕單字", icon: "🔮", adv: true, lv: ["看句子猜意思", "更難的字也猜得到", "從線索推理"], gen: (l) => GEN.mystery(l), story: (n) => `${n}遇到沒學過的字也不怕，線索就在句子裡！` },
     daily: { area: "eng", name: "生活閱讀", icon: "📰", adv: true, lv: ["邀請卡和公告", "菜單和價錢", "時間表和天氣"], gen: (l) => GEN.daily(l), story: (n) => `${n}在路上看到好多英文，讀懂了就能自己去玩！` },
     bee: { area: "eng", name: "拼字大賽", icon: "🐝", adv: true, lv: ["選出拼對的字", "補上缺的字母", "聽起來一樣的字"], gen: (l) => GEN.bee(l), story: (n) => `${n}要參加英文拼字大賽，每個字母都要對！` },
     dialog: { area: "eng", name: "對話小劇場", icon: "🎭", adv: true, lv: ["日常對話", "買東西、點餐", "有禮貌的回答"], gen: (l) => GEN.dialog(l), story: (n) => `${n}要去說英文的國家旅行，練習怎麼跟大家聊天！` },
@@ -1964,8 +2068,10 @@
     muldiv: { area: "math", name: "乘除高手", icon: "🧠", adv: true, lv: ["整十、整百的乘法", "兩位數乘一位數", "有餘數的除法"], gen: (l) => GEN.muldiv(l), story: (n) => `${n}要準備一百人的宴會，東西好多！幫她用乘法和除法算清楚！` },
     units: { area: "math", name: "單位換換換", icon: "🔁", adv: true, lv: ["公尺和公分", "公斤、公升、公里", "小時、天、星期"], gen: (l) => GEN.units(l), story: (n) => `${n}的魔法藥水要用對單位才會成功，幫她換一換！` },
     area: { area: "math", name: "花園周長面積", icon: "🌷", adv: true, lv: ["數方格算面積", "長方形面積", "長方形周長"], gen: (l) => GEN.area(l), story: (n) => `${n}要蓋一座新花園，幫她算算有多大、圍籬要多長！` },
-    volume: { area: "math", name: "立體方塊屋", icon: "🧊", adv: true, isNew: true, lv: ["數方塊，藏起來的也算", "數出長方體的體積", "長 × 寬 × 高"], gen: (l) => GEN.volume(l), story: (n) => `${n}要用魔法方塊蓋城堡，幫她算算需要幾塊！` },
-    percent: { area: "math", name: "打折高手", icon: "🏷️", adv: true, isNew: true, lv: ["認識百分之幾", "一堆東西的百分之幾", "打幾折要付多少"], gen: (l) => GEN.percent(l), story: (n) => `${n}去逛週年慶，算對折扣才不會買貴！` },
+    order: { area: "math", name: "運算順序魔法", icon: "🧙", adv: true, isNew: true, lv: ["先乘除，後加減", "括號裡面先算", "三個步驟的算式"], gen: (l) => GEN.order(l), story: (n) => `${n}的魔法咒語順序不能錯，幫她算對先後！` },
+    speed: { area: "math", name: "速度小火車", icon: "🚄", adv: true, isNew: true, lv: ["一小時走多遠", "一共走多遠", "要花多久"], gen: (l) => GEN.speed(l), story: (n) => `${n}當上了小火車的車長，算好速度才能準時到站！` },
+    volume: { area: "math", name: "立體方塊屋", icon: "🧊", adv: true, lv: ["數方塊，藏起來的也算", "數出長方體的體積", "長 × 寬 × 高"], gen: (l) => GEN.volume(l), story: (n) => `${n}要用魔法方塊蓋城堡，幫她算算需要幾塊！` },
+    percent: { area: "math", name: "打折高手", icon: "🏷️", adv: true, lv: ["認識百分之幾", "一堆東西的百分之幾", "打幾折要付多少"], gen: (l) => GEN.percent(l), story: (n) => `${n}去逛週年慶，算對折扣才不會買貴！` },
     logic: { area: "math", name: "邏輯推理", icon: "🧩", adv: true, lv: ["圖案代表多少", "誰最高？看線索", "雞兔同籠"], gen: (l) => GEN.logic(l), story: (n) => `${n}遇到守護城堡的謎題，要動動腦才能過關！` },
     angle: { area: "math", name: "角度偵探", icon: "📐", adv: true, lv: ["銳角、直角、鈍角", "算出另一個角", "三角形的內角"], gen: (l) => GEN.angle(l), story: (n) => `${n}要設計城堡的屋頂，角度要算得剛剛好！` },
     factor: { area: "math", name: "因數倍數平均", icon: "🧮", adv: true, lv: ["找倍數", "找因數", "算平均"], gen: (l) => GEN.factor(l), story: (n) => `${n}發現數字之間有祕密關係，幫她找出倍數、因數和平均！` },
@@ -2183,7 +2289,7 @@
   const LV4_TEXT = { count: "缺數偵探、倒著數", add10: "三個數，找出缺的數", add20: "兩位數，找出缺的數", compare: "兩邊都是算式", shapes: "好幾個圖形合起來算", clock: "幾分鐘後、幾分鐘前", money: "買兩樣找錢、買好幾個",
     pattern: "祕密數字規律", lineup: "不看圖，想一想", candy: "分不完剩幾顆、乘法", bonds: "超過 10 個一、湊成 100", ruler: "兩枝鉛筆比一比、加起來", chart: "1 個圖代表 5 個", storymath: "三步驟、找出沒用的數字",
     letters: "缺了兩個字母", spell: "沒有圖，多 4 個字母", memory: "找出 10 對", wardrobe: "兩件衣服、兩種顏色", days: "兩天後、三天前", numwords: "二十一到九十九", shapeeng: "not 和全部一起數", sentences: "排出正確的順序",
-    opposites: "找出不是相反詞的", position: "兩隻動物，回答問題", rhyme: "找出沒押韻的", words: "打亂的字母", listen: "聽兩個字，記順序", battle: "打敗愛睡小火龍（大師題）", times: "缺了哪個數、除法", bignum: "大約多少、數字卡排大小", muldiv: "先乘除、後加減", units: "加起來、比一比", area: "缺了哪一邊、兩塊合起來", past: "問句和否定句", grammar: "比較級：bigger、biggest", detective: "看上下文猜字義", craft: "意思一樣的句子", vocab: "句子裡的難字", decimal: "換分數、單位、應用題", factor: "質數、公倍數、公因數", elapsed: "旅行應用題", dialog: "有趣的慣用語", tense: "被動句、who 和 that", volume: "找高度、表面、水有幾公升", percent: "找原價、答對率、折價券", phrase: "哪一句俗語最適合", mystery: "一個字、兩個意思", logic: "種樹、搭配、握手", angle: "等腰三角形、面積", daily: "食譜、信和通知", bee: "抓出拼錯的字", fraction: "比大小、分數加減", action: "現在、每天、can 怎麼選", reading: "故事偵探：猜猜為什麼" };
+    opposites: "找出不是相反詞的", position: "兩隻動物，回答問題", rhyme: "找出沒押韻的", words: "打亂的字母", listen: "聽兩個字，記順序", battle: "打敗愛睡小火龍（大師題）", times: "缺了哪個數、除法", bignum: "大約多少、數字卡排大小", muldiv: "先乘除、後加減", units: "加起來、比一比", area: "缺了哪一邊、兩塊合起來", past: "問句和否定句", grammar: "比較級：bigger、biggest", detective: "看上下文猜字義", craft: "意思一樣的句子", vocab: "句子裡的難字", decimal: "換分數、單位、應用題", factor: "質數、公倍數、公因數", elapsed: "旅行應用題", dialog: "有趣的慣用語", tense: "被動句、who 和 that", order: "倒推、巧算、找算式", speed: "相遇、追上、平均速度", science: "太空和發明", asking: "有禮貌的長問句", volume: "找高度、表面、水有幾公升", percent: "找原價、答對率、折價券", phrase: "哪一句俗語最適合", mystery: "一個字、兩個意思", logic: "種樹、搭配、握手", angle: "等腰三角形、面積", daily: "食譜、信和通知", bee: "抓出拼錯的字", fraction: "比大小、分數加減", action: "現在、每天、can 怎麼選", reading: "故事偵探：猜猜為什麼" };
   for (const [id, u] of Object.entries(UNITS)) {
     if (u.review) { u.lv = u.lv.slice(0, 1); continue; }
     const kind = u.group || id, old = u.gen;
