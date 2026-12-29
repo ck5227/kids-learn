@@ -19,7 +19,7 @@ const server = http.createServer((req, res) => {
 }).listen(0);
 const BASE = `http://127.0.0.1:${server.address().port}/`;
 
-const MATH = ["count", "add10", "add20", "compare", "shapes", "clock", "money", "pattern", "lineup", "candy", "storymath", "chart", "ruler", "bonds", "times", "fraction", "bignum", "muldiv", "units", "area", "decimal", "factor", "elapsed", "logic", "angle", "volume", "percent", "order", "speed", "circle", "chance", "ratio", "minus", "solve", "coord", "tens", "twins", "room", "cal", "seesaw", "sorting", "hop", "board", "dice", "eqpic", "mosaic", "steps", "robot", "shadow", "cards", "equal", "hunt", "skip", "fruit", "life", "tally", "guess", "parity", "solid", "hide", "pyramid", "clips", "later"];
+const MATH = ["count", "add10", "add20", "compare", "shapes", "clock", "money", "pattern", "lineup", "candy", "storymath", "chart", "ruler", "bonds", "times", "fraction", "bignum", "muldiv", "units", "area", "decimal", "factor", "elapsed", "logic", "angle", "volume", "percent", "order", "speed", "circle", "chance", "ratio", "minus", "solve", "coord", "tens", "twins", "room", "cal", "seesaw", "sorting", "hop", "board", "dice", "eqpic", "mosaic", "steps", "robot", "shadow", "cards", "equal", "hunt", "skip", "fruit", "life", "tally", "guess", "parity", "solid", "hide", "pyramid", "clips", "later", "bus", "cups", "seat", "snack"];
 const CATS = ["animals", "colors", "fruits", "numbers", "food", "vehicles", "body", "nature", "home", "school", "jobs"];
 const UNITS = [
   ...MATH.map((u) => ({ id: u, path: ["area:math", `play:${u}`] })),
@@ -73,6 +73,9 @@ const UNITS = [
   { id: "house", path: ["area:eng", "play:house"] },
   { id: "senses", path: ["area:eng", "play:senses"] },
   { id: "town", path: ["area:eng", "play:town"] },
+  { id: "cando", path: ["area:eng", "play:cando"] },
+  { id: "fun", path: ["area:eng", "play:fun"] },
+  { id: "bigger", path: ["area:eng", "play:bigger"] },
   { id: "past", path: ["area:eng", "play:past"] },
   { id: "grammar", path: ["area:eng", "play:grammar"] },
   { id: "reading", path: ["area:eng", "play:reading"] },
@@ -341,7 +344,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   // Stars add up over replays, so the last princesses can need more than one pass gives
   const [expect, total] = await page.evaluate(() => { const d = JSON.parse(localStorage.getItem("kidsLearn.v1")); return [window.__PRINCESS_STARS.filter((s) => s <= d.stars).length, window.__PRINCESS_STARS.length]; });
   const shown = expect + Math.min(6, total - expect), allCards = await page.$$eval("[data-friend]", (e) => e.length);
-  if (total !== 140) fail(vp.name, "collection", `角色 ${total}，預期 140`);
+  if (total !== 146) fail(vp.name, "collection", `角色 ${total}，預期 146`);
   if (allCards !== shown) fail(vp.name, "collection", `角色卡 ${allCards}，預期 ${shown}`);
   if (princesses !== expect) fail(vp.name, "collection", `解鎖角色 ${princesses}，依星星應該是 ${expect}`);
   await layoutCheck(page, vp.name, "收藏冊朋友");
@@ -372,7 +375,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
     await page.click('[data-tab="friends"]');
     await page.waitForLoadState("networkidle");
     const r = await page.$$eval("[data-friend] img", (imgs) => imgs.map((i) => i.getAttribute("src")));
-    const wrong = r.filter((src) => !src.startsWith(`assets/pics/${dir}`) && !/princess-(19|2[0-9]|3[0-9]|4[0-9]|5[0-9]|6[0-9]|7[0-9]|8[0-9]|9[0-9]|10[0-9]|11[0-9]|12[0-9]|13[0-2])\./.test(src)); // newer princesses are 3D only
+    const wrong = r.filter((src) => !src.startsWith(`assets/pics/${dir}`) && !/princess-(19|2[0-9]|3[0-9]|4[0-9]|5[0-9]|6[0-9]|7[0-9]|8[0-9]|9[0-9]|10[0-9]|11[0-9]|12[0-9]|13[0-8])\./.test(src)); // newer princesses are 3D only
     const missing = await page.$$eval("[data-friend] .emoji-pic", (e) => e.length);
     if (r.length !== shown || wrong.length || missing) fail(vp.name, "art", `畫風 ${a}：${r.length} 張、路徑不對 ${wrong.length}、沒載入 ${missing}`);
     await page.screenshot({ path: path.join(shots, `${vp.name}-art-${a}.png`), fullPage: true });
@@ -381,7 +384,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   if (fallbacks) fail(vp.name, "collection", `${fallbacks} 張圖沒有載入（改用 emoji）`);
   await layoutCheck(page, vp.name, "收藏冊");
   await page.screenshot({ path: path.join(shots, `${vp.name}-collection.png`), fullPage: true });
-  console.log(`  ✓ 收藏冊：角色 ${princesses}/140（依星星解鎖）、貼紙 ${stickers}/60、換主角與背景主題`);
+  console.log(`  ✓ 收藏冊：角色 ${princesses}/146（依星星解鎖）、貼紙 ${stickers}/60、換主角與背景主題`);
   await page.click('[data-go="home"]');
 
   // 遊戲分頁：每個遊戲剛好在一個分頁裡、推薦 3 個、回來時停在原本的分頁和位置、幫我選
