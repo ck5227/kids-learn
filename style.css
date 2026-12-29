@@ -785,3 +785,37 @@ body.has-bg::before { background: #bfe6ff var(--bg) center / cover no-repeat; }
 .skip-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 420px; margin: 4px auto; }
 .skip-row span { display: grid; justify-items: center; font-size: clamp(26px, 7.6vw, 42px); line-height: 1.15; padding: 6px 10px; background: #fff; border: 2.5px solid #ffd8a8; border-radius: 14px; }
 .skip-row b { font-size: .55em; color: #e8590c; }
+
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 8px; }
+.tab { min-height: 64px; padding: 8px 4px; font-size: clamp(19px, 5.2vw, 26px); font-weight: 900; }
+.tab[aria-pressed="true"] { background: #fff3c4; outline: 3px solid #ffcf3d; }
+.tab-hint { text-align: center; margin: 0 0 10px; }
+.suggest { padding: 14px; }
+.suggest .sec-title { margin: 0 0 8px; }
+.suggest-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.suggest-btn { flex-direction: column; gap: 4px; min-height: 92px; padding: 8px 4px; font-size: clamp(16px, 4.4vw, 22px); line-height: 1.2; word-break: keep-all; background: #fff9db; }
+.suggest-btn .gicon { font-size: 34px; line-height: 1; }
+.pick-btn { width: 100%; flex-wrap: wrap; font-size: clamp(24px, 6.4vw, 32px); font-weight: 900; background: linear-gradient(90deg, #d3f9d8, #fff3bf); }
+.pick-btn small { width: 100%; text-align: center; font-size: clamp(15px, 4vw, 20px); color: var(--soft); font-weight: 700; }
+.next-title { margin: 18px 0 10px; font-size: clamp(20px, 5vw, 26px); }
+@media (max-width: 560px) {
+  .cards.princesses { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .card.princess { padding: 8px 4px; }
+  .card.princess .card-pic .wpic { width: 25vw; height: 25vw; }
+  .princess .card-name { font-size: 15px; line-height: 1.25; min-height: 2.5em; display: grid; place-items: center; }
+  .princess .buddy-pick { width: 100%; padding: 6px 2px; font-size: 16px; }
+}
+
+.zheng { width: clamp(44px, 12vw, 64px); height: auto; }
+.tally { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.tally-box { background: #fff; border: 3px solid #ffd8a8; border-radius: 16px; padding: 12px; max-width: 420px; margin: 6px auto; display: grid; gap: 8px; justify-content: center; }
+.tally-row { display: flex; align-items: center; gap: 12px; font-size: 32px; }
+.tally-row .zheng { width: clamp(36px, 10vw, 48px); }
+.clues { display: grid; gap: 8px; max-width: 420px; margin: 6px auto; }
+.clues div { background: #fff9db; border-radius: 14px; padding: 10px 14px; font-size: clamp(22px, 6vw, 30px); font-weight: 900; }
+.pairs { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.pairs i { font-style: normal; font-size: clamp(24px, 6.6vw, 34px); line-height: 1.2; background: #fff0f6; border-radius: 12px; padding: 4px 6px; white-space: nowrap; }
+.solid { width: clamp(84px, 24vw, 130px); height: auto; display: block; margin: 0 auto; }
+.pic .solid { margin: 0 auto; }
+.clap-word { font-size: clamp(36px, 10vw, 56px); }
+.claps { font-size: clamp(22px, 6vw, 36px); line-height: 1.3; }
