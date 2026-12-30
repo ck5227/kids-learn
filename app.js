@@ -2943,7 +2943,7 @@
       if (lv === 1) return { prompt: `${qText(`「${w}」的注音，第一個符號是哪一個？`)}${pic}`, options: zyOpts([f, ZYKIN[f], ...shuffle(ZYFIRST.filter((x) => x !== f && x !== ZYKIN[f])).slice(0, 2)]), answer: f, answerText: `${w}：${s}` };
       if (lv === 2) { const k = ZYKIN[f] + s.slice(1), o = shuffle(ZY1.filter((x) => x[1] !== s && x[1] !== k)).slice(0, 2).map((x) => x[1]); return { prompt: `${qText(`「${w}」的注音是哪一個？`)}${pic}`, options: zyOpts([s, k, ...o]), answer: s, answerText: `${w}：${s}` }; }
       const t = Math.max(0, TONE.indexOf(s.slice(base.length)));
-      return { prompt: `${qText(`「${w}」是第幾聲？選出對的注音`)}${pic}`, options: TONE.map((x, i) => ({ label: `<span class="zy">${base}${x}</span><small>${TONEZH[i]}</small>`, value: base + x, aria: `${base}${TONEZH[i]}`, cls: "word" })), answer: s, answerText: `${w}：${s}（${TONEZH[t]}）` };
+      return { prompt: `${qText(`「${w}」是第幾聲？`)}${pic}`, options: TONE.map((x, i) => ({ label: `<span class="zy">${base}${x}</span><small>${TONEZH[i]}</small>`, value: base + x, aria: `${base}${TONEZH[i]}`, cls: "word two-line" })), answer: s, answerText: `${w}：${s}（${TONEZH[t]}）` };
     },
     hanzi(lv) {
       if (lv === 1) { const it = deal("hz1", HANZI); return { prompt: `${qText("這個圖是哪一個字？")}${emo(it[1])}`, options: zhWord([it, ...others(HANZI, it, 3)].map((x) => x[0])), answer: it[0], answerText: it[0] }; }
@@ -2963,7 +2963,7 @@
       return { prompt: `${qText(lv === 4 ? `哪一個和「${a}」的意思差不多？` : `「${a}」的相反是哪一個？`)}<div class="zh-big">${a}</div>`, options: zhWord(l), answer: b, answerText: lv === 4 ? `${a}和${b}意思差不多` : `${a}的相反是${b}` };
     },
     juzi(lv) {
-      if (lv === 1) { const [t, a, why, e] = deal("jz1", JUZI1), names = { "。": "句號", "？": "問號", "！": "驚嘆號", "、": "頓號" }; return { prompt: `${qText("句子最後要放什麼？")}${emo(e)}<div class="situ">${t}<span class="zh-gap">＿</span></div>`, options: shuffle(a === "！" ? ["！", "？", "、"] : ["。", "？", "、"]).map((x) => ({ label: `<span class="zh-word">${x}</span><small>${names[x]}</small>`, value: x, aria: names[x], cls: "word" })), answer: a, answerText: `${t}${a}（${why}）` }; }
+      if (lv === 1) { const [t, a, why, e] = deal("jz1", JUZI1), names = { "。": "句號", "？": "問號", "！": "驚嘆號", "、": "頓號" }; return { prompt: `${qText("句子最後要放什麼？")}${emo(e)}<div class="situ">${t}<span class="zh-gap">＿</span></div>`, options: shuffle(a === "！" ? ["！", "？", "、"] : ["。", "？", "、"]).map((x) => ({ label: `<span class="zh-word">${x}</span><small>${names[x]}</small>`, value: x, aria: names[x], cls: "word two-line" })), answer: a, answerText: `${t}${a}（${why}）` }; }
       if (lv === 2) { const [a, w1, w2, e] = deal("jz2", JUZI2); return { prompt: `${qText("哪一句說對了？")}${emo(e)}`, options: shuffle([a, w1, w2]).map((x) => ({ label: x, value: x, cls: "sent" })), answer: a, answerText: a, cols: 1 }; }
       if (lv === 3) return zhQ("選一個詞，把句子接起來", deal("jz3", JUZI3));
       const [t, q, a, w1, w2, why, e] = deal("jz4", JUZI4);
@@ -3480,7 +3480,7 @@
       <div class="areas">
         <button class="btn area-btn math" data-go="area:math"><span class="big">🔢</span>數學<small>數數・加減・錢幣・時鐘</small></button>
         <button class="btn area-btn eng" data-go="area:eng"><span class="big">🔤</span>英文<small>字母・單字・拼字・翻牌</small></button>
-        <button class="btn area-btn zh" data-go="area:zh"><span class="big">📖</span>國語<small>注音・認字・詞語・句子</small></button>
+        <button class="btn area-btn chinese" data-go="area:zh"><span class="big">📖</span>國語<small>注音・認字・詞語・句子</small></button>
         <button class="btn area-btn life" data-go="area:life"><span class="big">🌏</span>生活<small>安全・健康・節日</small></button>
       </div>
       <button class="btn pick-btn" data-go="surprise">🎲 幫我選遊戲<small>不知道玩什麼？按一下就出發！</small></button>
@@ -3528,7 +3528,7 @@
   const AREA_TITLE = { math: "🔢 數學", eng: "🔤 英文", zh: "📖 國語", life: "🌏 生活" };
   function showArea(area) {
     if (area === "zh" || area === "life") {
-      render(`${topbar(AREA_TITLE[area], "home")}<p class="sec-hint tab-hint">${AREA_HINT.easy}</p><div class="games ${area}" data-area-page>${unitsOf(area, () => true)}</div>`);
+      render(`${topbar(AREA_TITLE[area], "home")}<p class="sec-hint tab-hint">${AREA_HINT.easy}</p><div class="games ${area === "zh" ? "chinese" : area}" data-area-page>${unitsOf(area, () => true)}</div>`);
       if (areaScroll) { window.scrollTo(0, areaScroll); areaScroll = 0; }
       return;
     }

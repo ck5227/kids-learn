@@ -845,16 +845,17 @@ body.has-bg::before { background: #bfe6ff var(--bg) center / cover no-repeat; }
 .seat span { font-size: clamp(30px, 9vw, 44px); line-height: 1.2; padding: 2px 6px; background: #fff; border: 2px solid #ffc9c9; border-radius: 12px; }
 
 /* 國語、生活 */
-.area-btn.zh { background: #c2255c; }
+.area-btn.chinese { background: #c2255c; }
 .area-btn.life { background: #2b8a3e; }
-.games.zh .game-btn { border-bottom: 8px solid #c2255c; }
+.games.chinese .game-btn { border-bottom: 8px solid #c2255c; }
 .games.life .game-btn { border-bottom: 8px solid #2b8a3e; }
 .zh-gap { display: inline-block; padding: 0 6px; color: #e8590c; }
 .zh-big { font-size: clamp(56px, 16vw, 88px); font-weight: 900; line-height: 1.15; }
 .zh-word { font-size: clamp(30px, 9vw, 44px); font-weight: 900; white-space: nowrap; }
 .zy { font-size: clamp(28px, 8vw, 40px); font-weight: 900; letter-spacing: 1px; white-space: nowrap; }
 .zy.big { font-size: clamp(32px, 10vw, 56px); margin: 8px 0; white-space: normal; word-break: keep-all; }
-.opt .zy + small, .opt .zh-word + small { display: block; font-size: 16px; font-weight: 700; }
+.opt.two-line { flex-direction: column; gap: 2px; }
+.opt.two-line small { font-size: 17px; font-weight: 700; white-space: nowrap; }
 .zh-story { text-align: left; }
 .zh-story .scene-emoji { text-align: center; }
 .pair-opt .big-emoji { font-size: clamp(30px, 9vw, 54px); }
