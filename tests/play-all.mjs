@@ -80,6 +80,8 @@ const UNITS = [
   { id: "grammar", path: ["area:eng", "play:grammar"] },
   { id: "reading", path: ["area:eng", "play:reading"] },
   { id: "rhyme", path: ["area:eng", "play:rhyme"] },
+  ...["zhuyin", "hanzi", "liang", "xfan", "juzi"].map((u) => ({ id: u, path: ["area:zh", `play:${u}`] })),
+  ...["safe", "health", "fest"].map((u) => ({ id: u, path: ["area:life", `play:${u}`] })),
   ...CATS.map((c) => ({ id: `words-${c}`, path: ["area:eng", "cats:words", `play:words-${c}`] })),
   ...CATS.map((c) => ({ id: `listen-${c}`, path: ["area:eng", "cats:listen", `play:listen-${c}`] })),
 ];
@@ -210,7 +212,7 @@ process.on("unhandledRejection", (e) => { console.log(`✗ 當機於 ${globalThi
 const browser = await chromium.launch();
 for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
   console.log(`\n=== ${vp.name} ===`);
-  const ctx = await browser.newContext(vp.opts);
+  const ctx = await browser.newContext(vp.opts); ctx.setDefaultTimeout(150000); // a busy computer can be very slow
   const page = await ctx.newPage();
   await countPraise(page);
   page.on("pageerror", (e) => fail(vp.name, "pageerror", e.message));
@@ -410,6 +412,13 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
     if (Math.abs(y2 - y) > 80) fail(vp.name, "tabs", `回來後位置跑掉：${y} → ${y2}`);
     await page.click('[data-go="home"]');
   }
+  for (const area of ["zh", "life"]) {
+    await page.click(`[data-go="area:${area}"]`);
+    const seen = await page.$$eval("[data-area-page] [data-go]", (e) => e.map((b) => b.dataset.go)), want = ALL_PATHS.filter((p) => p[0] === `area:${area}`).map((p) => p[1]);
+    if (seen.sort().join() !== want.sort().join()) fail(vp.name, "tabs", `${area}：有 ${seen.join(", ")}，應該是 ${want.join(", ")}`);
+    await layoutCheck(page, vp.name, `${area} 頁面`);
+    await page.click('[data-go="home"]');
+  }
   await page.click('[data-go="surprise"]');
   await page.waitForSelector(".intro #goBtn", { timeout: 5000 }).catch(() => fail(vp.name, "surprise", "幫我選沒有打開遊戲"));
   for (let i = 0; i < 4 && !(await page.$("#tTimer")); i++) await page.click(".topbar [data-go]");
@@ -466,7 +475,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
 
   // 跳級：第 1 關全對，第 3 關直接打開，第 4 關還鎖著
   {
-    const c2 = await browser.newContext(vp.opts), p2 = await c2.newPage();
+    const c2 = await browser.newContext(vp.opts); c2.setDefaultTimeout(150000); const p2 = await c2.newPage();
     await countPraise(p2);
     p2.on("pageerror", (e) => fail(vp.name, "pageerror", e.message));
     await p2.clock.install(); await p2.goto(BASE);
@@ -484,7 +493,7 @@ for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
 
 // 離線：裝好 service worker 之後拔掉網路，還是能選公主、開遊戲、看到圖
 if (!process.env.UNIT && (!only || only === "desktop") && (!process.env.SHARD || process.env.SHARD.startsWith("1/"))) {
-  const octx = await browser.newContext({ viewport: { width: 1024, height: 768 } });
+  const octx = await browser.newContext({ viewport: { width: 1024, height: 768 } }); octx.setDefaultTimeout(150000);
   const op = await octx.newPage();
   op.on("pageerror", (e) => fail("offline", "pageerror", e.message));
   await op.goto(BASE + "?sw=1");

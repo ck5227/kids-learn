@@ -361,7 +361,7 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
 .level-btn .lv-stars { font-size: 24px; }
 .level-btn:disabled { opacity: .6; filter: grayscale(.6); }
 .level-btn:disabled .lv-stars { font-size: 17px; color: var(--soft); }
-.lv-chip { font-size: .55em; margin-left: 8px; padding: 2px 10px; border-radius: 99px; background: #d3f9d8; vertical-align: middle; white-space: nowrap; }
+.lv-chip { font-size: max(.55em, 13px); margin-left: 8px; padding: 2px 10px; border-radius: 99px; background: #d3f9d8; vertical-align: middle; white-space: nowrap; }
 .lv-chip.lv2 { background: #d0ebff; }
 .lv-chip.lv3 { background: #f3d9fa; }
 .streak {
@@ -843,3 +843,31 @@ body.has-bg::before { background: #bfe6ff var(--bg) center / cover no-repeat; }
 .seat div { display: flex; align-items: center; gap: 6px; }
 .seat b { font-size: 16px; white-space: nowrap; }
 .seat span { font-size: clamp(30px, 9vw, 44px); line-height: 1.2; padding: 2px 6px; background: #fff; border: 2px solid #ffc9c9; border-radius: 12px; }
+
+/* 國語、生活 */
+.area-btn.zh { background: #c2255c; }
+.area-btn.life { background: #2b8a3e; }
+.games.zh .game-btn { border-bottom: 8px solid #c2255c; }
+.games.life .game-btn { border-bottom: 8px solid #2b8a3e; }
+.zh-gap { display: inline-block; padding: 0 6px; color: #e8590c; }
+.zh-big { font-size: clamp(56px, 16vw, 88px); font-weight: 900; line-height: 1.15; }
+.zh-word { font-size: clamp(30px, 9vw, 44px); font-weight: 900; white-space: nowrap; }
+.zy { font-size: clamp(28px, 8vw, 40px); font-weight: 900; letter-spacing: 1px; white-space: nowrap; }
+.zy.big { font-size: clamp(32px, 10vw, 56px); margin: 8px 0; white-space: normal; word-break: keep-all; }
+.opt .zy + small, .opt .zh-word + small { display: block; font-size: 16px; font-weight: 700; }
+.zh-story { text-align: left; }
+.zh-story .scene-emoji { text-align: center; }
+.pair-opt .big-emoji { font-size: clamp(30px, 9vw, 54px); }
+/* very narrow phones */
+@media (max-width: 360px) {
+  .seat div { gap: 3px; }
+  .seat b { font-size: 14px; }
+  .seat span { font-size: 24px; padding: 2px 3px; }
+  .door { font-size: 24px; margin-right: 0; }
+  .door small { font-size: 13px; }
+  .town-row { gap: 5px; }
+  .town-row span { font-size: 38px; padding: 4px 6px; }
+  .week { gap: 2px; }
+  .week span { font-size: 16px; }
+  .spell { font-size: 38px; letter-spacing: 3px; }
+}
