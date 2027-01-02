@@ -872,3 +872,4 @@ body.has-bg::before { background: #bfe6ff var(--bg) center / cover no-repeat; }
   .week span { font-size: 16px; }
   .spell { font-size: 38px; letter-spacing: 3px; }
 }
+.voice-tips { text-align: left; font-size: 18px; line-height: 1.5; padding-left: 1.3em; margin: 8px 0 14px; display: grid; gap: 6px; }

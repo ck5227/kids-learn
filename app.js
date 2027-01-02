@@ -117,37 +117,89 @@
   let zhVoice = null;
   function pickZhVoice() {
     const vs = speechSynthesis.getVoices();
-    zhVoice = vs.find((v) => /zh[-_]TW/i.test(v.lang)) || vs.find((v) => /zh[-_](CN|Hans)/i.test(v.lang)) || vs.find((v) => /^zh/i.test(v.lang) && !/HK/i.test(v.lang)) || null;
+    zhVoice = vs.find((v) => /(zh|cmn)[-_](Hant[-_])?TW/i.test(v.lang) && v.localService) || vs.find((v) => /(zh|cmn)[-_](Hant[-_])?TW/i.test(v.lang)) || vs.find((v) => /zh[-_](CN|Hans)/i.test(v.lang)) || vs.find((v) => /^zh/i.test(v.lang) && !/HK/i.test(v.lang)) || null;
   }
   if ("speechSynthesis" in window) { pickZhVoice(); speechSynthesis.addEventListener?.("voiceschanged", pickZhVoice); }
   const readOn = () => data.readAloud !== false;
   const zhClean = (t) => String(t).replace(/\p{Extended_Pictographic}|\uFE0F/gu, "").replace(/\s*\+\s*/g, " 加 ").replace(/\s*[−-]\s*(?=\d)/g, " 減 ")
     .replace(/\s*=\s*/g, " 等於 ").replace(/\s*×\s*/g, " 乘以 ").replace(/_{2,}|？{2,}|＿+/g, "什麼").trim();
-  /** Read Chinese text aloud (when the read-aloud setting is on), then run `then`. */
-  function sayZh(text, then) {
-    if (!readOn() || !("speechSynthesis" in window) || !text) { then?.(); return; }
-    try {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(zhClean(text));
-      u.lang = zhVoice ? zhVoice.lang : "zh-TW"; u.rate = 0.95; u.pitch = 1.1;
-      if (zhVoice) u.voice = zhVoice;
-      let done = false;
-      const next = () => { if (!done) { done = true; then?.(); } };
-      u.onend = next; u.onerror = next;
-      speechSynthesis.speak(u);
-    } catch (e) { then?.(); }
+  const canSpeak = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+  let sayId = 0, saying = null, primed = false; // `saying` keeps the utterance alive: some browsers drop it half-way otherwise
+  function stopSpeech() { sayId++; saying = null; if (canSpeak) speechSynthesis.cancel(); }
+  /** Say something. If no sound starts, try once more with the browser's own voice. cb: then (finished or gave up), ok, fail. */
+  function say(text, lang, cb = {}) {
+    if (!canSpeak || !text) { if (!canSpeak) cb.fail?.(); cb.then?.(); return; }
+    const id = ++sayId, zh = lang === "zh";
+    const attempt = (n) => {
+      if (id !== sayId) return; // something newer is being said
+      const t0 = Date.now(), v = n ? null : zh ? zhVoice : enVoice;
+      let over = false, began = false, watch = null;
+      const end = (good) => {
+        if (over || id !== sayId) return;
+        over = true; clearTimeout(watch);
+        if (!good && !n) { speechSynthesis.cancel(); setTimeout(() => attempt(1), 120); return; }
+        if (!good) { speechSynthesis.cancel(); cb.fail?.(); }
+        cb.then?.();
+      };
+      try {
+        const u = saying = new SpeechSynthesisUtterance(text);
+        u.lang = v ? v.lang.replace("_", "-") : zh ? "zh-TW" : "en-US"; u.rate = zh ? 0.95 : 0.8; u.pitch = 1.1;
+        if (v) u.voice = v;
+        u.onstart = () => { began = primed = true; clearTimeout(watch); if (id === sayId) cb.ok?.(v); };
+        u.onend = () => end(began || Date.now() - t0 > 150); // over at once without starting: nothing was said
+        u.onerror = () => end(false);
+        speechSynthesis.resume(); speechSynthesis.speak(u);
+        watch = setTimeout(() => { if (!began) end(false); }, 3000);
+      } catch (e) { end(false); }
+    };
+    // Speaking right after cancel() is silently dropped by some browsers, so leave a short gap when something was playing
+    if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(() => attempt(0), 80); } else attempt(0);
   }
-  const questionText = () => [...document.querySelectorAll(".question .q-text, .question .story, .question .situ")].map((e) => e.textContent).join(" ") || document.querySelector(".intro-story")?.textContent || "";
-  function speak(text) {
-    if (!("speechSynthesis" in window) || !text) return;
+  // iPhone and iPad only allow speech after one utterance made inside a tap
+  function primeSpeech(aboutToSpeak) {
+    if (primed || !canSpeak) return;
+    primed = true;
     try {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "en-US"; u.rate = 0.8; u.pitch = 1.1;
-      if (enVoice) u.voice = enVoice;
-      speechSynthesis.speak(u);
+      if (navigator.audioSession) navigator.audioSession.type = "playback";
+      if (aboutToSpeak || speechSynthesis.speaking || speechSynthesis.pending) return;
+      const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u);
     } catch (e) { /* ignore */ }
   }
+  /** Read Chinese text aloud (when the read-aloud setting is on), then run `then`. */
+  function sayZh(text, then) {
+    if (!readOn() || !text) { then?.(); return; }
+    say(zhClean(text), "zh", { then });
+  }
+  /** What to check when nothing can be heard. `test` also says a sentence. */
+  function voiceHelp(test) {
+    document.querySelector(".modal-back.voice")?.remove();
+    const back = document.createElement("div");
+    back.className = "modal-back voice";
+    back.appendChild(h(`<div class="panel modal" role="dialog" aria-modal="true" aria-labelledby="vTitle">
+      <h3 id="vTitle">${test ? "🔊 測試聲音" : "🔇 沒有唸出來"}</h3>
+      <p id="vState" role="status"></p>
+      <ul class="voice-tips">
+        <li>把音量調大，關掉靜音，看看是不是接到藍牙耳機。</li>
+        <li>從 LINE 或 Facebook 打開的，請改用 Safari 或 Chrome 打開 kid.tox.tw。</li>
+        <li>iPhone、iPad：到「設定 → 輔助使用」找朗讀的聲音，下載中文（台灣）。</li>
+        <li>Android：在「設定」搜尋「文字轉語音」，安裝中文（台灣）。</li>
+      </ul>
+      <div class="row-btns"><button class="btn primary" id="vTry">🔊 再試一次</button><button class="btn" id="vClose">關閉</button></div></div>`));
+    document.body.appendChild(back);
+    const state = back.querySelector("#vState");
+    const run = () => {
+      state.textContent = "正在唸…";
+      say("聽得到嗎？這是唸題目的聲音。", "zh", {
+        ok: (v) => { state.textContent = `正在播放${v ? `（${v.name}）` : ""}。如果聽不到，請看下面：`; },
+        fail: () => { state.textContent = canSpeak ? "這台裝置沒有唸出來，請看下面：" : "這個瀏覽器不能唸出聲音，請看下面："; },
+      });
+    };
+    back.querySelector("#vTry").onclick = run;
+    back.querySelector("#vClose").onclick = () => { stopSpeech(); back.remove(); };
+    if (test) run(); else state.textContent = canSpeak ? "這台裝置沒有唸出來，請看下面：" : "這個瀏覽器不能唸出聲音，請看下面：";
+  }
+  const questionText = () => [...document.querySelectorAll(".question .q-text, .question .story, .question .situ")].map((e) => e.textContent).join(" ") || document.querySelector(".intro-story")?.textContent || "";
+  function speak(text) { say(text, "en"); }
 
   // ---------- pictures ----------
   // Muse-drawn pictures live in assets/pics; if one is missing the emoji is shown instead.
@@ -3365,7 +3417,7 @@
 
   function render(html) {
     stopTimer();
-    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    stopSpeech(); document.querySelector(".modal-back.voice")?.remove();
     clearTimeout(celebrate.t); celebrateEl.hidden = true; celebrateEl.innerHTML = "";
     app.innerHTML = "";
     app.appendChild(h(html));
@@ -3506,7 +3558,7 @@
     document.getElementById("tTimer").onclick = () => { data.timer = !data.timer; save(); showHome(); };
     document.getElementById("tSound").onclick = () => { data.sound = !data.sound; save(); sfx.tap(); showHome(); };
     document.getElementById("tMusic").onclick = () => { data.music = !data.music; save(); syncMusic(); showHome(); };
-    document.getElementById("tRead").onclick = () => { data.readAloud = !readOn(); save(); showHome(); if (readOn()) sayZh("我會把題目唸給你聽喔！"); else speechSynthesis?.cancel?.(); };
+    document.getElementById("tRead").onclick = () => { data.readAloud = !readOn(); save(); showHome(); if (readOn()) sayZh("我會把題目唸給你聽喔！"); else stopSpeech(); };
     const dc = document.getElementById("dailyClaim");
     if (dc) dc.onclick = claimDaily;
   }
@@ -3949,11 +4001,13 @@
         <div class="row-btns">
           <button class="btn small toggle" id="tUnlock" aria-pressed="${data.unlockAll}">🔓 全部關卡直接打開：${data.unlockAll ? "開" : "關"}</button>
         </div>
+        <div class="row-btns"><button class="btn small" id="voiceBtn">🔊 測試唸題目的聲音</button></div>
         <p>所有紀錄只存在這台裝置的瀏覽器（localStorage），不會上傳、沒有廣告、沒有追蹤。</p>
         <div class="row-btns"><button class="btn" id="resetBtn" style="color:#c92a2a">🗑️ 重設所有紀錄</button></div>
       </div>`);
     document.getElementById("tUnlock").onclick = () => { data.unlockAll = !data.unlockAll; save(); showParent(); };
     document.getElementById("resetBtn").onclick = confirmReset;
+    document.getElementById("voiceBtn").onclick = () => voiceHelp(true);
   }
 
   function confirmReset() {
@@ -3992,6 +4046,7 @@
 
   document.addEventListener("click", (ev) => {
     ctx(); // unlock audio on first tap (iOS)
+    primeSpeech(!!ev.target.closest("[data-read], [data-say]"));
     if (data.music && bgm.paused) syncMusic();
     const hp = ev.target.closest("[data-hero]");
     if (hp) { data.hero = hp.dataset.hero; save(); sfx.magic(); if (document.querySelector(".hero-pick")) showHome(); else showCollection(); return; }
@@ -3999,9 +4054,9 @@
     if (ap) { data.art = ap.dataset.art; save(); sfx.tap(); if (document.querySelector(".hero-pick")) showHeroPick(!data.hero); else showCollection(); return; }
     const tp = ev.target.closest("[data-theme-pick]");
     if (tp) { data.theme = tp.dataset.themePick; save(); applyTheme(); sfx.tap(); showCollection(); return; }
-    if (ev.target.closest("[data-read]")) { const t = questionText(); if (readOn()) sayZh(t); else { data.readAloud = true; sayZh(t); data.readAloud = false; } return; }
-    const say = ev.target.closest("[data-say]");
-    if (say) { speak(say.dataset.say); return; }
+    if (ev.target.closest("[data-read]")) { say(zhClean(questionText()), "zh", { fail: () => voiceHelp(false) }); return; }
+    const word = ev.target.closest("[data-say]");
+    if (word) { speak(word.dataset.say); return; }
     const nav = ev.target.closest("[data-go]");
     if (nav && !nav.disabled) { game = null; if (document.querySelector("[data-area-page]") && /^(play|cats):/.test(nav.dataset.go)) areaScroll = window.scrollY; sfx.tap(); go(nav.dataset.go); }
   });
